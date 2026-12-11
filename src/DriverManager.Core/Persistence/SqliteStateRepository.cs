@@ -1,0 +1,470 @@
+using System.Globalization;
+using DriverManager.Core.Models;
+using Microsoft.Data.Sqlite;
+
+namespace DriverManager.Core.Persistence;
+
+/// <summary>
+/// SQLite-backed implementation of <see cref="IStateRepository"/>.
+/// </summary>
+public sealed class SqliteStateRepository : IStateRepository
+{
+    private readonly string _connectionString;
+    private readonly string _databasePath;
+    private bool _initialized;
+
+    public SqliteStateRepository()
+        : this(GetDefaultDatabasePath())
+    {
+    }
+
+    public SqliteStateRepository(string databasePath)
+    {
+        if (string.IsNullOrWhiteSpace(databasePath))
+        {
+            throw new ArgumentException("Database path cannot be empty.", nameof(databasePath));
+        }
+
+        _databasePath = databasePath;
+        _connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = databasePath,
+            Mode = SqliteOpenMode.ReadWriteCreate,
+            Pooling = false
+        }.ToString();
+    }
+
+    public string DatabasePath => _databasePath;
+
+    public static string GetDefaultDatabasePath()
+    {
+        string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        return Path.Combine(localAppData, "DriverManager", "state.db");
+    }
+
+    public async Task InitializeAsync(CancellationToken cancellationToken = default)
+    {
+        if (_initialized)
+        {
+            return;
+        }
+
+        string? directory = Path.GetDirectoryName(_databasePath);
+        if (!string.IsNullOrWhiteSpace(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        await using var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync(cancellationToken);
+
+        const string schemaSql = """
+            CREATE TABLE IF NOT EXISTS update_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                device_id TEXT NOT NULL,
+                device_name TEXT NOT NULL,
+                previous_version TEXT NULL,
+                new_version TEXT NULL,
+                backup_path TEXT NULL,
+                operation_date TEXT NOT NULL,
+                status TEXT NOT NULL,
+                rollback_available INTEGER NOT NULL,
+                notes TEXT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS ix_update_history_date
+                ON update_history (operation_date DESC);
+
+            CREATE TABLE IF NOT EXISTS ignored_updates (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                target_key TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                reason TEXT NULL,
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS backup_records (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                device_id TEXT NOT NULL,
+                device_name TEXT NOT NULL,
+                inf_name TEXT NOT NULL,
+                driver_version TEXT NULL,
+                backup_directory TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS ix_backup_records_device
+                ON backup_records (device_id, created_at DESC);
+
+            CREATE TABLE IF NOT EXISTS catalog_cache (
+                cache_key TEXT PRIMARY KEY COLLATE NOCASE,
+                provider_source TEXT NOT NULL,
+                payload_json TEXT NOT NULL,
+                cached_at TEXT NOT NULL,
+                expires_at TEXT NOT NULL
+            );
+            """;
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = schemaSql;
+        await command.ExecuteNonQueryAsync(cancellationToken);
+
+        _initialized = true;
+    }
+
+    public async Task<long> AddHistoryAsync(UpdateHistoryEntry entry, CancellationToken cancellationToken = default)
+    {
+        await InitializeAsync(cancellationToken);
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO update_history
+                (device_id, device_name, previous_version, new_version, backup_path, operation_date, status, rollback_available, notes)
+            VALUES
+                ($deviceId, $deviceName, $prevVer, $newVer, $backupPath, $opDate, $status, $rollbackAvailable, $notes);
+            SELECT last_insert_rowid();
+            """;
+        command.Parameters.AddWithValue("$deviceId", entry.DeviceId);
+        command.Parameters.AddWithValue("$deviceName", entry.DeviceName);
+        command.Parameters.AddWithValue("$prevVer", (object?)entry.PreviousVersion ?? DBNull.Value);
+        command.Parameters.AddWithValue("$newVer", (object?)entry.NewVersion ?? DBNull.Value);
+        command.Parameters.AddWithValue("$backupPath", (object?)entry.BackupPath ?? DBNull.Value);
+        command.Parameters.AddWithValue("$opDate", entry.OperationDate.ToString("O", CultureInfo.InvariantCulture));
+        command.Parameters.AddWithValue("$status", entry.Status.ToString());
+        command.Parameters.AddWithValue("$rollbackAvailable", entry.RollbackAvailable ? 1 : 0);
+        command.Parameters.AddWithValue("$notes", (object?)entry.Notes ?? DBNull.Value);
+
+        object? result = await command.ExecuteScalarAsync(cancellationToken);
+        return Convert.ToInt64(result, CultureInfo.InvariantCulture);
+    }
+
+    public async Task<IReadOnlyList<UpdateHistoryEntry>> GetHistoryAsync(
+        int limit = 50,
+        CancellationToken cancellationToken = default)
+    {
+        await InitializeAsync(cancellationToken);
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT id, device_id, device_name, previous_version, new_version, backup_path,
+                   operation_date, status, rollback_available, notes
+            FROM update_history
+            ORDER BY id DESC
+            LIMIT $limit;
+            """;
+        command.Parameters.AddWithValue("$limit", limit <= 0 ? 50 : limit);
+
+        var items = new List<UpdateHistoryEntry>();
+        await using SqliteDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            items.Add(ReadHistoryEntry(reader));
+        }
+
+        return items;
+    }
+
+    public async Task<UpdateHistoryEntry?> GetHistoryByIdAsync(long id, CancellationToken cancellationToken = default)
+    {
+        await InitializeAsync(cancellationToken);
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT id, device_id, device_name, previous_version, new_version, backup_path,
+                   operation_date, status, rollback_available, notes
+            FROM update_history
+            WHERE id = $id;
+            """;
+        command.Parameters.AddWithValue("$id", id);
+
+        await using SqliteDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
+        return await reader.ReadAsync(cancellationToken) ? ReadHistoryEntry(reader) : null;
+    }
+
+    public async Task UpdateHistoryStatusAsync(
+        long id,
+        OperationStatus status,
+        bool rollbackAvailable,
+        string? notes = null,
+        CancellationToken cancellationToken = default)
+    {
+        await InitializeAsync(cancellationToken);
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE update_history
+            SET status = $status,
+                rollback_available = $rollbackAvailable,
+                notes = COALESCE($notes, notes)
+            WHERE id = $id;
+            """;
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$status", status.ToString());
+        command.Parameters.AddWithValue("$rollbackAvailable", rollbackAvailable ? 1 : 0);
+        command.Parameters.AddWithValue("$notes", (object?)notes ?? DBNull.Value);
+
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    public async Task AddIgnoreAsync(
+        string targetKey,
+        string? reason = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(targetKey))
+        {
+            throw new ArgumentException("Target key cannot be empty.", nameof(targetKey));
+        }
+
+        await InitializeAsync(cancellationToken);
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO ignored_updates (target_key, reason, created_at)
+            VALUES ($key, $reason, $createdAt)
+            ON CONFLICT(target_key) DO UPDATE SET
+                reason = excluded.reason,
+                created_at = excluded.created_at;
+            """;
+        command.Parameters.AddWithValue("$key", targetKey.Trim());
+        command.Parameters.AddWithValue("$reason", (object?)reason ?? DBNull.Value);
+        command.Parameters.AddWithValue("$createdAt", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    public async Task<bool> RemoveIgnoreAsync(string targetKey, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(targetKey))
+        {
+            return false;
+        }
+
+        await InitializeAsync(cancellationToken);
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM ignored_updates WHERE target_key = $key;";
+        command.Parameters.AddWithValue("$key", targetKey.Trim());
+
+        int affected = await command.ExecuteNonQueryAsync(cancellationToken);
+        return affected > 0;
+    }
+
+    public async Task<IReadOnlyList<IgnoredUpdate>> GetIgnoredAsync(CancellationToken cancellationToken = default)
+    {
+        await InitializeAsync(cancellationToken);
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT id, target_key, reason, created_at
+            FROM ignored_updates
+            ORDER BY created_at DESC, id DESC;
+            """;
+
+        var items = new List<IgnoredUpdate>();
+        await using SqliteDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            items.Add(new IgnoredUpdate(
+                Id: reader.GetInt64(0),
+                TargetKey: reader.GetString(1),
+                Reason: reader.IsDBNull(2) ? null : reader.GetString(2),
+                CreatedAt: DateTimeOffset.Parse(reader.GetString(3), CultureInfo.InvariantCulture)));
+        }
+
+        return items;
+    }
+
+    public async Task<bool> IsIgnoredAsync(IEnumerable<string> keys, CancellationToken cancellationToken = default)
+    {
+        List<string> candidateKeys = keys
+            .Where(static k => !string.IsNullOrWhiteSpace(k))
+            .Select(static k => k.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (candidateKeys.Count == 0)
+        {
+            return false;
+        }
+
+        IReadOnlyList<IgnoredUpdate> ignored = await GetIgnoredAsync(cancellationToken);
+        var ignoredSet = ignored.Select(static i => i.TargetKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        return candidateKeys.Any(ignoredSet.Contains);
+    }
+
+    public async Task<long> AddBackupAsync(BackupRecord record, CancellationToken cancellationToken = default)
+    {
+        await InitializeAsync(cancellationToken);
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO backup_records
+                (device_id, device_name, inf_name, driver_version, backup_directory, created_at)
+            VALUES
+                ($deviceId, $deviceName, $infName, $driverVersion, $backupDirectory, $createdAt);
+            SELECT last_insert_rowid();
+            """;
+        command.Parameters.AddWithValue("$deviceId", record.DeviceId);
+        command.Parameters.AddWithValue("$deviceName", record.DeviceName);
+        command.Parameters.AddWithValue("$infName", record.InfName);
+        command.Parameters.AddWithValue("$driverVersion", (object?)record.DriverVersion ?? DBNull.Value);
+        command.Parameters.AddWithValue("$backupDirectory", record.BackupDirectory);
+        command.Parameters.AddWithValue("$createdAt", record.CreatedAt.ToString("O", CultureInfo.InvariantCulture));
+
+        object? result = await command.ExecuteScalarAsync(cancellationToken);
+        return Convert.ToInt64(result, CultureInfo.InvariantCulture);
+    }
+
+    public async Task<IReadOnlyList<BackupRecord>> GetBackupsAsync(
+        string? deviceId = null,
+        CancellationToken cancellationToken = default)
+    {
+        await InitializeAsync(cancellationToken);
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+
+        await using var command = connection.CreateCommand();
+        if (string.IsNullOrWhiteSpace(deviceId))
+        {
+            command.CommandText = """
+                SELECT id, device_id, device_name, inf_name, driver_version, backup_directory, created_at
+                FROM backup_records
+                ORDER BY id DESC;
+                """;
+        }
+        else
+        {
+            command.CommandText = """
+                SELECT id, device_id, device_name, inf_name, driver_version, backup_directory, created_at
+                FROM backup_records
+                WHERE device_id = $deviceId COLLATE NOCASE
+                ORDER BY id DESC;
+                """;
+            command.Parameters.AddWithValue("$deviceId", deviceId);
+        }
+
+        var records = new List<BackupRecord>();
+        await using SqliteDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            records.Add(ReadBackupRecord(reader));
+        }
+
+        return records;
+    }
+
+    public async Task<BackupRecord?> GetLatestBackupForDeviceAsync(
+        string deviceId,
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<BackupRecord> records = await GetBackupsAsync(deviceId, cancellationToken);
+        return records.FirstOrDefault();
+    }
+
+    public async Task SetCacheAsync(CatalogCacheEntry entry, CancellationToken cancellationToken = default)
+    {
+        await InitializeAsync(cancellationToken);
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO catalog_cache (cache_key, provider_source, payload_json, cached_at, expires_at)
+            VALUES ($key, $source, $payload, $cachedAt, $expiresAt)
+            ON CONFLICT(cache_key) DO UPDATE SET
+                provider_source = excluded.provider_source,
+                payload_json = excluded.payload_json,
+                cached_at = excluded.cached_at,
+                expires_at = excluded.expires_at;
+            """;
+        command.Parameters.AddWithValue("$key", entry.CacheKey);
+        command.Parameters.AddWithValue("$source", entry.ProviderSource);
+        command.Parameters.AddWithValue("$payload", entry.PayloadJson);
+        command.Parameters.AddWithValue("$cachedAt", entry.CachedAt.ToString("O", CultureInfo.InvariantCulture));
+        command.Parameters.AddWithValue("$expiresAt", entry.ExpiresAt.ToString("O", CultureInfo.InvariantCulture));
+
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    public async Task<CatalogCacheEntry?> GetValidCacheAsync(
+        string cacheKey,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default)
+    {
+        await InitializeAsync(cancellationToken);
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT cache_key, provider_source, payload_json, cached_at, expires_at
+            FROM catalog_cache
+            WHERE cache_key = $key;
+            """;
+        command.Parameters.AddWithValue("$key", cacheKey);
+
+        await using SqliteDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken))
+        {
+            return null;
+        }
+
+        DateTimeOffset expiresAt = DateTimeOffset.Parse(reader.GetString(4), CultureInfo.InvariantCulture);
+        if (expiresAt <= now)
+        {
+            return null;
+        }
+
+        return new CatalogCacheEntry(
+            CacheKey: reader.GetString(0),
+            ProviderSource: reader.GetString(1),
+            PayloadJson: reader.GetString(2),
+            CachedAt: DateTimeOffset.Parse(reader.GetString(3), CultureInfo.InvariantCulture),
+            ExpiresAt: expiresAt);
+    }
+
+    private async Task<SqliteConnection> OpenConnectionAsync(CancellationToken cancellationToken)
+    {
+        var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync(cancellationToken);
+        return connection;
+    }
+
+    private static UpdateHistoryEntry ReadHistoryEntry(SqliteDataReader reader)
+    {
+        string rawStatus = reader.GetString(7);
+        OperationStatus status = Enum.TryParse<OperationStatus>(rawStatus, ignoreCase: true, out var parsed)
+            ? parsed
+            : OperationStatus.Failed;
+
+        return new UpdateHistoryEntry(
+            Id: reader.GetInt64(0),
+            DeviceId: reader.GetString(1),
+            DeviceName: reader.GetString(2),
+            PreviousVersion: reader.IsDBNull(3) ? null : reader.GetString(3),
+            NewVersion: reader.IsDBNull(4) ? null : reader.GetString(4),
+            BackupPath: reader.IsDBNull(5) ? null : reader.GetString(5),
+            OperationDate: DateTimeOffset.Parse(reader.GetString(6), CultureInfo.InvariantCulture),
+            Status: status,
+            RollbackAvailable: reader.GetInt64(8) != 0,
+            Notes: reader.IsDBNull(9) ? null : reader.GetString(9));
+    }
+
+    private static BackupRecord ReadBackupRecord(SqliteDataReader reader)
+    {
+        return new BackupRecord(
+            Id: reader.GetInt64(0),
+            DeviceId: reader.GetString(1),
+            DeviceName: reader.GetString(2),
+            InfName: reader.GetString(3),
+            DriverVersion: reader.IsDBNull(4) ? null : reader.GetString(4),
+            BackupDirectory: reader.GetString(5),
+            CreatedAt: DateTimeOffset.Parse(reader.GetString(6), CultureInfo.InvariantCulture));
+    }
+}

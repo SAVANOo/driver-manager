@@ -5,3 +5,17 @@ Thumbs.db
 dist/
 build/
 node_modules/
+
+# .NET / Visual Studio / Rider
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.cache
+TestResults/
+
+# SQLite local state
+*.db
+*.db-shm
+*.db-wal

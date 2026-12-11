@@ -1,0 +1,12 @@
+namespace DriverManager.Core.Installation;
+
+/// <summary>
+/// Extracts driver archives (.zip, .cab) and locates .inf files for Driver Store installation.
+/// </summary>
+public interface IPackageExtractor
+{
+    Task<IReadOnlyList<string>> ExtractAndFindInfFilesAsync(
+        string packagePath,
+        string extractDirectory,
+        CancellationToken cancellationToken = default);
+}

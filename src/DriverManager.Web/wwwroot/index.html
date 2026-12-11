@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Driver Manager — Painel Pessoal</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">DM</div>
+        <div>
+          <h1>Driver Manager</h1>
+          <p class="subtitle">Gerenciador pessoal de drivers &amp; game runtimes — sem anúncios</p>
+        </div>
+      </div>
+      <div class="header-status">
+        <span id="privilegeBadge" class="pill pill-neutral">Verificando privilégios...</span>
+        <button id="btnBackupAllDry" class="btn btn-secondary" title="Simular backup completo">Backup (Dry-Run)</button>
+        <button id="btnScanNow" class="btn btn-primary">Escanear Agora</button>
+      </div>
+    </header>
+
+    <section class="controls-bar">
+      <label class="control-item">
+        <span>Política:</span>
+        <select id="policySelect">
+          <option value="stability" selected>Stability First (WHQL)</option>
+          <option value="latest">Latest First (Mais recente)</option>
+        </select>
+      </label>
+      <label class="control-check">
+        <input type="checkbox" id="chkGames" checked />
+        <span>Incluir Game Runtimes (Winget)</span>
+      </label>
+      <label class="control-check">
+        <input type="checkbox" id="chkCatalog" />
+        <span>Consultar Update Catalog</span>
+      </label>
+      <label class="control-check">
+        <input type="checkbox" id="chkOnline" />
+        <span>WUA Online</span>
+      </label>
+      <label class="control-check">
+        <input type="checkbox" id="chkDryRun" checked />
+        <span>Modo Simulação (Dry-Run)</span>
+      </label>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Pendências</span>
+        <strong id="kpiPending" class="kpi-value">-</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Game Runtimes</span>
+        <strong id="kpiGames" class="kpi-value">-</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Dispositivos PnP</span>
+        <strong id="kpiTotalDevices" class="kpi-value">-</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Com Falha / Ausentes</span>
+        <strong id="kpiFaulty" class="kpi-value">-</strong>
+      </div>
+    </section>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="scan">Scanner</button>
+      <button class="tab" data-tab="inventory">Inventário PnP</button>
+      <button class="tab" data-tab="history">Histórico &amp; Rollback</button>
+      <button class="tab" data-tab="ignore">Ignorados</button>
+    </nav>
+
+    <main class="panel">
+      <section id="tab-scan" class="tab-content active">
+        <div class="panel-header">
+          <h2>Atualizações e Runtimes Detectados</h2>
+          <span id="scanStatusText" class="muted">Clique em "Escanear Agora" para iniciar.</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Classif.</th>
+                <th>Fonte</th>
+                <th>Dispositivo / Runtime</th>
+                <th>Atual</th>
+                <th>Disponível</th>
+                <th>WHQL</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="scanTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tab-inventory" class="tab-content">
+        <div class="panel-header">
+          <h2>Dispositivos PnP</h2>
+          <div class="inline-filters">
+            <input type="text" id="invSearch" placeholder="Buscar dispositivo, fabricante ou Hardware ID..." />
+            <label class="control-check">
+              <input type="checkbox" id="invFaultyOnly" />
+              <span>Somente com falha</span>
+            </label>
+            <button id="btnLoadInventory" class="btn btn-secondary">Atualizar</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Status</th>
+                <th>Classe</th>
+                <th>Dispositivo</th>
+                <th>Versão</th>
+                <th>Data</th>
+                <th>INF</th>
+                <th>Hardware ID</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tab-history" class="tab-content">
+        <div class="panel-header">
+          <h2>Histórico de Operações</h2>
+          <button id="btnLoadHistory" class="btn btn-secondary">Atualizar</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Data</th>
+                <th>Status</th>
+                <th>Dispositivo</th>
+                <th>Anterior</th>
+                <th>Nova</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tab-ignore" class="tab-content">
+        <div class="panel-header">
+          <h2>Lista de Ignorados</h2>
+          <div class="inline-filters">
+            <input type="text" id="ignoreKeyInput" placeholder="DeviceId, HardwareId ou PackageId" />
+            <input type="text" id="ignoreReasonInput" placeholder="Motivo (opcional)" />
+            <button id="btnAddIgnore" class="btn btn-secondary">Adicionar</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Chave</th>
+                <th>Motivo</th>
+                <th>Data</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody id="ignoreTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <section class="log-box">
+      <div class="log-header">Saída de Operações</div>
+      <pre id="activityLog">Pronto.</pre>
+    </section>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

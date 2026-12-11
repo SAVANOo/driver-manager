@@ -1,0 +1,55 @@
+using System.Management;
+
+namespace DriverManager.Core.Backup;
+
+/// <summary>
+/// Creates a Windows System Restore point via WMI root\default:SystemRestore.
+/// </summary>
+public sealed class WmiRestorePointService : IRestorePointService
+{
+    private const int DeviceDriverInstallType = 10;
+    private const int BeginSystemChangeEvent = 100;
+
+    public Task<RestorePointResult> CreateRestorePointAsync(
+        string description,
+        CancellationToken cancellationToken = default)
+    {
+        return Task.Run(() =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            try
+            {
+                var scope = new ManagementScope(@"\\localhost\root\default");
+                scope.Connect();
+
+                using var restoreClass = new ManagementClass(scope, new ManagementPath("SystemRestore"), null);
+                using ManagementBaseObject inParams = restoreClass.GetMethodParameters("CreateRestorePoint");
+                inParams["Description"] = string.IsNullOrWhiteSpace(description)
+                    ? "DriverManager Pre-Update Restore Point"
+                    : description;
+                inParams["RestorePointType"] = DeviceDriverInstallType;
+                inParams["EventType"] = BeginSystemChangeEvent;
+
+                using ManagementBaseObject outParams = restoreClass.InvokeMethod("CreateRestorePoint", inParams, null);
+                uint returnValue = Convert.ToUInt32(outParams["ReturnValue"]);
+
+                if (returnValue == 0)
+                {
+                    return new RestorePointResult(RestorePointOutcome.Created, "Ponto de restauração criado com sucesso.");
+                }
+
+                // Error 1058 / 1260 / cooldown throttling can occur when System Restore is disabled or recently created.
+                return new RestorePointResult(
+                    RestorePointOutcome.SkippedCooldownOrDisabled,
+                    $"SystemRestore retornou código {returnValue} (proteção desabilitada ou cooldown de 24h ativo).");
+            }
+            catch (Exception ex)
+            {
+                return new RestorePointResult(
+                    RestorePointOutcome.Failed,
+                    $"Falha ao criar ponto de restauração: {ex.Message}");
+            }
+        }, cancellationToken);
+    }
+}

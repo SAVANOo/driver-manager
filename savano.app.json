@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "driver-manager",
+  "name": "Driver Manager",
+  "runtime": "web-server",
+  "build": {
+    "command": "powershell",
+    "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts/build.ps1"],
+    "cwd": "."
+  },
+  "start": {
+    "command": "powershell",
+    "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts/start.ps1"],
+    "cwd": "."
+  },
+  "ports": [4320],
+  "healthUrl": "http://127.0.0.1:4320/api/health",
+  "openUrl": "http://127.0.0.1:4320",
+  "supportsTrayLaunch": true
+}
