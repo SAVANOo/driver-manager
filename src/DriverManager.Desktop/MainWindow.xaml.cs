@@ -1,4 +1,5 @@
-﻿using System.Net.Http;
+﻿using System.Diagnostics;
+using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Animation;
@@ -31,9 +32,10 @@ public partial class MainWindow : Window
 
     private AppSettings _settings;
     private bool _isInitializingControls = true;
+    private bool _isScanning;
     private List<ScanCandidateRow> _allScanRows = [];
     private List<InventoryRow> _allInventoryRows = [];
-    private Storyboard? _radarStoryboard;
+    private Storyboard? _scanStoryboard;
 
     public MainWindow(JsonSettingsStore settingsStore, AppSettings initialSettings)
     {
@@ -83,6 +85,8 @@ public partial class MainWindow : Window
             TextBlock.ForegroundProperty,
             isAdmin ? "OkBrush" : "WarnBrush");
 
+        NonAdminBanner.Visibility = isAdmin ? Visibility.Collapsed : Visibility.Visible;
+
         PolicyCombo.SelectedIndex = _settings.RankingPolicy == "LatestFirst" ? 1 : 0;
         ThemeCombo.SelectedIndex = string.Equals(_settings.Theme, "light", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
 
@@ -92,6 +96,8 @@ public partial class MainWindow : Window
         SwitchIncludeOptional.IsChecked = _settings.IncludeOptionalInUpdateAll;
 
         _isInitializingControls = false;
+        UpdateScanEmptyState(filteredCount: 0);
+        UpdateActionTooltips(updateAllCount: 0);
     }
 
     private async void OnWindowLoaded(object sender, RoutedEventArgs e)
@@ -124,9 +130,12 @@ public partial class MainWindow : Window
 
     private async Task RunScanAsync()
     {
+        _isScanning = true;
         BtnScanNow.IsEnabled = false;
         BtnUpdateAll.IsEnabled = false;
         StartRadarAnimation();
+        UpdateScanEmptyState(filteredCount: _allScanRows.Count);
+        UpdateActionTooltips(updateAllCount: 0);
 
         try
         {
@@ -139,8 +148,8 @@ public partial class MainWindow : Window
                 ScanStageText.Text = p.Stage;
                 ScanProgressBar.Value = p.Percentage;
                 ScanDevicesProgressText.Text = p.TotalDevices > 0
-                    ? $"{p.DevicesScanned} / {p.TotalDevices} dispositivos"
-                    : "Consultando...";
+                    ? $"{p.Percentage}% · {p.TotalDevices} dispositivos"
+                    : $"{p.Percentage}%";
             });
 
             IDriverCatalogProvider[] providers =
@@ -149,17 +158,14 @@ public partial class MainWindow : Window
                 new WingetGameRuntimeProvider()
             ];
 
-            ScanCoordinatorResult result = await _scanCoordinator.ScanAsync(providers, policy, progress);
+            ScanCoordinatorResult result = await _scanCoordinator.ScanAsync(
+                providers,
+                policy,
+                progress,
+                CancellationToken.None,
+                partial => Dispatcher.Invoke(() => ApplyCoordinatorSnapshot(partial)));
 
-            BindInventory(result.Inventory);
-
-            _allScanRows = result.Candidates
-                .GroupBy(static c => c.InventoryItem?.Device.DeviceId ?? c.Package.PackageId, StringComparer.OrdinalIgnoreCase)
-                .Select(static g => ScanCandidateRow.FromCandidate(g.First()))
-                .ToList();
-
-            NavScannerCount.Text = _allScanRows.Count.ToString();
-            ApplyScanFilters();
+            ApplyCoordinatorSnapshot(result);
 
             int essentialCount = _allScanRows.Count(static r => !r.IsOptional);
             int optionalCount = _allScanRows.Count(static r => r.IsOptional);
@@ -172,10 +178,27 @@ public partial class MainWindow : Window
         }
         finally
         {
+            _isScanning = false;
             StopRadarAnimation();
             BtnScanNow.IsEnabled = true;
-            BtnUpdateAll.IsEnabled = _allScanRows.Count > 0;
+            ApplyScanFilters();
         }
+    }
+
+    private void ApplyCoordinatorSnapshot(ScanCoordinatorResult snapshot)
+    {
+        if (snapshot.Inventory.Count > 0 && _allInventoryRows.Count != snapshot.Inventory.Count)
+        {
+            BindInventory(snapshot.Inventory);
+        }
+
+        _allScanRows = snapshot.Candidates
+            .GroupBy(static c => c.InventoryItem?.Device.DeviceId ?? c.Package.PackageId, StringComparer.OrdinalIgnoreCase)
+            .Select(static g => ScanCandidateRow.FromCandidate(g.First()))
+            .ToList();
+
+        NavScannerCount.Text = _allScanRows.Count.ToString();
+        ApplyScanFilters();
     }
 
     private void BindInventory(IReadOnlyList<DeviceInventoryItem> inventory)
@@ -213,14 +236,76 @@ public partial class MainWindow : Window
             query = query.Where(static r => r.IsOptional);
         }
 
-        ScanItemsControl.ItemsSource = query.ToList();
+        List<ScanCandidateRow> filtered = query.ToList();
+        ScanItemsControl.ItemsSource = filtered;
 
         int updateAllCount = _settings.IncludeOptionalInUpdateAll
             ? _allScanRows.Count
             : _allScanRows.Count(static r => !r.IsOptional);
 
         BtnUpdateAll.Content = $"Atualizar Todos ({updateAllCount})";
-        BtnUpdateAll.IsEnabled = updateAllCount > 0;
+        BtnUpdateAll.IsEnabled = !_isScanning && updateAllCount > 0;
+
+        UpdateScanEmptyState(filtered.Count);
+        UpdateActionTooltips(updateAllCount);
+    }
+
+    private void UpdateScanEmptyState(int filteredCount)
+    {
+        if (ScanEmptyStateBorder is null)
+        {
+            return;
+        }
+
+        if (filteredCount > 0)
+        {
+            ScanEmptyStateBorder.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        ScanEmptyStateBorder.Visibility = Visibility.Visible;
+        if (_isScanning)
+        {
+            ScanEmptyTitle.Text = "Verificando dispositivos e fontes...";
+            ScanEmptyDescription.Text = "Assim que o Windows Update e o Winget responderem, os itens disponíveis aparecerão aqui automaticamente.";
+        }
+        else if (_allScanRows.Count == 0)
+        {
+            ScanEmptyTitle.Text = "Tudo atualizado por aqui";
+            ScanEmptyDescription.Text = "Nenhuma atualização de driver ou componente de jogo pendente foi encontrada nesta verificação.";
+        }
+        else
+        {
+            ScanEmptyTitle.Text = "Nenhum item neste filtro";
+            ScanEmptyDescription.Text = "Há pendências em outras categorias. Selecione 'Todos' para visualizar tudo o que foi encontrado.";
+        }
+    }
+
+    private void UpdateActionTooltips(int updateAllCount)
+    {
+        if (BtnUpdateAll is null)
+        {
+            return;
+        }
+
+        if (_isScanning)
+        {
+            BtnUpdateAll.ToolTip = "Aguarde a conclusão da verificação atual antes de atualizar em lote.";
+        }
+        else if (updateAllCount == 0)
+        {
+            BtnUpdateAll.ToolTip = _allScanRows.Count > 0
+                ? "Há apenas itens opcionais pendentes. Ative 'Incluir componentes opcionais' em Configurações ou atualize individualmente."
+                : "Nenhuma atualização pendente disponível para instalar.";
+        }
+        else if (!_privilegeChecker.IsAdministrator())
+        {
+            BtnUpdateAll.ToolTip = $"Há {updateAllCount} item(ns) pronto(s), mas a instalação exige privilégios de Administrador.";
+        }
+        else
+        {
+            BtnUpdateAll.ToolTip = $"Cria backup + ponto de restauração e instala {updateAllCount} item(ns) pendente(s).";
+        }
     }
 
     private void ApplyInventoryFilters()
@@ -267,21 +352,31 @@ public partial class MainWindow : Window
         ScanProgressPanel.Visibility = Visibility.Visible;
         ScanProgressBar.Value = 8;
 
-        var anim = new DoubleAnimation(0, 360, TimeSpan.FromSeconds(1.1))
+        var spinAnim = new DoubleAnimation(0, 360, TimeSpan.FromSeconds(1.0))
         {
             RepeatBehavior = RepeatBehavior.Forever
         };
-        Storyboard.SetTarget(anim, RadarRotate);
-        Storyboard.SetTargetProperty(anim, new PropertyPath(System.Windows.Media.RotateTransform.AngleProperty));
+        Storyboard.SetTarget(spinAnim, RadarRotate);
+        Storyboard.SetTargetProperty(spinAnim, new PropertyPath(System.Windows.Media.RotateTransform.AngleProperty));
 
-        _radarStoryboard = new Storyboard();
-        _radarStoryboard.Children.Add(anim);
-        _radarStoryboard.Begin();
+        var pulseAnim = new DoubleAnimation(1.0, 0.55, TimeSpan.FromSeconds(0.65))
+        {
+            AutoReverse = true,
+            RepeatBehavior = RepeatBehavior.Forever
+        };
+        Storyboard.SetTarget(pulseAnim, ScanProgressBar);
+        Storyboard.SetTargetProperty(pulseAnim, new PropertyPath(OpacityProperty));
+
+        _scanStoryboard = new Storyboard();
+        _scanStoryboard.Children.Add(spinAnim);
+        _scanStoryboard.Children.Add(pulseAnim);
+        _scanStoryboard.Begin();
     }
 
     private void StopRadarAnimation()
     {
-        _radarStoryboard?.Stop();
+        _scanStoryboard?.Stop();
+        ScanProgressBar.Opacity = 1.0;
         ScanProgressPanel.Visibility = Visibility.Collapsed;
     }
 
@@ -296,6 +391,30 @@ public partial class MainWindow : Window
         ViewInventory.Visibility = NavInventory.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ViewBackup.Visibility = NavBackup.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ViewSettings.Visibility = NavSettings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnRestartAsAdminClick(object sender, RoutedEventArgs e)
+    {
+        string? exePath = Environment.ProcessPath;
+        if (string.IsNullOrWhiteSpace(exePath))
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = exePath,
+                UseShellExecute = true,
+                Verb = "runas"
+            });
+            Application.Current.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            StatusFooterText.Text = $"Elevação cancelada ou falhou: {ex.Message}";
+        }
     }
 
     private async void OnScanNowClick(object sender, RoutedEventArgs e) => await RunScanAsync();

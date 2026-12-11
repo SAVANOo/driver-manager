@@ -3,8 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="Driver Manager"
+        Icon="pack://application:,,,/Assets/app.ico"
         Width="1160" Height="740"
-        MinWidth="920" MinHeight="600"
+        MinWidth="960" MinHeight="620"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource BgBrush}"
         Foreground="{DynamicResource TextBrush}"
@@ -33,7 +34,7 @@
                 <RowDefinition Height="30" />
             </Grid.RowDefinitions>
 
-            <!-- Custom Title Bar (Silicon Core SVG/XAML Icon + Privilege + Caption Buttons) -->
+            <!-- Custom Title Bar (Silicon Core Vector Icon + Privilege + Caption Buttons) -->
             <Border Grid.Row="0"
                     Background="{DynamicResource Surface2Brush}"
                     BorderBrush="{DynamicResource BorderBrush}"
@@ -42,7 +43,6 @@
                     Padding="14,0,6,0">
                 <Grid>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <!-- Silicon Core Vector Icon -->
                         <Viewbox Width="20" Height="20" Margin="0,0,10,0">
                             <Canvas Width="24" Height="24">
                                 <Rectangle Width="14" Height="14" Canvas.Left="5" Canvas.Top="5" RadiusX="2.5" RadiusY="2.5"
@@ -81,7 +81,7 @@
                                 Margin="0,0,10,0"
                                 VerticalAlignment="Center">
                             <TextBlock x:Name="PrivilegeBadgeText"
-                                       Text="Modo Leitura"
+                                       Text="Administrador"
                                        FontSize="11.5" FontWeight="SemiBold"
                                        Foreground="{DynamicResource OkBrush}" />
                         </Border>
@@ -184,41 +184,81 @@
                 </Border>
 
                 <!-- Right Content Area -->
-                <Grid Grid.Column="1" Background="{DynamicResource SurfaceBrush}" Margin="0">
+                <Grid Grid.Column="1" Background="{DynamicResource SurfaceBrush}">
                     <!-- 1. SCANNER VIEW -->
                     <Grid x:Name="ViewScanner" Margin="22,20">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
 
+                        <!-- Header in 2 non-overlapping columns -->
                         <Grid Grid.Row="0" Margin="0,0,0,14">
-                            <StackPanel>
-                                <TextBlock Text="Scanner de Drivers &amp; Componentes de Jogos" FontSize="18" FontWeight="Bold" />
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center">
+                                <TextBlock Text="Scanner de Drivers &amp; Componentes de Jogos" FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
                                 <TextBlock x:Name="ScanSubtitleText"
                                            Text="Pronto para verificar drivers via Windows Update e componentes de jogos via Winget."
-                                           FontSize="12.5" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+                                           FontSize="12.5" Foreground="{DynamicResource MutedBrush}"
+                                           TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                             </StackPanel>
 
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <ComboBox x:Name="PolicyCombo" Width="210" Height="34" Margin="0,0,8,0"
-                                          SelectedIndex="0" VerticalContentAlignment="Center">
+                                          Style="{StaticResource ThemedComboBoxStyle}"
+                                          SelectedIndex="0">
                                     <ComboBoxItem Content="Priorizar Estabilidade (WHQL)" Tag="StabilityFirst" />
                                     <ComboBoxItem Content="Priorizar Mais Recentes" Tag="LatestFirst" />
                                 </ComboBox>
                                 <Button x:Name="BtnScanNow" Content="Escanear Agora"
                                         Style="{StaticResource SecondaryButtonStyle}"
+                                        ToolTipService.ShowOnDisabled="True"
+                                        ToolTip="Executa uma nova verificação de drivers e componentes de jogos."
                                         Margin="0,0,8,0" Click="OnScanNowClick" />
                                 <Button x:Name="BtnUpdateAll" Content="Atualizar Todos (0)"
                                         Style="{StaticResource PrimaryButtonStyle}"
+                                        ToolTipService.ShowOnDisabled="True"
+                                        ToolTip="Aguardando a conclusão da verificação."
                                         Click="OnUpdateAllClick" />
                             </StackPanel>
                         </Grid>
 
+                        <!-- Explicit Non-Admin Banner (shown only if launched without elevation) -->
+                        <Border x:Name="NonAdminBanner" Grid.Row="1"
+                                Visibility="Collapsed"
+                                Background="{DynamicResource WarnSoftBrush}"
+                                BorderBrush="{DynamicResource WarnBrush}"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                Padding="14,10"
+                                Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock Text="Modo Leitura Ativo — Elevação Necessária para Instalar ou Fazer Backup"
+                                               FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource WarnBrush}" />
+                                    <TextBlock Text="Você pode escanear e inspecionar dispositivos normalmente, mas instalar, atualizar ou fazer backup exige privilégios de Administrador."
+                                               FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="Reiniciar como Administrador"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        VerticalAlignment="Center"
+                                        Click="OnRestartAsAdminClick" />
+                            </Grid>
+                        </Border>
+
                         <!-- Animated Scan Panel -->
-                        <Border x:Name="ScanProgressPanel" Grid.Row="1"
+                        <Border x:Name="ScanProgressPanel" Grid.Row="2"
                                 Visibility="Collapsed"
                                 Background="{DynamicResource Surface2Brush}"
                                 BorderBrush="{DynamicResource AccentBrush}"
@@ -249,7 +289,7 @@
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
                                     <Grid Margin="0,0,0,7">
                                         <TextBlock x:Name="ScanStageText" Text="Enumerando barramento PnP..." FontSize="13" FontWeight="SemiBold" />
-                                        <TextBlock x:Name="ScanDevicesProgressText" Text="0 dispositivos"
+                                        <TextBlock x:Name="ScanDevicesProgressText" Text="0%"
                                                    HorizontalAlignment="Right"
                                                    FontFamily="{StaticResource MonoFont}" FontSize="12"
                                                    Foreground="{DynamicResource MutedBrush}" />
@@ -262,7 +302,7 @@
                         </Border>
 
                         <!-- Filter Bar -->
-                        <Border Grid.Row="2"
+                        <Border Grid.Row="3"
                                 Background="{DynamicResource Surface2Brush}"
                                 BorderBrush="{DynamicResource BorderBrush}"
                                 BorderThickness="1"
@@ -284,55 +324,84 @@
                             </Grid>
                         </Border>
 
-                        <!-- Candidates List -->
-                        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
-                            <ItemsControl x:Name="ScanItemsControl">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border Background="{DynamicResource Surface2Brush}"
-                                                BorderBrush="{DynamicResource BorderBrush}"
-                                                BorderThickness="1"
-                                                CornerRadius="10"
-                                                Padding="14,11"
-                                                Margin="0,0,0,8">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="210" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
+                        <!-- Candidates List + Explicit Empty/Scanning State -->
+                        <Grid Grid.Row="4">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <ItemsControl x:Name="ScanItemsControl">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource Surface2Brush}"
+                                                    BorderBrush="{DynamicResource BorderBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="10"
+                                                    Padding="14,11"
+                                                    Margin="0,0,0,8">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="210" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
 
-                                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                                                    <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                                        <TextBlock Text="{Binding SourceLabel}" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                                        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                                                                CornerRadius="5" Padding="7,1" Margin="0,0,6,0">
-                                                            <TextBlock Text="{Binding PriorityLabel}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" />
-                                                        </Border>
-                                                        <Border Visibility="{Binding IsWhql, Converter={StaticResource BoolToVis}}"
-                                                                Background="{DynamicResource OkSoftBrush}" CornerRadius="5" Padding="7,1">
-                                                            <TextBlock Text="WHQL" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource OkBrush}" />
-                                                        </Border>
+                                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                        <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                                            <TextBlock Text="{Binding SourceLabel}" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                            <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                                                    CornerRadius="5" Padding="7,1" Margin="0,0,6,0">
+                                                                <TextBlock Text="{Binding PriorityLabel}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" />
+                                                            </Border>
+                                                            <Border Visibility="{Binding IsWhql, Converter={StaticResource BoolToVis}}"
+                                                                    Background="{DynamicResource OkSoftBrush}" CornerRadius="5" Padding="7,1">
+                                                                <TextBlock Text="WHQL" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource OkBrush}" />
+                                                            </Border>
+                                                        </StackPanel>
                                                     </StackPanel>
-                                                </StackPanel>
 
-                                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding CurrentVersion}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
-                                                    <TextBlock Text=" → " FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
-                                                    <TextBlock Text="{Binding TargetVersion}" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OkBrush}" />
-                                                </StackPanel>
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding CurrentVersion}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
+                                                        <TextBlock Text=" → " FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
+                                                        <TextBlock Text="{Binding TargetVersion}" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OkBrush}" />
+                                                    </StackPanel>
 
-                                                <Button Grid.Column="2" Content="{Binding ActionLabel}"
-                                                        Style="{StaticResource PrimaryButtonStyle}"
-                                                        Padding="12,6" FontSize="12"
-                                                        Tag="{Binding}" Click="OnApplySingleClick" />
-                                            </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
+                                                    <Button Grid.Column="2" Content="{Binding ActionLabel}"
+                                                            Style="{StaticResource PrimaryButtonStyle}"
+                                                            ToolTipService.ShowOnDisabled="True"
+                                                            Padding="12,6" FontSize="12"
+                                                            Tag="{Binding}" Click="OnApplySingleClick" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+
+                            <!-- Empty / Scanning Placeholder -->
+                            <Border x:Name="ScanEmptyStateBorder"
+                                    Visibility="Collapsed"
+                                    Background="{DynamicResource Surface2Brush}"
+                                    BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    Padding="28"
+                                    VerticalAlignment="Top">
+                                <StackPanel HorizontalAlignment="Center" MaxWidth="440">
+                                    <Path Data="M12,2 L20,5 L20,12 C20,16.8 16.6,20.2 12,22 C7.4,20.2 4,16.8 4,12 L4,5 Z M9,12 L11,14 L15,10"
+                                          Width="28" Height="28" Stretch="Uniform"
+                                          Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.9"
+                                          HorizontalAlignment="Center" Margin="0,0,0,10" />
+                                    <TextBlock x:Name="ScanEmptyTitle"
+                                               Text="Verificando dispositivos..."
+                                               FontSize="14.5" FontWeight="SemiBold"
+                                               HorizontalAlignment="Center" TextAlignment="Center" />
+                                    <TextBlock x:Name="ScanEmptyDescription"
+                                               Text="Os itens encontrados no Windows Update e no Winget aparecerão aqui conforme cada fonte responder."
+                                               FontSize="12.5" Foreground="{DynamicResource MutedBrush}"
+                                               TextWrapping="Wrap" HorizontalAlignment="Center" TextAlignment="Center"
+                                               Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
                     </Grid>
 
                     <!-- 2. INVENTORY VIEW (Master-Detail) -->
@@ -343,13 +412,17 @@
                         </Grid.RowDefinitions>
 
                         <Grid Grid.Row="0" Margin="0,0,0,14">
-                            <StackPanel>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
                                 <TextBlock Text="Inventário de Hardware PnP" FontSize="18" FontWeight="Bold" />
                                 <TextBlock x:Name="InventorySubtitleText" Text="Carregando dispositivos..."
                                            FontSize="12.5" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
                             </StackPanel>
 
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBox x:Name="InventorySearchBox" Width="240" Style="{StaticResource CleanTextBoxStyle}"
                                          TextChanged="OnInventoryFilterChanged" Margin="0,0,10,0"
                                          ToolTip="Buscar por nome, classe, fabricante ou Hardware ID" />
@@ -422,6 +495,7 @@
 
                                     <Button Grid.Row="3" x:Name="BtnExportSelectedBackup" Content="Exportar Backup (.inf)"
                                             Style="{StaticResource PrimaryButtonStyle}"
+                                            ToolTipService.ShowOnDisabled="True"
                                             HorizontalAlignment="Right" Margin="0,12,0,0"
                                             Click="OnExportSelectedBackupClick" />
                                 </Grid>
@@ -437,12 +511,16 @@
                         </Grid.RowDefinitions>
 
                         <Grid Grid.Row="0" Margin="0,0,0,14">
-                            <StackPanel>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
                                 <TextBlock Text="Backup &amp; Histórico de Rollback" FontSize="18" FontWeight="Bold" />
                                 <TextBlock Text="Exportações via pnputil + Pontos de Restauração salvos em SQLite"
                                            FontSize="12.5" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button Content="Exportar Todos os Drivers" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="OnBackupAllClick" />
                                 <Button Content="Criar Ponto de Restauração" Style="{StaticResource PrimaryButtonStyle}" Click="OnCreateRestorePointClick" />
                             </StackPanel>
@@ -498,7 +576,8 @@
                                         <TextBlock Text="Alterne instantaneamente entre Obsidian Crimson (Escuro) e Claro." FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
                                     </StackPanel>
                                     <ComboBox x:Name="ThemeCombo" Width="210" Height="34" HorizontalAlignment="Right"
-                                              SelectionChanged="OnThemeComboChanged" VerticalContentAlignment="Center">
+                                              Style="{StaticResource ThemedComboBoxStyle}"
+                                              SelectionChanged="OnThemeComboChanged">
                                         <ComboBoxItem Content="Escuro (Obsidian Crimson)" Tag="dark" />
                                         <ComboBoxItem Content="Claro (Crimson Light)" Tag="light" />
                                     </ComboBox>

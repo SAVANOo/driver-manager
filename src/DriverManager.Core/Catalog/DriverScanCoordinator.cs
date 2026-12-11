@@ -15,7 +15,7 @@ public sealed record ScanCoordinatorResult(
     IReadOnlyList<DriverCandidate> Candidates);
 
 /// <summary>
-/// Coordinates parallel hardware scanning and catalog provider queries with live progress reporting.
+/// Coordinates parallel hardware scanning and incremental catalog provider queries with live progress reporting.
 /// </summary>
 public sealed class DriverScanCoordinator
 {
@@ -37,9 +37,10 @@ public sealed class DriverScanCoordinator
         IReadOnlyList<IDriverCatalogProvider> providers,
         RankingPolicy policy,
         IProgress<ScanProgress>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Action<ScanCoordinatorResult>? onPartialResult = null)
     {
-        progress?.Report(new ScanProgress("Enumerando barramento PnP e drivers instalados...", 15, 0, 0));
+        progress?.Report(new ScanProgress("Enumerando barramento PnP e drivers instalados...", 12, 0, 0));
 
         Task<IReadOnlyList<DeviceInventoryItem>> inventoryTask = _scanner.ScanAsync(cancellationToken);
         Task<IReadOnlyList<IgnoredUpdate>> ignoredTask = _repository.GetIgnoredAsync(cancellationToken);
@@ -50,50 +51,76 @@ public sealed class DriverScanCoordinator
             .Select(static i => i.TargetKey)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        progress?.Report(new ScanProgress(
-            "Consultando fontes de atualização e componentes de jogos...",
-            55,
-            inventory.Count,
-            inventory.Count));
+        onPartialResult?.Invoke(new ScanCoordinatorResult(inventory, Array.Empty<DriverCandidate>()));
 
-        IReadOnlyList<DriverPackage>[] providerResults = await Task.WhenAll(
-            providers.Select(p => SafeSearchAsync(p, inventory, cancellationToken)));
-
-        var allPackages = new List<DriverPackage>();
-        foreach (IReadOnlyList<DriverPackage> list in providerResults)
+        if (providers.Count == 0)
         {
-            allPackages.AddRange(list);
+            progress?.Report(new ScanProgress("Verificação concluída.", 100, inventory.Count, inventory.Count));
+            return new ScanCoordinatorResult(inventory, Array.Empty<DriverCandidate>());
         }
 
         progress?.Report(new ScanProgress(
-            "Classificando compatibilidade e prioridade...",
-            88,
+            $"Inventário concluído ({inventory.Count} dispositivos). Consultando fontes...",
+            35,
             inventory.Count,
             inventory.Count));
 
-        IReadOnlyList<DriverCandidate> candidates = _rankingEngine.Evaluate(
-            inventory,
-            allPackages,
-            ignoredKeys,
-            policy);
+        var pendingTasks = providers
+            .Select(p => NamedSearchAsync(p, inventory, cancellationToken))
+            .ToList();
+
+        var allPackages = new List<DriverPackage>();
+        int completedCount = 0;
+        int totalProviders = providers.Count;
+        IReadOnlyList<DriverCandidate> latestCandidates = Array.Empty<DriverCandidate>();
+
+        while (pendingTasks.Count > 0)
+        {
+            Task<(ProviderSource Source, IReadOnlyList<DriverPackage> Packages)> finished = await Task.WhenAny(pendingTasks);
+            pendingTasks.Remove(finished);
+
+            (ProviderSource source, IReadOnlyList<DriverPackage> found) = await finished;
+            allPackages.AddRange(found);
+            completedCount++;
+
+            latestCandidates = _rankingEngine.Evaluate(inventory, allPackages, ignoredKeys, policy);
+            onPartialResult?.Invoke(new ScanCoordinatorResult(inventory, latestCandidates));
+
+            int pct = 35 + (int)Math.Round((completedCount / (double)totalProviders) * 60.0);
+            string sourceLabel = FormatSourceLabel(source);
+            string stageText = completedCount < totalProviders
+                ? $"{sourceLabel} concluído ({latestCandidates.Count} pendência(s) até agora)..."
+                : "Classificando compatibilidade e prioridade...";
+
+            progress?.Report(new ScanProgress(stageText, pct, inventory.Count, inventory.Count));
+        }
 
         progress?.Report(new ScanProgress(
-            $"Verificação concluída ({candidates.Count} pendência(s)).",
+            $"Verificação concluída ({latestCandidates.Count} pendência(s)).",
             100,
             inventory.Count,
             inventory.Count));
 
-        return new ScanCoordinatorResult(inventory, candidates);
+        return new ScanCoordinatorResult(inventory, latestCandidates);
     }
 
-    private static async Task<IReadOnlyList<DriverPackage>> SafeSearchAsync(
+    private static string FormatSourceLabel(ProviderSource source) => source switch
+    {
+        ProviderSource.WindowsUpdate => "Windows Update",
+        ProviderSource.MicrosoftUpdateCatalog => "Microsoft Update Catalog",
+        ProviderSource.GameRuntime => "Componentes de Jogos (Winget)",
+        _ => source.ToString()
+    };
+
+    private static async Task<(ProviderSource Source, IReadOnlyList<DriverPackage> Packages)> NamedSearchAsync(
         IDriverCatalogProvider provider,
         IReadOnlyList<DeviceInventoryItem> inventory,
         CancellationToken cancellationToken)
     {
         try
         {
-            return await provider.SearchAsync(inventory, cancellationToken);
+            IReadOnlyList<DriverPackage> result = await provider.SearchAsync(inventory, cancellationToken);
+            return (provider.Source, result);
         }
         catch (OperationCanceledException)
         {
@@ -101,7 +128,7 @@ public sealed class DriverScanCoordinator
         }
         catch
         {
-            return Array.Empty<DriverPackage>();
+            return (provider.Source, Array.Empty<DriverPackage>());
         }
     }
 }

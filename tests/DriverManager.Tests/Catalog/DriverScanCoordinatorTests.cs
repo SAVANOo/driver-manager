@@ -24,6 +24,7 @@ public sealed class DriverScanCoordinatorTests : IDisposable
 
         var reports = new List<ScanProgress>();
         var progress = new SyncProgress<ScanProgress>(reports.Add);
+        var partialCounts = new List<int>();
 
         var okProvider = new StaticProvider(ProviderSource.GameRuntime,
         [
@@ -48,11 +49,15 @@ public sealed class DriverScanCoordinatorTests : IDisposable
         ScanCoordinatorResult result = await coordinator.ScanAsync(
             [okProvider, failingProvider],
             RankingPolicy.StabilityFirst,
-            progress);
+            progress,
+            CancellationToken.None,
+            partial => partialCounts.Add(partial.Candidates.Count));
 
         Assert.Single(result.Inventory);
         Assert.Single(result.Candidates);
         Assert.Contains(reports, r => r.Percentage == 100);
+        Assert.True(partialCounts.Count >= 2);
+        Assert.Contains(1, partialCounts);
     }
 
     public void Dispose()
