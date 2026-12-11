@@ -15,4 +15,5 @@ public sealed record DriverPackage(
     string? ChecksumSha256,
     SignatureStatus SignatureStatus,
     bool IsWhql,
-    string? InstallCommand = null);
+    string? InstallCommand = null,
+    bool IsOptional = false);

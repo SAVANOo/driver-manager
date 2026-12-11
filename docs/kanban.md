@@ -21,5 +21,7 @@
 | MVP-07 | P0 | Segurança e recuperação: Backup (`pnputil /export-driver`), Ponto de Restauração e Authenticode (`backup`) | Validador Authenticode testado; `backup` exporta driver com Admin e suporta `--dry-run` |
 | MVP-08 | P0 | Download retomável, instalação (`pnputil`), `--dry-run`, `install`, `update`, `rollback` e `history` | `--dry-run` simula plano completo; testes cobrem fluxo, bloqueio de assinatura e rollback em SQLite |
 | WEB-01 | P0 | Instalador nativo WUA COM (`IUpdateDownloader` + `IUpdateInstaller`) | Teste unitário do orquestrador cobrindo `wua:...` e persistência no SQLite |
-| WEB-02 | P0 | `DriverManager.Web` (ASP.NET Core Minimal API + Dashboard `wwwroot`) | `/api/health`, `/`, `/api/inventory` e `/api/scan` respondendo em `http://127.0.0.1:4320` |
+| DSK-01 | P0 | Design System (`design-preview.html` + `style-guide.md`) — Obsidian Crimson + Geist + Silicon Core | Paleta Dark/Light, ícones vetoriais e layout validados sem AI-slop |
+| DSK-02 | P0 | Software desktop nativo Windows em WPF (`DriverManager.Desktop`) | Janela nativa com tema Dark/Light, Scanner animado, Essencial/Opcional, Inventário e Rollback |
+| DSK-03 | P0 | Performance paralela (`WmiHardwareScanner` + `DriverScanCoordinator`) e Autostart Windows | Enumeração e provedores paralelos; autostart em `HKCU\...\Run` e testes verdes |
 | IDP-01 | P0 | Contrato `savano.app.json` + scripts `build.ps1`/`start.ps1` para Savano IDP | `savano.app.json` válido conforme `Rule 7.1` e build Release verde |

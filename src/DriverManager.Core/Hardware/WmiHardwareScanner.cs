@@ -24,15 +24,17 @@ public sealed class WmiHardwareScanner : IHardwareScanner
         _dataSource = dataSource ?? throw new ArgumentNullException(nameof(dataSource));
     }
 
-    public Task<IReadOnlyList<DeviceInventoryItem>> ScanAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<DeviceInventoryItem>> ScanAsync(CancellationToken cancellationToken = default)
     {
-        return Task.Run<IReadOnlyList<DeviceInventoryItem>>(() =>
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            IReadOnlyList<RawPnpEntity> entities = _dataSource.ReadEntities();
+        cancellationToken.ThrowIfCancellationRequested();
 
-            cancellationToken.ThrowIfCancellationRequested();
-            IReadOnlyList<RawSignedDriver> signedDrivers = _dataSource.ReadSignedDrivers();
+        Task<IReadOnlyList<RawPnpEntity>> entitiesTask = Task.Run(() => _dataSource.ReadEntities(), cancellationToken);
+        Task<IReadOnlyList<RawSignedDriver>> driversTask = Task.Run(() => _dataSource.ReadSignedDrivers(), cancellationToken);
+
+        await Task.WhenAll(entitiesTask, driversTask);
+
+        IReadOnlyList<RawPnpEntity> entities = entitiesTask.Result;
+        IReadOnlyList<RawSignedDriver> signedDrivers = driversTask.Result;
 
             var driversByDeviceId = new Dictionary<string, InstalledDriver>(StringComparer.OrdinalIgnoreCase);
             foreach (RawSignedDriver raw in signedDrivers)
@@ -88,7 +90,6 @@ public sealed class WmiHardwareScanner : IHardwareScanner
             });
 
             return items;
-        }, cancellationToken);
     }
 
     private static DeviceStatus MapStatus(uint? errorCode, bool hasInstalledDriver)

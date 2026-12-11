@@ -139,7 +139,8 @@ public sealed partial class WingetGameRuntimeProvider : IDriverCatalogProvider
             ChecksumSha256: null,
             SignatureStatus: SignatureStatus.Valid,
             IsWhql: false,
-            InstallCommand: $"winget.exe {verb} --id {runtime.WingetId} --exact --silent --accept-package-agreements --accept-source-agreements");
+            InstallCommand: $"winget.exe {verb} --id {runtime.WingetId} --exact --silent --accept-package-agreements --accept-source-agreements",
+            IsOptional: runtime.IsOptional);
     }
 
     private static string? ResolveDefaultWingetPath()

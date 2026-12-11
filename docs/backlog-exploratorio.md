@@ -30,3 +30,8 @@ Construir um gerenciador pessoal de drivers nativo para Windows (`DriverManager.
 - **Regressão de drivers:** versão mais recente nem sempre é mais estável; mitigado por `StabilityFirst`, lista de ignorados, backup prévio e rollback.
 - **Fragilidade de scraping (Update Catalog):** o Microsoft Update Catalog não possui API JSON oficial documentada; o provedor deve ser isolado e tolerante a falhas.
 - **Políticas de assinatura:** pacotes de terceiros ou utilitários de jogos podem usar instaladores `.exe`/`.msi` assinados em vez de `.inf`/`.cat`; o validador Authenticode precisa cobrir ambos.
+
+## Metas de Performance & Desktop (Pós-Design System)
+- **Enumeração PnP de baixa latência:** substituir/acelerar a consulta WMI (~7s) por P/Invoke nativo (`SetupAPI` / `CfgMgr32`) ou paralelismo + cache em memória (`< 300ms`).
+- **Downloads e cache otimizados:** downloads paralelos/retomáveis com buffer otimizado e cache local em SQLite com invalidação inteligente.
+- **Inicialização rápida e Autostart:** cold start enxuto no app desktop WPF, opção de iniciar automaticamente com o Windows (minimizado/bandeja) e execução assíncrona da verificação inicial em segundo plano.

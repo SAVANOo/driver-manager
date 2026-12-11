@@ -1,0 +1,35 @@
+# Style Guide — Driver Manager (`Rule 3.12`)
+
+## 1. Direção Visual & Identidade
+- **Aplicação:** Software desktop nativo Windows (WPF / .NET 9).
+- **Ícone oficial:** **Silicon Core** (die de silício com trilhas geométricas PnP, traço `1.9px`, cor primária `Accent`).
+- **Tipografia:**
+  - Interface / Títulos: `Geist` (fallback `Segoe UI Variable`, `Segoe UI`)
+  - Dados técnicos / Versões / Hardware IDs / `.inf`: `Geist Mono` (fallback `Cascadia Mono`, `Consolas`)
+  - Números e métricas: `tabular-nums` obrigatório.
+
+## 2. Paletas de Cores — Obsidian Crimson (Dark & Light)
+
+| Token | Obsidian Crimson (Dark — Padrão) | Obsidian Crimson (Light) | Uso |
+| --- | --- | --- | --- |
+| `Bg` | `#0F1013` | `#F3F4F6` | Fundo principal da janela |
+| `Surface` | `#17181D` | `#FFFFFF` | Área principal de conteúdo |
+| `Surface2` | `#1F2128` | `#ECEEF2` | Sidebar, barra de título e cards |
+| `Surface3` | `#282A33` | `#E2E5EC` | Hover de itens e controles |
+| `Border` | `#2F323D` | `#D4D8E1` | Bordas sutis de cards e divisórias |
+| `BorderStrong` | `#454959` | `#B5BCC9` | Bordas de janela e foco secundário |
+| `Text` | `#F1F2F5` | `#111318` | Texto primário |
+| `Muted` | `#9BA0AE` | `#525866` | Metadados e legendas |
+| `Accent` | `#E04848` | `#C83232` | Ação primária e item ativo |
+| `AccentHover` | `#C83838` | `#AD2727` | Hover em botão primário |
+| `AccentSoft` | `#24E04848` | `#FCEAEA` | Fundo de item selecionado |
+| `AccentText` | `#F27C7C` | `#B52626` | Texto/ícone em destaque |
+| `BtnInk` | `#FFFFFF` | `#FFFFFF` | Texto sobre botão primário |
+| `Ok` | `#2FB380` | `#15803D` | Saudável / WHQL / Atualizado |
+| `Warn` | `#E5953F` | `#B45309` | Atualização / Atenção |
+| `Danger` | `#E04848` | `#C83232` | Ausente / Falha / Bloqueio |
+
+## 3. Raios Concêntricos & Regras Anti-AI-Slop (`Rule 8.0`)
+- **Raios:** Janela (`12px`), Painéis/Cards (`10px`), Botões/Itens (`8px`), Badges (`6px`).
+- **Proibido:** emojis em UI, gradientes roxos, glow neon, botões "Ignorar" redundantes nas linhas de atualização.
+- **Diferenciação clara:** todo item no Scanner exibe selo explícito **`Essencial`** ou **`Opcional`** além de **`WHQL`** quando aplicável.
