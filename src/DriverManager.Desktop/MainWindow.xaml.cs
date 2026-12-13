@@ -2,6 +2,8 @@
 using System.Globalization;
 using System.Text.Json;
 using DriverManager.Core.Catalog;
+using DriverManager.Core.Diagnostics;
+using DriverManager.Core.Observability;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Animation;
@@ -107,7 +109,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            StatusFooterText.Text = $"Erro ao carregar inventário: {ex.Message}";
+            AppLog.Error("ui.inventory", "Falha ao carregar inventario.", ex);
+            StatusFooterText.Text = UserErrorMapper.ToUserMessage(ex, "Carregar inventário");
         }
     }
 
@@ -157,7 +160,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            StatusFooterText.Text = $"Falha no scanner: {ex.Message}";
+            AppLog.Error("ui.scan", "Falha no scanner.", ex);
+            StatusFooterText.Text = UserErrorMapper.ToUserMessage(ex, "Verificação de drivers");
         }
         finally
         {
@@ -396,7 +400,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            StatusFooterText.Text = $"Elevação cancelada ou falhou: {ex.Message}";
+            AppLog.Error("ui.elevation", "Falha ao reiniciar como administrador.", ex);
+            StatusFooterText.Text = UserErrorMapper.ToUserMessage(ex, "Reiniciar como Administrador");
         }
     }
 

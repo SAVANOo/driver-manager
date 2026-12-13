@@ -256,7 +256,7 @@ public sealed class DriverUpdateOrchestrator
             HistoryId: historyId,
             Message: installResult.Succeeded
                 ? $"'{deviceName}' atualizado com sucesso."
-                : $"Falha ao instalar '{deviceName}': {installResult.Output}");
+                : $"Falha ao instalar '{deviceName}'. Consulte o histórico e o log para o detalhe técnico.");
     }
 
     public async Task<OrchestrationResult> InstallLocalPackageAsync(
