@@ -11,8 +11,8 @@ public sealed class SystemProcessRunner : IProcessRunner
     public async Task<ProcessExecutionResult> RunAsync(
         string fileName,
         string arguments,
-        CancellationToken cancellationToken = default,
-        TimeSpan? timeout = null)
+        TimeSpan? timeout = null,
+        CancellationToken cancellationToken = default)
     {
         using var process = new Process
         {

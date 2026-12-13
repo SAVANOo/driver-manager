@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using DriverManager.Core.Models;
@@ -64,7 +65,7 @@ internal static class HistoryCommand
 
         foreach (UpdateHistoryEntry entry in entries)
         {
-            string date = entry.OperationDate.LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss");
+            string date = entry.OperationDate.LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
             string name = entry.DeviceName.Length > 32 ? entry.DeviceName[..31] + "…" : entry.DeviceName;
             string prev = entry.PreviousVersion ?? "-";
             string next = entry.NewVersion ?? "-";

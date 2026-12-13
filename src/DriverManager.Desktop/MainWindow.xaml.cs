@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Globalization;
 using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
@@ -162,8 +163,8 @@ public partial class MainWindow : Window
                 providers,
                 policy,
                 progress,
-                CancellationToken.None,
-                partial => Dispatcher.Invoke(() => ApplyCoordinatorSnapshot(partial)));
+                partial => Dispatcher.Invoke(() => ApplyCoordinatorSnapshot(partial)),
+                CancellationToken.None);
 
             ApplyCoordinatorSnapshot(result);
 
@@ -197,14 +198,14 @@ public partial class MainWindow : Window
             .Select(static g => ScanCandidateRow.FromCandidate(g.First()))
             .ToList();
 
-        NavScannerCount.Text = _allScanRows.Count.ToString();
+        NavScannerCount.Text = _allScanRows.Count.ToString(CultureInfo.CurrentCulture);
         ApplyScanFilters();
     }
 
     private void BindInventory(IReadOnlyList<DeviceInventoryItem> inventory)
     {
         _allInventoryRows = inventory.Select(InventoryRow.FromItem).ToList();
-        NavInventoryCount.Text = _allInventoryRows.Count.ToString();
+        NavInventoryCount.Text = _allInventoryRows.Count.ToString(CultureInfo.CurrentCulture);
 
         int faulty = _allInventoryRows.Count(static r => !r.IsHealthy);
         InventorySubtitleText.Text = $"{_allInventoryRows.Count} dispositivos PnP · {faulty} com pendência/erro";
@@ -436,7 +437,7 @@ public partial class MainWindow : Window
         DetailDeviceName.Text = dev.Name;
         DetailManufacturer.Text = $"Fabricante: {dev.Manufacturer ?? "-"}";
         DetailVersion.Text = $"Versão: {drv?.DriverVersion ?? "-"}";
-        DetailDate.Text = $"Data: {drv?.DriverDate?.ToString("yyyy-MM-dd") ?? "-"}";
+        DetailDate.Text = $"Data: {drv?.DriverDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-"}";
         DetailInf.Text = $"INF: {drv?.InfName ?? "-"}";
         DetailHardwareIdsBox.Text = dev.HardwareIds.Count > 0
             ? string.Join(Environment.NewLine, dev.HardwareIds)

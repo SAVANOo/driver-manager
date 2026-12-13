@@ -41,8 +41,8 @@ public sealed partial class WingetGameRuntimeProvider : IDriverCatalogProvider
             result = await _processRunner.RunAsync(
                 wingetPath,
                 "list --accept-source-agreements --disable-interactivity",
-                cancellationToken,
-                TimeSpan.FromSeconds(30));
+                TimeSpan.FromSeconds(30),
+                cancellationToken);
         }
         catch (OperationCanceledException)
         {

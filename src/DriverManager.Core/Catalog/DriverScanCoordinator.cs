@@ -37,8 +37,8 @@ public sealed class DriverScanCoordinator
         IReadOnlyList<IDriverCatalogProvider> providers,
         RankingPolicy policy,
         IProgress<ScanProgress>? progress = null,
-        CancellationToken cancellationToken = default,
-        Action<ScanCoordinatorResult>? onPartialResult = null)
+        Action<ScanCoordinatorResult>? onPartialResult = null,
+        CancellationToken cancellationToken = default)
     {
         progress?.Report(new ScanProgress("Enumerando barramento PnP e drivers instalados...", 12, 0, 0));
 

@@ -57,8 +57,8 @@ public sealed class PnpUtilBackupService : IBackupService
         ProcessExecutionResult exec = await _processRunner.RunAsync(
             "pnputil.exe",
             $"/export-driver {infName} \"{targetDir}\"",
-            cancellationToken,
-            TimeSpan.FromMinutes(2));
+            TimeSpan.FromMinutes(2),
+            cancellationToken);
 
         if (!exec.Succeeded)
         {
@@ -105,8 +105,8 @@ public sealed class PnpUtilBackupService : IBackupService
         ProcessExecutionResult exec = await _processRunner.RunAsync(
             "pnputil.exe",
             $"/export-driver * \"{targetDir}\"",
-            cancellationToken,
-            TimeSpan.FromMinutes(5));
+            TimeSpan.FromMinutes(5),
+            cancellationToken);
 
         if (!exec.Succeeded)
         {

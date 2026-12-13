@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using DriverManager.Core.Hardware;
@@ -98,7 +99,7 @@ internal static class InventoryCommand
         Console.WriteLine();
     }
 
-    private static void PrintTable(IReadOnlyList<DeviceInventoryItem> items)
+    private static void PrintTable(List<DeviceInventoryItem> items)
     {
         if (items.Count == 0)
         {
@@ -117,9 +118,9 @@ internal static class InventoryCommand
             string deviceClass = Truncate(item.Device.DeviceClass ?? "-", 16);
             string name = Truncate(item.Device.Name, 36);
             string version = Truncate(item.InstalledDriver?.DriverVersion ?? "-", 16);
-            string date = item.InstalledDriver?.DriverDate?.ToString("yyyy-MM-dd") ?? "-";
+            string date = item.InstalledDriver?.DriverDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-";
             string inf = Truncate(item.InstalledDriver?.InfName ?? "-", 18);
-            string hardwareId = item.Device.HardwareIds.FirstOrDefault() ?? "-";
+            string hardwareId = item.Device.HardwareIds.Count > 0 ? item.Device.HardwareIds[0] : "-";
 
             Console.WriteLine(
                 $"{status,-14} {deviceClass,-16} {name,-36} {version,-16} {date,-10} {inf,-18} {hardwareId}");

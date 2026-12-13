@@ -50,8 +50,8 @@ public sealed class DriverScanCoordinatorTests : IDisposable
             [okProvider, failingProvider],
             RankingPolicy.StabilityFirst,
             progress,
-            CancellationToken.None,
-            partial => partialCounts.Add(partial.Candidates.Count));
+            partial => partialCounts.Add(partial.Candidates.Count),
+            CancellationToken.None);
 
         Assert.Single(result.Inventory);
         Assert.Single(result.Candidates);

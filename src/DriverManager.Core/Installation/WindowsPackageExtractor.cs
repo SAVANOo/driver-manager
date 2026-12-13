@@ -42,8 +42,8 @@ public sealed class WindowsPackageExtractor : IPackageExtractor
             ProcessExecutionResult expandResult = await _processRunner.RunAsync(
                 "expand.exe",
                 $"\"{packagePath}\" -F:* \"{extractDirectory}\"",
-                cancellationToken,
-                TimeSpan.FromMinutes(3));
+                TimeSpan.FromMinutes(3),
+                cancellationToken);
 
             if (!expandResult.Succeeded)
             {

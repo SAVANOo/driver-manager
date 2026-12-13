@@ -106,7 +106,9 @@ public sealed class DriverUpdateOrchestrator
                     cancellationToken);
             }
 
-            backupPath = backupResult.CreatedBackups.FirstOrDefault()?.BackupDirectory;
+            backupPath = backupResult.CreatedBackups.Count > 0
+                ? backupResult.CreatedBackups[0].BackupDirectory
+                : null;
         }
         else if (createRestorePoint)
         {

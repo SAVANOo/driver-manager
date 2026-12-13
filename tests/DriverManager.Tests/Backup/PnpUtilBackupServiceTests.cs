@@ -74,8 +74,8 @@ public sealed class PnpUtilBackupServiceTests : IDisposable
         public Task<ProcessExecutionResult> RunAsync(
             string fileName,
             string arguments,
-            CancellationToken cancellationToken = default,
-            TimeSpan? timeout = null)
+            TimeSpan? timeout = null,
+            CancellationToken cancellationToken = default)
         {
             LastArguments = arguments;
             return Task.FromResult(result);

@@ -28,8 +28,8 @@ public sealed class PnpUtilDriverInstaller : IDriverInstaller
         ProcessExecutionResult result = await _processRunner.RunAsync(
             "pnputil.exe",
             $"/add-driver \"{infPath}\" /install",
-            cancellationToken,
-            TimeSpan.FromMinutes(5));
+            TimeSpan.FromMinutes(5),
+            cancellationToken);
 
         bool rebootRequired = result.ExitCode == ErrorSuccessRebootRequired;
         bool succeeded = result.Succeeded || rebootRequired;
@@ -54,8 +54,8 @@ public sealed class PnpUtilDriverInstaller : IDriverInstaller
         ProcessExecutionResult result = await _processRunner.RunAsync(
             fileName,
             arguments,
-            cancellationToken,
-            TimeSpan.FromMinutes(10));
+            TimeSpan.FromMinutes(10),
+            cancellationToken);
 
         bool rebootRequired = result.ExitCode == ErrorSuccessRebootRequired;
         bool succeeded = result.Succeeded || rebootRequired;

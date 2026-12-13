@@ -366,7 +366,7 @@ public sealed class SqliteStateRepository : IStateRepository
         CancellationToken cancellationToken = default)
     {
         IReadOnlyList<BackupRecord> records = await GetBackupsAsync(deviceId, cancellationToken);
-        return records.FirstOrDefault();
+        return records.Count > 0 ? records[0] : null;
     }
 
     public async Task SetCacheAsync(CatalogCacheEntry entry, CancellationToken cancellationToken = default)
