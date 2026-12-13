@@ -114,59 +114,42 @@ internal static class UpdateCommand
 
     private static bool TryParseOptions(string[] args, out UpdateOptions options, out string? error)
     {
-        options = new UpdateOptions();
-        error = null;
+        ParsedArgs parsed = ArgParser.Parse(
+            args,
+            ["--all", "--dry-run", "--no-restore-point", "--include-games", "--online", "--include-catalog"],
+            ["--device", "--policy"]);
 
-        for (int i = 0; i < args.Length; i++)
+        error = parsed.Error;
+        options = new UpdateOptions
         {
-            switch (args[i])
+            ShowHelp = parsed.ShowHelp,
+            All = parsed.HasFlag("--all"),
+            DryRun = parsed.HasFlag("--dry-run"),
+            NoRestorePoint = parsed.HasFlag("--no-restore-point"),
+            IncludeGames = parsed.HasFlag("--include-games"),
+            Online = parsed.HasFlag("--online"),
+            IncludeCatalog = parsed.HasFlag("--include-catalog"),
+            DeviceFilter = parsed.GetValue("--device")
+        };
+
+        if (!parsed.Succeeded)
+        {
+            return false;
+        }
+
+        string? rawPolicy = parsed.GetValue("--policy");
+        if (rawPolicy is not null)
+        {
+            switch (rawPolicy.ToLowerInvariant())
             {
-                case "-h":
-                case "--help":
-                    options = options with { ShowHelp = true };
-                    return true;
-                case "--all":
-                    options = options with { All = true };
+                case "stability" or "stabilityfirst":
+                    options = options with { Policy = RankingPolicy.StabilityFirst };
                     break;
-                case "--dry-run":
-                    options = options with { DryRun = true };
-                    break;
-                case "--no-restore-point":
-                    options = options with { NoRestorePoint = true };
-                    break;
-                case "--include-games":
-                    options = options with { IncludeGames = true };
-                    break;
-                case "--online":
-                    options = options with { Online = true };
-                    break;
-                case "--include-catalog":
-                    options = options with { IncludeCatalog = true };
-                    break;
-                case "--device":
-                    if (i + 1 >= args.Length)
-                    {
-                        error = "A opção '--device' exige um filtro.";
-                        return false;
-                    }
-                    options = options with { DeviceFilter = args[++i] };
-                    break;
-                case "--policy":
-                    if (i + 1 >= args.Length)
-                    {
-                        error = "A opção '--policy' exige 'stability' ou 'latest'.";
-                        return false;
-                    }
-                    string rawPolicy = args[++i].ToLowerInvariant();
-                    options = rawPolicy switch
-                    {
-                        "stability" or "stabilityfirst" => options with { Policy = RankingPolicy.StabilityFirst },
-                        "latest" or "latestfirst" => options with { Policy = RankingPolicy.LatestFirst },
-                        _ => options
-                    };
+                case "latest" or "latestfirst":
+                    options = options with { Policy = RankingPolicy.LatestFirst };
                     break;
                 default:
-                    error = $"Opção desconhecida: '{args[i]}'.";
+                    error = $"Política inválida: '{rawPolicy}'. Use 'stability' ou 'latest'.";
                     return false;
             }
         }

@@ -139,54 +139,37 @@ internal static class InventoryCommand
 
     private static bool TryParseOptions(string[] args, out InventoryOptions options, out string? error)
     {
-        options = new InventoryOptions();
-        error = null;
+        ParsedArgs parsed = ArgParser.Parse(args, ["--json", "--faulty-only"], ["--class", "--search", "--limit"]);
+        error = parsed.Error;
 
-        for (int i = 0; i < args.Length; i++)
+        if (!parsed.Succeeded)
         {
-            string arg = args[i];
-            switch (arg)
-            {
-                case "-h":
-                case "--help":
-                    options = options with { ShowHelp = true };
-                    return true;
-                case "--json":
-                    options = options with { AsJson = true };
-                    break;
-                case "--faulty-only":
-                    options = options with { FaultyOnly = true };
-                    break;
-                case "--class":
-                    if (i + 1 >= args.Length)
-                    {
-                        error = "A opção '--class' exige um valor.";
-                        return false;
-                    }
-                    options = options with { DeviceClass = args[++i] };
-                    break;
-                case "--search":
-                    if (i + 1 >= args.Length)
-                    {
-                        error = "A opção '--search' exige um termo de busca.";
-                        return false;
-                    }
-                    options = options with { Search = args[++i] };
-                    break;
-                case "--limit":
-                    if (i + 1 >= args.Length || !int.TryParse(args[++i], out int limit) || limit <= 0)
-                    {
-                        error = "A opção '--limit' exige um número inteiro positivo.";
-                        return false;
-                    }
-                    options = options with { Limit = limit };
-                    break;
-                default:
-                    error = $"Opção desconhecida: '{arg}'.";
-                    return false;
-            }
+            options = new InventoryOptions();
+            return false;
         }
 
+        int? limit = null;
+        if (parsed.GetValue("--limit") is not null)
+        {
+            if (!parsed.TryGetPositiveInt("--limit", out int parsedLimit))
+            {
+                error = "A opção '--limit' exige um número inteiro positivo.";
+                options = new InventoryOptions();
+                return false;
+            }
+
+            limit = parsedLimit;
+        }
+
+        options = new InventoryOptions
+        {
+            ShowHelp = parsed.ShowHelp,
+            AsJson = parsed.HasFlag("--json"),
+            FaultyOnly = parsed.HasFlag("--faulty-only"),
+            DeviceClass = parsed.GetValue("--class"),
+            Search = parsed.GetValue("--search"),
+            Limit = limit
+        };
         return true;
     }
 

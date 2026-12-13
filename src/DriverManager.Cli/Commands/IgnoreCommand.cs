@@ -30,10 +30,22 @@ internal static class IgnoreCommand
 
     private static async Task<int> ListAsync(string[] args, IStateRepository repository)
     {
-        bool asJson = args.Contains("--json");
+        ParsedArgs parsed = ArgParser.Parse(args, ["--json"], []);
+        if (!parsed.Succeeded)
+        {
+            Console.Error.WriteLine(parsed.Error);
+            return 1;
+        }
+
+        if (parsed.ShowHelp)
+        {
+            PrintHelp();
+            return 0;
+        }
+
         IReadOnlyList<IgnoredUpdate> items = await repository.GetIgnoredAsync();
 
-        if (asJson)
+        if (parsed.HasFlag("--json"))
         {
             Console.WriteLine(JsonSerializer.Serialize(items, JsonOptions));
             return 0;
@@ -57,39 +69,57 @@ internal static class IgnoreCommand
 
     private static async Task<int> AddAsync(string[] args, IStateRepository repository)
     {
-        if (args.Length == 0 || string.IsNullOrWhiteSpace(args[0]))
+        ParsedArgs parsed = ArgParser.Parse(args, [], ["--reason"]);
+        if (!parsed.Succeeded)
+        {
+            Console.Error.WriteLine(parsed.Error);
+            return 1;
+        }
+
+        if (parsed.ShowHelp)
+        {
+            PrintHelp();
+            return 0;
+        }
+
+        if (string.IsNullOrWhiteSpace(parsed.GetPositional(0)))
         {
             Console.Error.WriteLine("Erro: informe a chave (DeviceId, HardwareId ou PackageId) a ignorar.");
             return 1;
         }
 
-        string key = args[0];
-        string? reason = null;
-        for (int i = 1; i < args.Length; i++)
-        {
-            if (args[i] == "--reason" && i + 1 < args.Length)
-            {
-                reason = args[++i];
-            }
-        }
-
-        await repository.AddIgnoreAsync(key, reason);
+        string key = parsed.GetPositional(0)!;
+        await repository.AddIgnoreAsync(key, parsed.GetValue("--reason"));
         Console.WriteLine($"Chave adicionada à lista de ignorados: {key}");
         return 0;
     }
 
     private static async Task<int> RemoveAsync(string[] args, IStateRepository repository)
     {
-        if (args.Length == 0 || string.IsNullOrWhiteSpace(args[0]))
+        ParsedArgs parsed = ArgParser.Parse(args, [], []);
+        if (!parsed.Succeeded)
+        {
+            Console.Error.WriteLine(parsed.Error);
+            return 1;
+        }
+
+        if (parsed.ShowHelp)
+        {
+            PrintHelp();
+            return 0;
+        }
+
+        if (string.IsNullOrWhiteSpace(parsed.GetPositional(0)))
         {
             Console.Error.WriteLine("Erro: informe a chave a remover.");
             return 1;
         }
 
-        bool removed = await repository.RemoveIgnoreAsync(args[0]);
+        string key = parsed.GetPositional(0)!;
+        bool removed = await repository.RemoveIgnoreAsync(key);
         Console.WriteLine(removed
-            ? $"Chave removida da lista de ignorados: {args[0]}"
-            : $"Chave não encontrada na lista de ignorados: {args[0]}");
+            ? $"Chave removida da lista de ignorados: {key}"
+            : $"Chave não encontrada na lista de ignorados: {key}");
 
         return removed ? 0 : 1;
     }

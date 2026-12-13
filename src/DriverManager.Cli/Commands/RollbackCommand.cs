@@ -6,19 +6,26 @@ internal static class RollbackCommand
 {
     public static async Task<int> RunAsync(string[] args, DriverUpdateOrchestrator orchestrator)
     {
-        if (args.Length == 0 || args[0] is "-h" or "--help")
+        ParsedArgs parsed = ArgParser.Parse(args, ["--dry-run"], []);
+        if (!parsed.Succeeded)
+        {
+            Console.Error.WriteLine(parsed.Error);
+            return 1;
+        }
+
+        if (parsed.ShowHelp || parsed.Positionals.Count == 0)
         {
             PrintHelp();
             return 0;
         }
 
-        if (!long.TryParse(args[0], out long historyId) || historyId <= 0)
+        if (!long.TryParse(parsed.GetPositional(0), out long historyId) || historyId <= 0)
         {
             Console.Error.WriteLine("Erro: informe um ID numérico válido do histórico (veja com 'driver-manager history').");
             return 1;
         }
 
-        bool dryRun = args.Skip(1).Contains("--dry-run");
+        bool dryRun = parsed.HasFlag("--dry-run");
         OrchestrationResult result = await orchestrator.RollbackAsync(historyId, dryRun: dryRun);
 
         Console.WriteLine(result.Message);

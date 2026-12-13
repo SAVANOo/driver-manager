@@ -123,52 +123,39 @@ internal static class ScanCommand
 
     private static bool TryParseOptions(string[] args, out ScanOptions options, out string? error)
     {
-        options = new ScanOptions();
-        error = null;
+        ParsedArgs parsed = ArgParser.Parse(
+            args,
+            ["--json", "--include-games", "--online", "--include-catalog"],
+            ["--policy"]);
 
-        for (int i = 0; i < args.Length; i++)
+        error = parsed.Error;
+        options = new ScanOptions
         {
-            switch (args[i])
+            ShowHelp = parsed.ShowHelp,
+            AsJson = parsed.HasFlag("--json"),
+            IncludeGames = parsed.HasFlag("--include-games"),
+            Online = parsed.HasFlag("--online"),
+            IncludeCatalog = parsed.HasFlag("--include-catalog")
+        };
+
+        if (!parsed.Succeeded)
+        {
+            return false;
+        }
+
+        string? rawPolicy = parsed.GetValue("--policy");
+        if (rawPolicy is not null)
+        {
+            switch (rawPolicy.ToLowerInvariant())
             {
-                case "-h":
-                case "--help":
-                    options = options with { ShowHelp = true };
-                    return true;
-                case "--json":
-                    options = options with { AsJson = true };
+                case "stability" or "stabilityfirst":
+                    options = options with { Policy = RankingPolicy.StabilityFirst };
                     break;
-                case "--include-games":
-                    options = options with { IncludeGames = true };
-                    break;
-                case "--online":
-                    options = options with { Online = true };
-                    break;
-                case "--include-catalog":
-                    options = options with { IncludeCatalog = true };
-                    break;
-                case "--policy":
-                    if (i + 1 >= args.Length)
-                    {
-                        error = "A opção '--policy' exige 'stability' ou 'latest'.";
-                        return false;
-                    }
-                    string rawPolicy = args[++i].ToLowerInvariant();
-                    if (rawPolicy is "stability" or "stabilityfirst")
-                    {
-                        options = options with { Policy = RankingPolicy.StabilityFirst };
-                    }
-                    else if (rawPolicy is "latest" or "latestfirst")
-                    {
-                        options = options with { Policy = RankingPolicy.LatestFirst };
-                    }
-                    else
-                    {
-                        error = $"Política inválida: '{rawPolicy}'. Use 'stability' ou 'latest'.";
-                        return false;
-                    }
+                case "latest" or "latestfirst":
+                    options = options with { Policy = RankingPolicy.LatestFirst };
                     break;
                 default:
-                    error = $"Opção desconhecida: '{args[i]}'.";
+                    error = $"Política inválida: '{rawPolicy}'. Use 'stability' ou 'latest'.";
                     return false;
             }
         }

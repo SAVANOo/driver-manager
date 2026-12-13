@@ -117,49 +117,22 @@ internal static class BackupCommand
 
     private static bool TryParseOptions(string[] args, out BackupOptions options, out string? error)
     {
-        options = new BackupOptions();
-        error = null;
+        ParsedArgs parsed = ArgParser.Parse(
+            args,
+            ["--all", "--dry-run", "--no-restore-point"],
+            ["--device", "--out"]);
 
-        for (int i = 0; i < args.Length; i++)
+        error = parsed.Error;
+        options = new BackupOptions
         {
-            switch (args[i])
-            {
-                case "-h":
-                case "--help":
-                    options = options with { ShowHelp = true };
-                    return true;
-                case "--all":
-                    options = options with { All = true };
-                    break;
-                case "--dry-run":
-                    options = options with { DryRun = true };
-                    break;
-                case "--no-restore-point":
-                    options = options with { NoRestorePoint = true };
-                    break;
-                case "--device":
-                    if (i + 1 >= args.Length)
-                    {
-                        error = "A opção '--device' exige um nome, classe ou DeviceId.";
-                        return false;
-                    }
-                    options = options with { DeviceFilter = args[++i] };
-                    break;
-                case "--out":
-                    if (i + 1 >= args.Length)
-                    {
-                        error = "A opção '--out' exige um caminho de diretório.";
-                        return false;
-                    }
-                    options = options with { OutputDir = args[++i] };
-                    break;
-                default:
-                    error = $"Opção desconhecida: '{args[i]}'.";
-                    return false;
-            }
-        }
-
-        return true;
+            ShowHelp = parsed.ShowHelp,
+            All = parsed.HasFlag("--all"),
+            DryRun = parsed.HasFlag("--dry-run"),
+            NoRestorePoint = parsed.HasFlag("--no-restore-point"),
+            DeviceFilter = parsed.GetValue("--device"),
+            OutputDir = parsed.GetValue("--out")
+        };
+        return parsed.Succeeded;
     }
 
     private static void PrintHelp()

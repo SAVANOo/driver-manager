@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\DriverManager.Core\DriverManager.Core.csproj" />
+    <ProjectReference Include="..\..\src\DriverManager.Cli\DriverManager.Cli.csproj" />
   </ItemGroup>
 
 </Project>
