@@ -1,13 +1,23 @@
 # driver-manager
 
-Gerenciador pessoal de drivers nativo para Windows (**C# / .NET 9**), composto por motor compartilhado (`DriverManager.Core`), aplicativo desktop nativo (`DriverManager.Desktop` em WPF) e interface de linha de comando (`DriverManager.Cli`), com foco em transparência, segurança e controle total sem propagandas.
+Gerenciador pessoal de drivers nativo para Windows (**C# / .NET 9**), com transparência, segurança e controle total — sem propagandas, telemetria ou bloqueio de recursos.
 
-## Pré-requisitos
-- Windows 10 / 11 (x64)
+## Arquitetura
+
+| Projeto | Papel |
+| --- | --- |
+| `src/DriverManager.Core` | Domínio e infraestrutura: enumeração PnP, provedores de catálogo (WUA, Update Catalog, Winget), ranking, backup/restauração, download/extração, SQLite, segurança (Authenticode, elevação), logging e apresentação testável |
+| `src/DriverManager.Cli` | Interface de linha de comando (`inventory`, `scan`, `backup`, `update`, `install`, `rollback`, `history`, `ignore`) |
+| `src/DriverManager.Desktop` | App WPF (MVVM) com Scanner, Inventário, Backup/Histórico, tema Dark/Light e elevação por operação |
+| `tests/DriverManager.Tests` | xUnit: core, segurança, persistência, CLI, ViewModels e paridade de tokens/strings |
+
+## Requisitos
+
+- Windows 10/11 (x64)
 - [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
-- Privilégios de Administrador apenas para instalar, fazer backup ou rollback de drivers. Leitura e `--dry-run` rodam sem elevação.
 
-## Build, Testes e Execução Desktop
+## Build, testes e execução
+
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1
 dotnet test DriverManager.sln
@@ -19,7 +29,25 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/launch-driver-manage
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-desktop-shortcut.ps1
 ```
 
-> O app desktop abre **sem elevação** (`asInvoker`). Apenas operações de escrita (instalar, atualizar, backup, rollback, ponto de restauração) solicitam UAC, no momento da operação.
+## Modelo de privilégios
+
+O app abre **sem elevação** (`asInvoker`). Leitura (`inventory`, `scan`, `history`, `ignore`) roda como usuário comum.
+
+Ações de escrita — instalar, atualizar, backup, rollback e ponto de restauração — **solicitam UAC apenas no momento da operação**: o processo principal envia o pedido para uma instância elevada do próprio executável (`--elevated-run`), que executa a operação e devolve o resultado. `--dry-run` continua disponível na CLI.
+
+## Desktop (WPF)
+
+- **Scanner**: consulta WUA (offline ou online), Microsoft Update Catalog e Winget; filtros (Todos/Drivers/Jogos/Essenciais/Opcionais), empty states e skeleton de progresso; `Ctrl+R` verifica e `Esc` cancela.
+- **Inventário**: busca por nome/classe/DeviceId/Hardware ID, filtro de falhas e detalhe do dispositivo.
+- **Backup & Histórico**: exportação de drivers, ponto de restauração e rollback por registro.
+- **Configurações**: tema Dark/Light, iniciar com Windows, verificação inicial, backup automático, inclusão de opcionais, WUA online e Update Catalog.
+- **Acessibilidade**: navegação por teclado com foco visível e nomes UIA.
+
+## Dados e diagnóstico
+
+- Estado local: `%LOCALAPPDATA%\DriverManager\state.db` (SQLite com migrações versionadas e backup `.bak` antes de upgrade).
+- Preferências: `%LOCALAPPDATA%\DriverManager\settings.json`.
+- Logs: `%LOCALAPPDATA%\DriverManager\logs\driver-manager-AAAAMMDD.log` (JSON Lines, rotação diária, retenção de 14 dias).
 
 ## Comandos CLI
 
@@ -28,23 +56,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-desktop-shor
 dotnet run --project src/DriverManager.Cli -- inventory --limit 20
 dotnet run --project src/DriverManager.Cli -- inventory --class Display --json
 
-# Scanner de atualizações, falhas e componentes de jogos (sem Admin)
+# Scanner de atualizações, falhas e componentes de jogos
 dotnet run --project src/DriverManager.Cli -- scan --include-games
+dotnet run --project src/DriverManager.Cli -- scan --online --include-catalog --policy latest
 
-# Backup, atualização e rollback (Admin; aceita --dry-run)
+# Backup, atualização e rollback (Admin; aceitam --dry-run)
 dotnet run --project src/DriverManager.Cli -- backup --device Display --dry-run
 dotnet run --project src/DriverManager.Cli -- update --all --dry-run
 dotnet run --project src/DriverManager.Cli -- rollback 1 --dry-run
 ```
 
-<details>
-<summary>Documentação & Design System</summary>
+## Documentação
 
 - [Style Guide (Obsidian Crimson & Silicon Core)](docs/style-guide.md)
-- [Apresentação Interativa (Design Preview)](docs/design-preview.html)
+- [Design Preview interativo](docs/design-preview.html)
 - [Roadmap e Arquitetura](docs/roadmap.md)
-- [Backlog Exploratório](docs/backlog-exploratorio.md)
+- [Backlog Exploratório (12 frentes)](docs/backlog-exploratorio.md)
 - [Quadro Kanban](docs/kanban.md)
 - [Prompt & Referências Iniciais](docs/initial-prompt.md)
-
-</details>

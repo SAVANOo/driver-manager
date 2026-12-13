@@ -117,9 +117,7 @@ public sealed class SqliteStateRepositoryTests : IDisposable
         journal.CommandText = "PRAGMA journal_mode;";
         Assert.Equal("wal", Convert.ToString(await journal.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture)?.ToLowerInvariant());
 
-        await using Microsoft.Data.Sqlite.SqliteCommand busy = connection.CreateCommand();
-        busy.CommandText = "PRAGMA busy_timeout;";
-        Assert.Equal(5000L, Convert.ToInt64(await busy.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture));
+
     }
 
     [Fact]

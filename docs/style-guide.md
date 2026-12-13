@@ -1,4 +1,4 @@
-# Style Guide — Driver Manager (`Rule 3.12`)
+﻿# Style Guide — Driver Manager (`Rule 3.12`)
 
 ## 1. Direção Visual & Identidade
 - **Aplicação:** Software desktop nativo Windows (WPF / .NET 9).
@@ -25,12 +25,17 @@
 | `Muted` | `#9BA0AE` | `#525866` | Metadados e legendas |
 | `Accent` | `#E04848` | `#C83232` | Ação primária e item ativo |
 | `AccentHover` | `#C83838` | `#AD2727` | Hover em botão primário |
-| `AccentSoft` | `#24E04848` | `#FCEAEA` | Fundo de item selecionado |
+| `AccentSoft` | `#291A1D` | `#FCEAEA` | Fundo de item selecionado (derivado do accent sobre o fundo) |
 | `AccentText` | `#F27C7C` | `#B52626` | Texto/ícone em destaque |
 | `BtnInk` | `#FFFFFF` | `#FFFFFF` | Texto sobre botão primário |
 | `Ok` | `#2FB380` | `#15803D` | Saudável / WHQL / Atualizado |
+| `OkSoft` | `#162A24` | `#E7F6EC` | Fundo de selo/badge saudável |
 | `Warn` | `#E5953F` | `#B45309` | Atualização / Atenção |
+| `WarnSoft` | `#2A2218` | `#FEF3E2` | Fundo de selo/badge de atenção |
 | `Danger` | `#E04848` | `#C83232` | Ausente / Falha / Bloqueio |
+| `DangerSoft` | `#2B181B` | `#FCEAEA` | Fundo de selo/badge de falha |
+
+> **Fonte única:** os temas `Themes/DarkTheme.xaml` e `Themes/LightTheme.xaml` devem espelhar exatamente esta tabela (teste `ThemeTokenParityTests`).
 
 ## 3. Raios Concêntricos & Regras Anti-AI-Slop (`Rule 8.0`)
 - **Raios:** Janela (`12px`), Painéis/Cards (`10px`), Botões/Itens (`8px`), Badges (`6px`).

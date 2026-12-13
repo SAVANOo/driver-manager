@@ -5,14 +5,27 @@
   "runtime": "bridge",
   "build": {
     "command": "powershell",
-    "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts/build.ps1"],
+    "args": [
+      "-NoProfile",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      "scripts/build.ps1"
+    ],
     "cwd": "."
   },
   "start": {
     "command": "powershell",
-    "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts/start.ps1"],
+    "args": [
+      "-NoProfile",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      "scripts/start.ps1"
+    ],
     "cwd": "."
   },
   "ports": [],
-  "supportsTrayLaunch": true
+  "supportsTrayLaunch": false,
+  "description": "App desktop nativo WPF. runtime bridge e o contrato IDP mais proximo para executavel local; sem portas/healthUrl. Tray nao implementado."
 }
