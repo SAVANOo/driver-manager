@@ -1,4 +1,4 @@
-using DriverManager.Core.Backup;
+﻿using DriverManager.Core.Backup;
 using DriverManager.Core.Installation;
 using DriverManager.Core.Models;
 using DriverManager.Core.Persistence;
@@ -211,6 +211,7 @@ public sealed class DriverUpdateOrchestratorTests : IDisposable
 
     public void Dispose()
     {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         if (Directory.Exists(_tempDir))
         {
             Directory.Delete(_tempDir, recursive: true);

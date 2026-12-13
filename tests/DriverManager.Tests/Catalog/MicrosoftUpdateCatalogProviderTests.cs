@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using DriverManager.Core.Catalog;
 using DriverManager.Core.Models;
 using DriverManager.Core.Persistence;
@@ -87,6 +87,7 @@ public sealed class MicrosoftUpdateCatalogProviderTests : IDisposable
 
     public void Dispose()
     {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         if (Directory.Exists(_tempDir))
         {
             Directory.Delete(_tempDir, recursive: true);

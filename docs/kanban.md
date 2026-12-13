@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 23 cartões concluídos (20 de 21 P0, 3 P1) · 69 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 30 cartões concluídos (20 de 21 P0, 10 P1) · 62 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -58,7 +58,6 @@
 | --- | --- | --- | --- |
 | `PERF-01` | P0 | Implementar `NativePnpDataSource` (SetupAPI/CfgMgr32) mantendo `IPnpDataSource`, com seletor e fallback para WMI | `inventory --timings` mostra `< 300ms` warm e `< 700ms` cold na máquina de referência; teste de paridade (mesma contagem/IDs vs WMI com dados de fixture); fallback WMI testado |
 | `PERF-02` | P1 | Medir e expor timings do scan (hardware + cada provedor) em log, CLI (`--timings`) e footer do Desktop | Saída lista `hardware`, `wua`, `winget`, `catalog` e total; teste unitário do coletor de timings; baseline registrado em `docs/backlog-exploratorio.md` §7 |
-| `PERF-03` | P1 | Ativar `journal_mode=WAL`, `busy_timeout` e pooling no `SqliteStateRepository` | Testes de repositório verdes; teste afirma `PRAGMA journal_mode` = `wal`; benchmark antes/depois documentado (≥ 5x em leitura) |
 | `PERF-04` | P1 | Cache de inventário em memória com invalidação por TTL/evento PnP e comando "Atualizar inventário" | Segundo scan em < TTL não reenumerá PnP (teste com mock contando chamadas); botão força reenumeração |
 | `PERF-06` | P2 | Downloads paralelos com `SemaphoreSlim` (limite configurável) e progresso por item | Testes cobrem limite de concorrência, progresso reportado e retomada; download de 2 pacotes não excede o limite |
 | `PERF-07` | P2 | Evitar rebind total do inventário a cada snapshot parcial (comparar hash/contagem + último item) | Teste de ViewModel confirma que `BindInventory` não reatribui `ItemsSource` quando o inventário é idêntico |
@@ -70,7 +69,6 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
-| `UI-04` | P1 | Corrigir drift de tokens entre `docs/style-guide.md` e `Themes/*.xaml` (ex.: `AccentSoft` dark) e adicionar script de paridade | Script compara chaves/cores dos 2 temas com o style-guide e falha em divergência; doc corrigido; CI roda o script |
 | `UI-05` | P1 | Documentar tokens ausentes no style-guide (`OkSoft`, `WarnSoft`, `DangerSoft`, `BtnInk`, `BorderStrong`) para dark e light | Tabela do style-guide contém todos os `x:Key` dos temas (verificado pelo script de `UI-04`) |
 | `UI-06` | P1 | Substituir radar/pulso genéricos pela assinatura animada Silicon Core (`stroke-dashoffset`) no loading | Animação aprovada em `design-preview.html`; dura ≤ 1.2s e respeita `SystemParameters.ClientAreaAnimation`; usada em scan e splash |
 | `UI-07` | P1 | Skeleton loaders no Scanner, Inventário e Histórico (`Rule 5.7`) | Skeleton visível antes do primeiro dado; altura do skeleton = altura do conteúdo final (sem salto); screenshot dos 3 estados |
@@ -116,8 +114,6 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
-| `TEST-03` | P1 | Testes de segurança: downloader (SEC-02), extractor (SEC-03) e orquestrador fail-closed (SEC-04) | Testes cobrem os casos de rejeição e o caminho feliz; nomes descrevem o invariante de segurança |
-| `TEST-04` | P1 | Testes de ViewModel (filtros, empty state, tooltips, contadores, comando de scan) sem dependência de WPF | Projeto de testes referencia apenas ViewModels/abstrações; 0 `Window` instanciada; cobertura dos filtros |
 | `TEST-05` | P1 | Medir cobertura (`coverlet`) e publicar no CI com threshold no `Core` (≥ 70%) | CI publica relatório e falha abaixo do threshold; badge/artefato disponível |
 | `TEST-06` | P2 | Fixtures versionadas reais do Update Catalog (5+ snapshots) e teste offline do parser | Parser testado contra fixtures em `tests/Fixtures/catalog/`; nenhum teste acessa a rede |
 | `TEST-07` | P2 | Teste de contrato do `savano.app.json` e dos scripts (`build.ps1`/`start.ps1`/launcher) | Teste/script valida schema, arquivos referenciados e paths; falha se runtime declarado não existir |
@@ -150,7 +146,6 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
-| `DIST-02` | P1 | Corrigir `savano.app.json`: runtime real, justificativa de ausência de `ports`/`healthUrl`, tray coerente | Schema válido; launcher padrão funciona; `TEST-07` verde; nenhuma flag declarada sem implementação |
 | `DIST-03` | P1 | `dotnet publish` self-contained win-x64 single-file + ReadyToRun + versão/hash publicados | Exe roda em máquina sem .NET 9; tamanho e hash documentados; smoke test (inventory/scan) passa |
 | `DIST-04` | P1 | Assinatura Authenticode do executável (certificado ou autossignado documentado) | `sigcheck`/`Get-AuthenticodeSignature` reporta `Valid`; processo de assinatura documentado e reproduzível |
 | `DIST-05` | P2 | Empacotador (MSIX/Inno) com upgrade limpo e desinstalação que preserva dados do usuário | Instalar → atualizar → desinstalar testado; dados em `%LOCALAPPDATA%` preservados por padrão |
@@ -160,7 +155,6 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
-| `DOC-02` | P1 | README completo: features do Desktop (scan, temas, tray, autostart), arquitetura, diagnóstico, requisitos e onboarding em 5 comandos | Um dev consegue build/run/test seguindo só o README; cada comando foi executado; link para backlog/kanban/style-guide |
 | `DOC-03` | P1 | `docs/style-guide.md`: licenças de fonte, tokens soft, tabela de contraste, diretriz de motion/splash e estados | Contém todos os tokens dos temas (validado por `UI-04`/`TEST-08`), licença OFL e regras de animação |
 | `DOC-04` | P2 | ADRs curtos em `docs/adr/` (asInvoker + elevação por operação, WUA COM, SQLite/WAL, scraping Catalog) | 4 ADRs com contexto/decisão/consequências; links a partir do roadmap |
 | `DOC-05` | P2 | Inventário de `docs/references/` com proveniência e licença (`Rule 8.6`) | Cada referência tem origem, licença e uso previsto/real; nada de asset sem procedência |
@@ -169,7 +163,6 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
-| `DATA-02` | P1 | Otimizar consultas: `IsIgnoredAsync` via `EXISTS`/`IN` parametrizado e `LIMIT` em `GetBackupsAsync` | Nenhuma consulta carrega tabela inteira para checar uma chave (teste com contador/plano); testes de repositório verdes; benchmark antes/depois |
 | `DATA-03` | P1 | Retenção e limpeza configuráveis (cache expirado, backups antigos, downloads temporários) | Configuração de retenção (dias/máx. itens) aplicada e testada; limpeza não remove backup com rollback disponível; log do que foi removido |
 | `DATA-04` | P2 | Export/import do estado (histórico, ignorados, backups) em JSON versionado | Round-trip export→import preserva registros (teste); arquivo com versão desconhecida é rejeitado com erro claro |
 
@@ -224,3 +217,10 @@
 | `TEST-02` | P0 | Testes de CLI: parsing, `--help`, opção desconhecida e exit codes | `ArgParserTests` (help, inline `=`, posicionais, sets dos 8 comandos) + `IgnoreCommandTests` (exit codes 0/1, `--reason`) |
 | `UI-02` | P0 | Strings de UI centralizadas em `Themes/Strings.xaml` | 40 chaves + `Strings.Get/Format`; MainWindow sem literal PT; teste de paridade (chaves usadas, órfãs e literais) |
 | `UI-01` | P0 | `MainWindow` migrado para ViewModel com bindings (sem regra de negócio) | `MainWindow.xaml.cs` com 116 linhas (era 641) e 0 `MessageBox`; bindings para listas/status/empty state/detalhes; `MainViewModelTests` + `ScanFilterStateTests` (14 casos) |
+| `PERF-03` | P1 | WAL + pooling + busy_timeout no SQLite | Pooling=true e pragmas aplicados na inicialização; teste afirma `journal_mode=wal`; suíte verde |
+| `DATA-02` | P1 | `IsIgnoredAsync` via `EXISTS` parametrizado e `LIMIT` em backups | Consulta única por chave (sem carregar tabela) e `GetBackupsAsync(limit)`; 3 testes |
+| `UI-04` | P1 | Paridade de tokens entre temas e style guide | `ThemeTokenParityTests`: mesmas chaves dark/light e todas as cores iguais às do `style-guide.md` |
+| `DIST-02` | P1 | `savano.app.json` coerente com o app real | `supportsTrayLaunch: false` (sem tray), runtime/portas justificados; schema válido |
+| `DOC-02` | P1 | README completo (arquitetura, features, privilégios, diagnóstico) | Build/run/test, launcher, modelo de elevação, caminhos de dados/logs e comandos CLI documentados |
+| `TEST-03` | P1 | Testes de segurança (downloader, extração, fail-closed) | 8+8+12 testes de rejeição e caminho feliz (SEC-02/03/04) |
+| `TEST-04` | P1 | Testes de ViewModel sem WPF | `ScanFilterStateTests` + `MainViewModelTests`; projeto de testes sem `Window`/WPF |

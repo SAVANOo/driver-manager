@@ -1,4 +1,4 @@
-using DriverManager.Core.Models;
+﻿using DriverManager.Core.Models;
 
 namespace DriverManager.Core.Persistence;
 
@@ -25,7 +25,7 @@ public interface IStateRepository
     Task<bool> IsIgnoredAsync(IEnumerable<string> keys, CancellationToken cancellationToken = default);
 
     Task<long> AddBackupAsync(BackupRecord record, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<BackupRecord>> GetBackupsAsync(string? deviceId = null, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<BackupRecord>> GetBackupsAsync(string? deviceId = null, int limit = 200, CancellationToken cancellationToken = default);
     Task<BackupRecord?> GetLatestBackupForDeviceAsync(string deviceId, CancellationToken cancellationToken = default);
 
     Task SetCacheAsync(CatalogCacheEntry entry, CancellationToken cancellationToken = default);

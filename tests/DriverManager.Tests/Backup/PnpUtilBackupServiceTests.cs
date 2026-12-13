@@ -1,4 +1,4 @@
-using DriverManager.Core.Backup;
+﻿using DriverManager.Core.Backup;
 using DriverManager.Core.Models;
 using DriverManager.Core.Persistence;
 using DriverManager.Core.System;
@@ -61,6 +61,7 @@ public sealed class PnpUtilBackupServiceTests : IDisposable
 
     public void Dispose()
     {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         if (Directory.Exists(_tempDir))
         {
             Directory.Delete(_tempDir, recursive: true);

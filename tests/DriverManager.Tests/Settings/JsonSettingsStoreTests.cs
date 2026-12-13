@@ -1,4 +1,4 @@
-using DriverManager.Core.Settings;
+﻿using DriverManager.Core.Settings;
 
 namespace DriverManager.Tests.Settings;
 
@@ -39,6 +39,7 @@ public sealed class JsonSettingsStoreTests : IDisposable
 
     public void Dispose()
     {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         if (Directory.Exists(_tempDir))
         {
             Directory.Delete(_tempDir, recursive: true);
