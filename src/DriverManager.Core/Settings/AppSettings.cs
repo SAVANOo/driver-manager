@@ -7,4 +7,6 @@ public sealed record AppSettings(
     bool CreateRestorePoint = true,
     bool AutoBackupBeforeUpdate = true,
     string RankingPolicy = "StabilityFirst",
-    bool IncludeOptionalInUpdateAll = false);
+    bool IncludeOptionalInUpdateAll = false,
+    bool OnlineWua = false,
+    bool IncludeCatalog = false);

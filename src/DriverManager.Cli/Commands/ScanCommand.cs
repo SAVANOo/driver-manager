@@ -63,21 +63,14 @@ internal static class ScanCommand
             .Select(static i => i.TargetKey)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var providers = new List<IDriverCatalogProvider>
+        using var httpClient = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
         {
-            new WuaCatalogProvider(online: options.Online)
+            Timeout = TimeSpan.FromSeconds(15)
         };
-
-        using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-        if (options.IncludeCatalog)
-        {
-            providers.Add(new MicrosoftUpdateCatalogProvider(httpClient, repository));
-        }
-
-        if (options.IncludeGames)
-        {
-            providers.Add(new WingetGameRuntimeProvider());
-        }
+        IReadOnlyList<IDriverCatalogProvider> providers = ScanProviderFactory.Create(
+            new ScanSourceOptions(options.Online, options.IncludeCatalog, options.IncludeGames),
+            httpClient,
+            repository);
 
         var allPackages = new List<DriverPackage>();
         foreach (IDriverCatalogProvider provider in providers)
