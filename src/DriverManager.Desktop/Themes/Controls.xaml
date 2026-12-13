@@ -2,8 +2,8 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- Typography -->
-    <FontFamily x:Key="UiFont">Geist, Segoe UI Variable Text, Segoe UI</FontFamily>
-    <FontFamily x:Key="MonoFont">Geist Mono, Cascadia Mono, Consolas</FontFamily>
+    <FontFamily x:Key="UiFont">pack://application:,,,/Assets/Fonts/#Geist</FontFamily>
+    <FontFamily x:Key="MonoFont">pack://application:,,,/Assets/Fonts/#Geist Mono</FontFamily>
 
     <!-- Primary Button -->
     <Style x:Key="PrimaryButtonStyle" TargetType="Button">

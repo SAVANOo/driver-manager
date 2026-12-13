@@ -7,6 +7,9 @@
   - Interface / Títulos: `Geist` (fallback `Segoe UI Variable`, `Segoe UI`)
   - Dados técnicos / Versões / Hardware IDs / `.inf`: `Geist Mono` (fallback `Cascadia Mono`, `Consolas`)
   - Números e métricas: `tabular-nums` obrigatório.
+  - **Fontes auto-hospedadas (`Rule 8.5`):** arquivos `Assets/Fonts/*.ttf` no app (registro `pack://application:,,,/Assets/Fonts/#Geist`) e `docs/references/fonts/*.woff2` no preview; nunca CDN em runtime.
+  - **Licença:** SIL Open Font License 1.1 — texto completo em `docs/references/fonts/OFL.txt` (redistribuição permitida mantendo o aviso de copyright).
+  - **Pesos embarcados:** Regular (400), Medium (500), SemiBold (600), Bold (700); Mono: Regular, Medium, SemiBold.
 
 ## 2. Paletas de Cores — Obsidian Crimson (Dark & Light)
 
