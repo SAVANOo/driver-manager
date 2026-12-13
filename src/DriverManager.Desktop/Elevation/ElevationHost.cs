@@ -1,3 +1,4 @@
+using DriverManager.Core.Composition;
 using DriverManager.Core.Elevation;
 using System.IO;
 using System.Text;
@@ -26,7 +27,7 @@ public static class ElevationHost
             }
             else
             {
-                DesktopServices services = DesktopServices.Create();
+                using AppServiceGraph services = AppServiceGraph.Create();
                 try
                 {
                     var executor = new ElevatedOperationExecutor(services);

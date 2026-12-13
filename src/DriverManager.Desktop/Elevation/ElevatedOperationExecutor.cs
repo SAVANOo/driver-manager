@@ -1,3 +1,4 @@
+using DriverManager.Core.Composition;
 using DriverManager.Core.Elevation;
 using System.Text.Json;
 using DriverManager.Core.Backup;
@@ -11,7 +12,7 @@ namespace DriverManager.Desktop.Elevation;
 /// Executa operações de escrita (já com privilégios) usadas tanto pelo processo
 /// principal quanto pela instância elevada.
 /// </summary>
-public sealed class ElevatedOperationExecutor(DesktopServices services) : IElevatedOperationExecutor
+public sealed class ElevatedOperationExecutor(AppServiceGraph services) : IElevatedOperationExecutor
 {
     private static readonly JsonSerializerOptions CandidateJsonOptions = ElevationJson.Options;
 
