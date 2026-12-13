@@ -88,6 +88,8 @@ public partial class MainWindow : Window
         SwitchAutoScan.IsChecked = _settings.AutoScanOnStartup;
         SwitchAutoBackup.IsChecked = _settings.AutoBackupBeforeUpdate;
         SwitchIncludeOptional.IsChecked = _settings.IncludeOptionalInUpdateAll;
+        SwitchOnlineWua.IsChecked = _settings.OnlineWua;
+        SwitchIncludeCatalog.IsChecked = _settings.IncludeCatalog;
 
         _isInitializingControls = false;
         UpdateScanEmptyState(filteredCount: 0);
@@ -147,11 +149,13 @@ public partial class MainWindow : Window
                     : $"{p.Percentage}%";
             });
 
-            IDriverCatalogProvider[] providers =
-            [
-                new WuaCatalogProvider(online: false),
-                new WingetGameRuntimeProvider()
-            ];
+            IReadOnlyList<IDriverCatalogProvider> providers = ScanProviderFactory.Create(
+                new ScanSourceOptions(
+                    OnlineWua: _settings.OnlineWua,
+                    IncludeCatalog: _settings.IncludeCatalog,
+                    IncludeGames: true),
+                _services.HttpClient,
+                _repository);
 
             _scanCancellation?.Dispose();
             _scanCancellation = new CancellationTokenSource();
@@ -612,7 +616,9 @@ public partial class MainWindow : Window
             AutoScanOnStartup = SwitchAutoScan.IsChecked == true,
             AutoBackupBeforeUpdate = SwitchAutoBackup.IsChecked == true,
             CreateRestorePoint = SwitchAutoBackup.IsChecked == true,
-            IncludeOptionalInUpdateAll = SwitchIncludeOptional.IsChecked == true
+            IncludeOptionalInUpdateAll = SwitchIncludeOptional.IsChecked == true,
+            OnlineWua = SwitchOnlineWua.IsChecked == true,
+            IncludeCatalog = SwitchIncludeCatalog.IsChecked == true
         };
 
         await _settingsStore.SaveAsync(_settings);

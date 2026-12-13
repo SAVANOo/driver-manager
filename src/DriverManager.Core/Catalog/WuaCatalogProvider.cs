@@ -24,6 +24,8 @@ public sealed partial class WuaCatalogProvider : IDriverCatalogProvider
 
     public ProviderSource Source => ProviderSource.WindowsUpdate;
 
+    public bool IsOnline => _online;
+
     public Task<IReadOnlyList<DriverPackage>> SearchAsync(
         IReadOnlyList<DeviceInventoryItem> inventory,
         CancellationToken cancellationToken = default)

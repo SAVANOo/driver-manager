@@ -639,6 +639,30 @@
                                 </Grid>
                             </Border>
 
+                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
+                                <Grid>
+                                    <StackPanel>
+                                        <TextBlock Text="Consultar Windows Update online" FontSize="13.5" FontWeight="SemiBold" />
+                                        <TextBlock Text="Além do índice local do WUA, consulta o Windows Update pela rede (mais lento, mais completo)." FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <CheckBox x:Name="SwitchOnlineWua" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right"
+                                              AutomationProperties.Name="Consultar Windows Update online"
+                                              Checked="OnSettingsToggleChanged" Unchecked="OnSettingsToggleChanged" />
+                                </Grid>
+                            </Border>
+
+                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
+                                <Grid>
+                                    <StackPanel>
+                                        <TextBlock Text="Incluir Microsoft Update Catalog" FontSize="13.5" FontWeight="SemiBold" />
+                                        <TextBlock Text="Consulta pacotes oficiais por Hardware ID no catálogo da Microsoft (usa cache local)." FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <CheckBox x:Name="SwitchIncludeCatalog" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right"
+                                              AutomationProperties.Name="Incluir Microsoft Update Catalog"
+                                              Checked="OnSettingsToggleChanged" Unchecked="OnSettingsToggleChanged" />
+                                </Grid>
+                            </Border>
+
                             <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14">
                                 <Grid>
                                     <StackPanel>
