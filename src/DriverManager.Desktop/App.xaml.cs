@@ -1,7 +1,9 @@
+using DriverManager.Core.Elevation;
 using System.Reflection;
 using System.Windows;
 using DriverManager.Core.Observability;
 using DriverManager.Core.Settings;
+using DriverManager.Desktop.Elevation;
 using DriverManager.Desktop.Themes;
 
 namespace DriverManager.Desktop;
@@ -16,6 +18,14 @@ public partial class App : Application
 
         _logger = new FileAppLogger();
         AppLog.Current = _logger;
+
+        if (ElevationArguments.TryParse(e.Args, out string requestPath, out string resultPath))
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            await ElevationHost.RunAsync(requestPath, resultPath);
+            Shutdown();
+            return;
+        }
 
         bool startMinimized = e.Args.Any(static a =>
             a.Equals("--minimized", StringComparison.OrdinalIgnoreCase));

@@ -245,14 +245,15 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                                    <TextBlock Text="Modo Leitura Ativo — Elevação Necessária para Instalar ou Fazer Backup"
+                                    <TextBlock Text="Modo Leitura Ativo — Sem Privilégios de Administrador"
                                                FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource WarnBrush}" />
-                                    <TextBlock Text="Você pode escanear e inspecionar dispositivos normalmente, mas instalar, atualizar ou fazer backup exige privilégios de Administrador."
+                                    <TextBlock Text="Escanear e inspecionar funcionam normalmente. Instalar, atualizar ou fazer backup solicita elevação (UAC) apenas no momento da operação."
                                                FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
                                 </StackPanel>
                                 <Button Grid.Column="1" Content="Reiniciar como Administrador"
                                         Style="{StaticResource PrimaryButtonStyle}"
                                         VerticalAlignment="Center"
+                                        ToolTip="Opcional: reinicia o app já elevado. Sem isso, cada operação de escrita pede UAC individualmente."
                                         Click="OnRestartAsAdminClick" />
                             </Grid>
                         </Border>

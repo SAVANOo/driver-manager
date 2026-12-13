@@ -1,18 +1,18 @@
 ﻿using System.Diagnostics;
 using System.Globalization;
-using System.Net.Http;
+using System.Text.Json;
+using DriverManager.Core.Catalog;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Animation;
-using DriverManager.Core.Backup;
-using DriverManager.Core.Catalog;
 using DriverManager.Core.Hardware;
-using DriverManager.Core.Installation;
 using DriverManager.Core.Models;
 using DriverManager.Core.Persistence;
 using DriverManager.Core.Security;
 using DriverManager.Core.Settings;
 using DriverManager.Core.System;
+using DriverManager.Core.Elevation;
+using DriverManager.Desktop.Elevation;
 using DriverManager.Desktop.Themes;
 using DriverManager.Desktop.ViewModels;
 
@@ -22,17 +22,12 @@ public partial class MainWindow : Window
 {
     private readonly JsonSettingsStore _settingsStore;
     private readonly IStartupManager _startupManager;
+    private readonly DesktopServices _services;
     private readonly SqliteStateRepository _repository;
     private readonly IHardwareScanner _scanner;
     private readonly DriverScanCoordinator _scanCoordinator;
     private readonly IPrivilegeChecker _privilegeChecker;
-    private readonly IRestorePointService _restorePointService;
-    private readonly IBackupService _backupService;
-    private readonly DriverUpdateOrchestrator _orchestrator;
-    private readonly HttpClient _httpClient = new(new HttpClientHandler { AllowAutoRedirect = false })
-    {
-        Timeout = TimeSpan.FromMinutes(5)
-    };
+    private readonly ElevatedOperationRunner _elevation;
 
     private AppSettings _settings;
     private bool _isInitializingControls = true;
@@ -46,36 +41,20 @@ public partial class MainWindow : Window
         _settingsStore = settingsStore;
         _settings = initialSettings;
         _startupManager = new WindowsRegistryStartupManager();
-        _repository = new SqliteStateRepository();
-        _scanner = new WmiHardwareScanner();
-        _scanCoordinator = new DriverScanCoordinator(_scanner, _repository, new VersionRankingEngine());
-        _privilegeChecker = new WindowsPrivilegeChecker();
-
-        var processRunner = new SystemProcessRunner();
-        var signatureValidator = new AuthenticodeSignatureValidator();
-        _restorePointService = new WmiRestorePointService();
-        _backupService = new PnpUtilBackupService(processRunner, _repository, _restorePointService);
-        var downloader = new ResumableHttpDownloader(_httpClient, signatureValidator);
-        var extractor = new WindowsPackageExtractor(processRunner);
-        var installer = new PnpUtilDriverInstaller(processRunner);
-        var wuaInstaller = new ComWuaInstaller();
-
-        _orchestrator = new DriverUpdateOrchestrator(
-            _privilegeChecker,
-            _backupService,
-            _restorePointService,
-            downloader,
-            extractor,
-            signatureValidator,
-            installer,
-            _repository,
-            wuaInstaller);
+        _services = DesktopServices.Create();
+        _repository = _services.Repository;
+        _scanner = _services.Scanner;
+        _scanCoordinator = _services.ScanCoordinator;
+        _privilegeChecker = _services.PrivilegeChecker;
+        _elevation = new ElevatedOperationRunner(
+            new ElevatedOperationExecutor(_services),
+            _privilegeChecker);
 
         InitializeComponent();
         InitializeUiState();
 
         Loaded += OnWindowLoaded;
-        Closed += (_, _) => _httpClient.Dispose();
+        Closed += (_, _) => _services.HttpClient.Dispose();
     }
 
     private void InitializeUiState()
@@ -304,7 +283,7 @@ public partial class MainWindow : Window
         }
         else if (!_privilegeChecker.IsAdministrator())
         {
-            BtnUpdateAll.ToolTip = $"Há {updateAllCount} item(ns) pronto(s), mas a instalação exige privilégios de Administrador.";
+            BtnUpdateAll.ToolTip = $"Há {updateAllCount} item(ns) pronto(s); a instalação solicitará elevação (UAC).";
         }
         else
         {
@@ -454,21 +433,15 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!_privilegeChecker.IsAdministrator())
-        {
-            MessageBox.Show(
-                "Para instalar ou atualizar drivers é necessário executar o Driver Manager como Administrador.",
-                "Elevação Necessária",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
-            return;
-        }
-
         StatusFooterText.Text = $"Aplicando '{row.Title}'...";
-        OrchestrationResult result = await _orchestrator.ApplyCandidateAsync(
-            row.Candidate,
-            dryRun: false,
-            createRestorePoint: _settings.CreateRestorePoint);
+
+        var request = new ElevatedOperationRequest(
+            ElevatedOperationKind.ApplyCandidate,
+            DryRun: false,
+            CreateRestorePoint: _settings.CreateRestorePoint,
+            CandidateJson: JsonSerializer.Serialize(row.Candidate, ElevationJson.Options));
+
+        ElevationResult result = await _elevation.RunAsync(request);
 
         StatusFooterText.Text = result.Message;
         await LoadHistoryAsync();
@@ -480,16 +453,6 @@ public partial class MainWindow : Window
 
     private async void OnUpdateAllClick(object sender, RoutedEventArgs e)
     {
-        if (!_privilegeChecker.IsAdministrator())
-        {
-            MessageBox.Show(
-                "Para atualizar drivers em lote é necessário executar o Driver Manager como Administrador.",
-                "Elevação Necessária",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
-            return;
-        }
-
         List<ScanCandidateRow> targets = _settings.IncludeOptionalInUpdateAll
             ? _allScanRows
             : _allScanRows.Where(static r => !r.IsOptional).ToList();
@@ -500,19 +463,17 @@ public partial class MainWindow : Window
         }
 
         BtnUpdateAll.IsEnabled = false;
-        bool createRp = _settings.CreateRestorePoint;
+        StatusFooterText.Text = $"Atualizando {targets.Count} item(ns) com elevação...";
 
-        foreach (ScanCandidateRow row in targets)
-        {
-            StatusFooterText.Text = $"Atualizando '{row.Title}'...";
-            OrchestrationResult res = await _orchestrator.ApplyCandidateAsync(
-                row.Candidate,
-                dryRun: false,
-                createRestorePoint: createRp);
-            createRp = false;
-            StatusFooterText.Text = res.Message;
-        }
+        var request = new ElevatedOperationRequest(
+            ElevatedOperationKind.ApplyCandidates,
+            DryRun: false,
+            CreateRestorePoint: _settings.CreateRestorePoint,
+            CandidatesJson: JsonSerializer.Serialize(targets.Select(static r => r.Candidate).ToList(), ElevationJson.Options));
 
+        ElevationResult result = await _elevation.RunAsync(request);
+
+        StatusFooterText.Text = result.Message;
         await LoadHistoryAsync();
         await RunScanAsync();
     }
@@ -524,54 +485,40 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!_privilegeChecker.IsAdministrator())
-        {
-            MessageBox.Show(
-                "Exportar drivers via pnputil exige execução como Administrador.",
-                "Elevação Necessária",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
-            return;
-        }
+        StatusFooterText.Text = "Exportando driver com elevação...";
 
-        BackupExecutionResult res = await _backupService.BackupDeviceAsync(
-            row.Item,
-            outputDirectory: null,
-            createRestorePoint: _settings.CreateRestorePoint);
-        StatusFooterText.Text = res.Message;
+        var request = new ElevatedOperationRequest(
+            ElevatedOperationKind.BackupDevice,
+            CreateRestorePoint: _settings.CreateRestorePoint,
+            DeviceId: row.Item.Device.DeviceId);
+
+        ElevationResult result = await _elevation.RunAsync(request);
+        StatusFooterText.Text = result.Message;
     }
 
     private async void OnBackupAllClick(object sender, RoutedEventArgs e)
     {
-        if (!_privilegeChecker.IsAdministrator())
-        {
-            MessageBox.Show(
-                "Exportar todos os drivers exige execução como Administrador.",
-                "Elevação Necessária",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
-            return;
-        }
+        StatusFooterText.Text = "Exportando todos os drivers instalados com elevação...";
 
-        StatusFooterText.Text = "Exportando todos os drivers instalados...";
-        BackupExecutionResult res = await _backupService.BackupAllAsync(null, _settings.CreateRestorePoint);
-        StatusFooterText.Text = res.Message;
+        var request = new ElevatedOperationRequest(
+            ElevatedOperationKind.BackupAll,
+            CreateRestorePoint: _settings.CreateRestorePoint);
+
+        ElevationResult result = await _elevation.RunAsync(request);
+        StatusFooterText.Text = result.Message;
     }
 
     private async void OnCreateRestorePointClick(object sender, RoutedEventArgs e)
     {
-        if (!_privilegeChecker.IsAdministrator())
-        {
-            MessageBox.Show(
-                "Criar Ponto de Restauração exige execução como Administrador.",
-                "Elevação Necessária",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
-            return;
-        }
+        StatusFooterText.Text = "Criando Ponto de Restauração com elevação...";
 
-        RestorePointResult res = await _restorePointService.CreateRestorePointAsync("DriverManager Manual Restore Point");
-        StatusFooterText.Text = res.Message;
+        var request = new ElevatedOperationRequest(
+            ElevatedOperationKind.CreateRestorePoint,
+            CreateRestorePoint: true,
+            Description: "DriverManager Manual Restore Point");
+
+        ElevationResult result = await _elevation.RunAsync(request);
+        StatusFooterText.Text = result.Message;
     }
 
     private async void OnRollbackClick(object sender, RoutedEventArgs e)
@@ -581,18 +528,15 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!_privilegeChecker.IsAdministrator())
-        {
-            MessageBox.Show(
-                "Executar rollback exige execução como Administrador.",
-                "Elevação Necessária",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
-            return;
-        }
+        StatusFooterText.Text = "Executando rollback com elevação...";
 
-        OrchestrationResult res = await _orchestrator.RollbackAsync(historyId, dryRun: false);
-        StatusFooterText.Text = res.Message;
+        var request = new ElevatedOperationRequest(
+            ElevatedOperationKind.Rollback,
+            DryRun: false,
+            HistoryId: historyId);
+
+        ElevationResult result = await _elevation.RunAsync(request);
+        StatusFooterText.Text = result.Message;
         await LoadHistoryAsync();
     }
 
