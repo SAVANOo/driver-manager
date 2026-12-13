@@ -138,6 +138,18 @@ public sealed class DriverUpdateOrchestrator
 
         if (!string.IsNullOrWhiteSpace(candidate.Package.InstallCommand))
         {
+            if (!InstallCommandPolicy.TryValidate(candidate.Package.InstallCommand, out string? policyReason))
+            {
+                return await RecordFailureAsync(
+                    deviceId,
+                    deviceName,
+                    prevVersion,
+                    candidate.Package.Version,
+                    backupPath,
+                    $"Instalação bloqueada: comando de instalação rejeitado ({policyReason}).",
+                    cancellationToken);
+            }
+
             installResult = await _installer.InstallCommandAsync(candidate.Package.InstallCommand, cancellationToken);
         }
         else if (!string.IsNullOrWhiteSpace(candidate.Package.DownloadUrl))

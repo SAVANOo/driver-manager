@@ -128,6 +128,43 @@ public sealed class DriverUpdateOrchestratorTests : IDisposable
         Assert.NotNull(result.HistoryId);
     }
 
+    [Fact]
+    public async Task ApplyCandidateAsync_WhenInstallCommandIsNotAllowlisted_BlocksAndDoesNotInstall()
+    {
+        var installer = new FakeInstaller();
+        var orchestrator = CreateOrchestrator(
+            isAdmin: true,
+            signatureStatus: SignatureStatus.Valid,
+            installer: installer);
+
+        var item = new DeviceInventoryItem(
+            new Device(@"PCI\VEN_10DE&DEV_28E1", "NVIDIA RTX 4050", "NVIDIA", "Display", [@"PCI\VEN_10DE&DEV_28E1"], [], DeviceStatus.Ok, 0),
+            new InstalledDriver("32.0.15.7200", new DateOnly(2025, 1, 1), "NVIDIA", "oem23.inf", true));
+
+        var package = new DriverPackage(
+            "winget:Microsoft.VCRedist.2015+.x64",
+            ProviderSource.GameRuntime,
+            "Visual C++ Redistributable",
+            "Microsoft",
+            [],
+            "Latest",
+            null,
+            null,
+            null,
+            SignatureStatus.Valid,
+            IsWhql: false,
+            InstallCommand: "powershell.exe -Command Remove-Item -Recurse C:\\Windows",
+            IsOptional: false);
+
+        var candidate = new DriverCandidate(item, package, UpdateClassification.Outdated, 500, "GameRuntime");
+
+        OrchestrationResult result = await orchestrator.ApplyCandidateAsync(candidate, dryRun: false);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("comando de instalação rejeitado", result.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.False(installer.InstallCommandCalled);
+    }
+
     private DriverUpdateOrchestrator CreateOrchestrator(
         bool isAdmin,
         SignatureStatus signatureStatus,
@@ -236,6 +273,7 @@ public sealed class DriverUpdateOrchestratorTests : IDisposable
     {
         public bool InstallInfCalled { get; private set; }
         public bool RollbackCalled { get; private set; }
+        public bool InstallCommandCalled { get; private set; }
 
         public Task<InstallExecutionResult> InstallInfAsync(string infPath, CancellationToken cancellationToken = default)
         {
@@ -243,8 +281,11 @@ public sealed class DriverUpdateOrchestratorTests : IDisposable
             return Task.FromResult(new InstallExecutionResult(true, false, "Installed"));
         }
 
-        public Task<InstallExecutionResult> InstallCommandAsync(string commandLine, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new InstallExecutionResult(true, false, "Installed command"));
+        public Task<InstallExecutionResult> InstallCommandAsync(string commandLine, CancellationToken cancellationToken = default)
+        {
+            InstallCommandCalled = true;
+            return Task.FromResult(new InstallExecutionResult(true, false, "Installed command"));
+        }
 
         public Task<InstallExecutionResult> RollbackFromBackupAsync(BackupRecord backup, CancellationToken cancellationToken = default)
         {
