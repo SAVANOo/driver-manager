@@ -1,0 +1,58 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!-- Strings de UI centralizadas (Rule 6.3). Alterar aqui reflete na interface. -->
+    <sys:String x:Key="PrivBadgeAdmin">Administrador</sys:String>
+    <sys:String x:Key="PrivBadgeReadOnly">Modo Leitura (Sem Admin)</sys:String>
+
+    <sys:String x:Key="InventoryLoading">Carregando inventário PnP...</sys:String>
+    <sys:String x:Key="InventoryLoaded">Inventário carregado ({0} dispositivos).</sys:String>
+    <sys:String x:Key="InventorySubtitle">{0} dispositivos PnP · {1} com pendência/erro</sys:String>
+    <sys:String x:Key="LogInventoryFailed">Falha ao carregar inventário.</sys:String>
+    <sys:String x:Key="OpLoadInventory">Carregar inventário</sys:String>
+
+    <sys:String x:Key="ScanProgressWithDevices">{0}% · {1} dispositivos</sys:String>
+    <sys:String x:Key="ScanProgressPercent">{0}%</sys:String>
+    <sys:String x:Key="ScanSubtitle">Última verificação: {0} · {1} essencial(is), {2} opcional(is)</sys:String>
+    <sys:String x:Key="ScanCompleted">Verificação concluída: {0} item(ns) pendente(s).</sys:String>
+    <sys:String x:Key="ScanCancelled">Verificação cancelada pelo usuário.</sys:String>
+    <sys:String x:Key="LogScanCancelled">Verificação cancelada pelo usuário.</sys:String>
+    <sys:String x:Key="LogScanFailed">Falha no scanner.</sys:String>
+    <sys:String x:Key="OpScan">Verificação de drivers</sys:String>
+
+    <sys:String x:Key="UpdateAllButton">Atualizar Todos ({0})</sys:String>
+    <sys:String x:Key="EmptyScanningTitle">Verificando dispositivos e fontes...</sys:String>
+    <sys:String x:Key="EmptyScanningDescription">Assim que o Windows Update e o Winget responderem, os itens disponíveis aparecerão aqui automaticamente.</sys:String>
+    <sys:String x:Key="EmptyUpToDateTitle">Tudo atualizado por aqui</sys:String>
+    <sys:String x:Key="EmptyUpToDateDescription">Nenhuma atualização de driver ou componente de jogo pendente foi encontrada nesta verificação.</sys:String>
+    <sys:String x:Key="EmptyFilteredTitle">Nenhum item neste filtro</sys:String>
+    <sys:String x:Key="EmptyFilteredDescription">Há pendências em outras categorias. Selecione 'Todos' para visualizar tudo o que foi encontrado.</sys:String>
+
+    <sys:String x:Key="TooltipScanInProgress">Aguarde a conclusão da verificação atual antes de atualizar em lote.</sys:String>
+    <sys:String x:Key="TooltipOnlyOptional">Há apenas itens opcionais pendentes. Ative 'Incluir componentes opcionais' em Configurações ou atualize individualmente.</sys:String>
+    <sys:String x:Key="TooltipNothingToInstall">Nenhuma atualização pendente disponível para instalar.</sys:String>
+    <sys:String x:Key="TooltipNeedsElevation">Há {0} item(ns) pronto(s); a instalação solicitará elevação (UAC).</sys:String>
+    <sys:String x:Key="TooltipWillInstall">Cria backup + ponto de restauração e instala {0} item(ns) pendente(s).</sys:String>
+
+    <sys:String x:Key="DetailManufacturer">Fabricante: {0}</sys:String>
+    <sys:String x:Key="DetailVersion">Versão: {0}</sys:String>
+    <sys:String x:Key="DetailDate">Data: {0}</sys:String>
+    <sys:String x:Key="DetailInf">INF: {0}</sys:String>
+    <sys:String x:Key="NoHardwareIds">(Nenhum Hardware ID registrado)</sys:String>
+
+    <sys:String x:Key="ApplyingItem">Aplicando '{0}'...</sys:String>
+    <sys:String x:Key="UpdatingManyElevated">Atualizando {0} item(ns) com elevação...</sys:String>
+    <sys:String x:Key="ExportingDriver">Exportando driver com elevação...</sys:String>
+    <sys:String x:Key="ExportingAllDrivers">Exportando todos os drivers instalados com elevação...</sys:String>
+    <sys:String x:Key="CreatingRestorePoint">Criando Ponto de Restauração com elevação...</sys:String>
+    <sys:String x:Key="RestorePointDescription">DriverManager Manual Restore Point</sys:String>
+    <sys:String x:Key="RollingBack">Executando rollback com elevação...</sys:String>
+
+    <sys:String x:Key="ThemeChangedLight">Tema alterado para Claro (Crimson Light).</sys:String>
+    <sys:String x:Key="ThemeChangedDark">Tema alterado para Escuro (Obsidian Crimson).</sys:String>
+    <sys:String x:Key="SettingsSaved">Configurações salvas.</sys:String>
+
+    <sys:String x:Key="LogElevationRestartFailed">Falha ao reiniciar como administrador.</sys:String>
+    <sys:String x:Key="OpRestartAsAdmin">Reiniciar como Administrador</sys:String>
+</ResourceDictionary>
