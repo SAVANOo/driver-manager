@@ -39,7 +39,7 @@ var privilegeChecker = new WindowsPrivilegeChecker();
 var signatureValidator = new AuthenticodeSignatureValidator();
 var restorePointService = new WmiRestorePointService();
 var backupService = new PnpUtilBackupService(processRunner, repository, restorePointService);
-using var httpClient = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+using var httpClient = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(5) };
 var downloader = new ResumableHttpDownloader(httpClient, signatureValidator);
 var extractor = new WindowsPackageExtractor(processRunner);
 var installer = new PnpUtilDriverInstaller(processRunner);

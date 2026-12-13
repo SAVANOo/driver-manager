@@ -29,7 +29,10 @@ public partial class MainWindow : Window
     private readonly IRestorePointService _restorePointService;
     private readonly IBackupService _backupService;
     private readonly DriverUpdateOrchestrator _orchestrator;
-    private readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromMinutes(5) };
+    private readonly HttpClient _httpClient = new(new HttpClientHandler { AllowAutoRedirect = false })
+    {
+        Timeout = TimeSpan.FromMinutes(5)
+    };
 
     private AppSettings _settings;
     private bool _isInitializingControls = true;
