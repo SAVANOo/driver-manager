@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 17 cartões concluídos (14 P0, 3 P1) · 75 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 18 cartões concluídos (15 P0, 3 P1) · 74 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -38,16 +38,15 @@
 
 ### Fila P0 (ordem sugerida de execução)
 
-> Esta fila é um **índice de prioridade**, não uma coluna do Kanban: cada cartão continua na tabela da sua frente. **14 P0 já concluídos** (`TEST-01`, `OBS-01`, `SEC-01..04`, `DATA-01`, `DIST-01`, `DOC-01`, `UI-03`, `A11Y-01`, `A11Y-02`, `TYPE-01`, `TYPE-02`).
+> Esta fila é um **índice de prioridade**, não uma coluna do Kanban: cada cartão continua na tabela da sua frente. **15 P0 já concluídos** (`TEST-01`, `OBS-01`, `SEC-01..04`, `ARCH-01`, `DATA-01`, `DIST-01`, `DOC-01`, `UI-03`, `A11Y-01`, `A11Y-02`, `TYPE-01`, `TYPE-02`).
 
 | Ordem | ID | Cartão | Por que primeiro |
 | --- | --- | --- | --- |
 | 1 | `ARCH-02` | Parser de argumentos único + `record` de opções | Remove 8 duplicações; pré-req de `TEST-02` |
 | 2 | `TEST-02` | Testes de parsing de opções e exit codes da CLI | Cobre o parser recém-unificado |
-| 3 | `ARCH-01` | Composition root único compartilhado CLI↔Desktop | Base para MVVM/DI/testes |
-| 4 | `UI-01` | Migrar Desktop para MVVM (`ICommand`, ViewModels) | Habilita `A11Y`, `PROD`, `TEST-04` |
-| 5 | `UI-02` | Centralizar strings de UI em recursos | Pré-req de i18n e de testes de texto |
-| 6 | `PROD-01` | Paridade de fontes do scan no Desktop (Update Catalog + online) | Desktop esconde metade do catálogo |
+| 3 | `UI-01` | Migrar Desktop para MVVM (`ICommand`, ViewModels) | Habilita `A11Y`, `PROD`, `TEST-04` |
+| 4 | `UI-02` | Centralizar strings de UI em recursos | Pré-req de i18n e de testes de texto |
+| 5 | `PROD-01` | Paridade de fontes do scan no Desktop (Update Catalog + online) | Desktop esconde metade do catálogo |
 
 ### Frente A — Tipografia & Fontes (`TYPE`)
 
@@ -111,7 +110,6 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
-| `ARCH-01` | P0 | Extrair composition root único (`DriverManager.Composition`/`ServiceFactory`) consumido por CLI e Desktop | `Program.cs` e `MainWindow` não instanciam serviços de infra diretamente; teste resolve todos os serviços e verifica dependências |
 | `ARCH-02` | P0 | Parser de argumentos único (`ArgParser` + `record` de opções por comando) e remover `switch` duplicados | 8 comandos usam o parser; testes cobrem opção desconhecida, valor ausente, `--help`, aliases; `grep` não acha loops de parsing duplicados |
 | `ARCH-05` | P1 | Versão única em `Directory.Build.props` consumida por CLI `--version`, badge da UI e `savano.app.json` | As 3 superfícies exibem a mesma versão; teste da CLI `--version` compara com `AppVersion` |
 | `ARCH-06` | P1 | Injetar `Microsoft.Extensions.DependencyInjection` no Desktop (com `ARCH-01`) | `App.OnStartup` monta o container; nenhum serviço `new`-ado na janela; app funcional e testes verdes |
@@ -229,3 +227,4 @@
 | `TYPE-01` | P0 | Auto-hospedar Geist/Geist Mono no app | 7 TTFs em `Assets/Fonts` + pack URI em `Controls.xaml`; OFL e pesos documentados |
 | `TYPE-02` | P0 | `design-preview.html` sem CDN de fonte | Google Fonts removido; `@font-face` local em `docs/references/fonts` + OFL |
 | `PERF-05` | P1 | Cancelamento real do scan (`Esc`) | `CancellationTokenSource` no `RunScanAsync`; cancelar encerra, loga e restaura a UI |
+| `ARCH-01` | P0 | Composition root único no Core (`AppServiceGraph`) para CLI e Desktop | Grafo expõe 13 serviços e é usado por `Program.cs`, `MainWindow` e `ElevationHost`; 3 testes (resolução, isolamento, Dispose) |
