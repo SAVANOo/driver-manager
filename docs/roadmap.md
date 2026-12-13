@@ -19,7 +19,7 @@ O **driver-manager** é um gerenciador pessoal de drivers nativo para Windows, f
 
 ---
 
-## 2. Estrutura da Solução Prevista
+## 2. Estrutura da Solução
 
 ```text
 driver-manager/
@@ -27,19 +27,32 @@ driver-manager/
 │   ├── initial-prompt.md
 │   ├── backlog-exploratorio.md
 │   ├── kanban.md
-│   └── roadmap.md
+│   ├── roadmap.md
+│   ├── style-guide.md
+│   ├── design-preview.html
+│   └── references/fonts/      # Fontes do preview (OFL) — Rule 8.5
+├── scripts/                   # build, start, launcher e atalhos (Rule 5.7)
 ├── src/
 │   ├── DriverManager.Core/
 │   │   ├── Hardware/          # Enumeração PnP e leitura de drivers instalados
 │   │   ├── Catalog/           # Provedores plugáveis e ranking de versões
-│   │   ├── Security/          # Validação Authenticode / checksum / elevação UAC
+│   │   ├── Security/          # Validação Authenticode / checksum / privilégios
 │   │   ├── Backup/            # Exportação via pnputil e Ponto de Restauração
-│   │   ├── Installation/      # Download retomável, staging e instalação/rollback
-│   │   ├── Persistence/       # Repositório SQLite (histórico, ignorados, cache)
+│   │   ├── Installation/      # Download retomável, extração, staging e rollback
+│   │   ├── Persistence/       # Repositório SQLite + migrações versionadas
+│   │   ├── Observability/     # Logging estruturado (JSONL) e AppLog
+│   │   ├── Elevation/         # Pedido/resultado de operação elevada (UAC)
+│   │   ├── Settings/          # Preferências do desktop
+│   │   ├── System/            # Runner de processos e autostart
 │   │   └── Models/            # Entidades de domínio
-│   └── DriverManager.Cli/     # Interface de linha de comando
+│   ├── DriverManager.Cli/     # Interface de linha de comando
+│   └── DriverManager.Desktop/ # App WPF nativo (temas, elevação por operação; migração para MVVM em andamento)
+│       ├── Assets/            # Ícone e fontes auto-hospedadas (Geist)
+│       ├── Elevation/         # Composição desktop e host elevado
+│       ├── Themes/            # Tokens Dark/Light, controles e fontes
+│       └── ViewModels/        # Modelos de apresentação
 └── tests/
-    └── DriverManager.Tests/   # Testes unitários e de integração (xUnit)
+    └── DriverManager.Tests/   # xUnit: core, segurança, persistência, elevação
 ```
 
 ---
@@ -149,10 +162,12 @@ BackupRecord
 
 ---
 
-## 7. Fases Futuras (Pós-MVP)
+## 7. Fases
 
-- **Fase 2 — GUI Nativa:** Aplicação desktop Windows (WPF ou WinUI 3) consumindo `DriverManager.Core`, oferecendo dashboard, progresso visual de downloads/instalações, histórico e gerenciamento de backups.
-- **Fase 3 — Utilitários Opcionais:**
+- **Fase 1 — MVP (Core + CLI):** concluída (cartões `MVP-01` a `MVP-08`, `WEB-01`).
+- **Fase 2 — Desktop nativo (implementado):** app WPF `DriverManager.Desktop` consumindo o Core, com Scanner, Inventário, Histórico/Rollback, tema Dark/Light, autostart e elevação **por operação** (UAC apenas na escrita).
+- **Fase 3 — Utilitários Opcionais (backlog):**
   - *Offline Driver Updater* (exportar inventário de máquina sem rede → baixar pacotes em outra → importar e instalar).
   - *Clean Invalid Device Data* (remoção segura de dispositivos fantasma/desconectados).
   - Diagnósticos guiados (áudio, rede, vídeo, erros de dispositivo), *Game Boost* e automação em segundo plano.
+- **Fase 4 — Distribuição:** publish self-contained, assinatura de código, instalador e integração com a Savano Store (`Rule 7.5`).
