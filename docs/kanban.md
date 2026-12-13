@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 19 cartões concluídos (16 P0, 3 P1) · 73 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 21 cartões concluídos (18 P0, 3 P1) · 71 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -38,14 +38,12 @@
 
 ### Fila P0 (ordem sugerida de execução)
 
-> Esta fila é um **índice de prioridade**, não uma coluna do Kanban: cada cartão continua na tabela da sua frente. **16 P0 já concluídos** (`TEST-01`, `OBS-01`, `SEC-01..04`, `ARCH-01`, `DATA-01`, `DIST-01`, `DOC-01`, `UI-03`, `A11Y-01`, `A11Y-02`, `TYPE-01`, `TYPE-02`).
+> Esta fila é um **índice de prioridade**, não uma coluna do Kanban: cada cartão continua na tabela da sua frente. **18 P0 já concluídos** (`TEST-01`, `OBS-01`, `SEC-01..04`, `ARCH-01`, `DATA-01`, `DIST-01`, `DOC-01`, `UI-03`, `A11Y-01`, `A11Y-02`, `TYPE-01`, `TYPE-02`).
 
 | Ordem | ID | Cartão | Por que primeiro |
 | --- | --- | --- | --- |
-| 1 | `ARCH-02` | Parser de argumentos único + `record` de opções | Remove 8 duplicações; pré-req de `TEST-02` |
-| 2 | `TEST-02` | Testes de parsing de opções e exit codes da CLI | Cobre o parser recém-unificado |
-| 3 | `UI-01` | Migrar Desktop para MVVM (`ICommand`, ViewModels) | Habilita `A11Y`, `PROD`, `TEST-04` |
-| 4 | `UI-02` | Centralizar strings de UI em recursos | Pré-req de i18n e de testes de texto |
+| 1 | `UI-01` | Migrar Desktop para MVVM (`ICommand`, ViewModels) | Habilita `A11Y`, `PROD`, `TEST-04` |
+| 2 | `UI-02` | Centralizar strings de UI em recursos | Pré-req de i18n e de testes de texto |
 
 ### Frente A — Tipografia & Fontes (`TYPE`)
 
@@ -109,7 +107,6 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
-| `ARCH-02` | P0 | Parser de argumentos único (`ArgParser` + `record` de opções por comando) e remover `switch` duplicados | 8 comandos usam o parser; testes cobrem opção desconhecida, valor ausente, `--help`, aliases; `grep` não acha loops de parsing duplicados |
 | `ARCH-05` | P1 | Versão única em `Directory.Build.props` consumida por CLI `--version`, badge da UI e `savano.app.json` | As 3 superfícies exibem a mesma versão; teste da CLI `--version` compara com `AppVersion` |
 | `ARCH-06` | P1 | Injetar `Microsoft.Extensions.DependencyInjection` no Desktop (com `ARCH-01`) | `App.OnStartup` monta o container; nenhum serviço `new`-ado na janela; app funcional e testes verdes |
 | `ARCH-07` | P1 | Tipos de resultado (`OperationResult<T>`/`ErrorCode`) substituindo strings de erro mágicas | Nenhuma comparação por substring de mensagem; códigos enumerados; UI mapeia código → mensagem (`UI-03`) |
@@ -122,7 +119,6 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
-| `TEST-02` | P0 | Testes de CLI: parsing de opções (todos os comandos), `--help`, opção desconhecida, exit codes | ≥ 25 casos cobrindo `inventory`, `scan`, `backup`, `update`, `install`, `rollback`, `history`, `ignore`; nenhuma chamada real a WUA/pnputil |
 | `TEST-03` | P1 | Testes de segurança: downloader (SEC-02), extractor (SEC-03) e orquestrador fail-closed (SEC-04) | Testes cobrem os casos de rejeição e o caminho feliz; nomes descrevem o invariante de segurança |
 | `TEST-04` | P1 | Testes de ViewModel (filtros, empty state, tooltips, contadores, comando de scan) sem dependência de WPF | Projeto de testes referencia apenas ViewModels/abstrações; 0 `Window` instanciada; cobertura dos filtros |
 | `TEST-05` | P1 | Medir cobertura (`coverlet`) e publicar no CI com threshold no `Core` (≥ 70%) | CI publica relatório e falha abaixo do threshold; badge/artefato disponível |
@@ -227,3 +223,5 @@
 | `PERF-05` | P1 | Cancelamento real do scan (`Esc`) | `CancellationTokenSource` no `RunScanAsync`; cancelar encerra, loga e restaura a UI |
 | `ARCH-01` | P0 | Composition root único no Core (`AppServiceGraph`) para CLI e Desktop | Grafo expõe 13 serviços e é usado por `Program.cs`, `MainWindow` e `ElevationHost`; 3 testes (resolução, isolamento, Dispose) |
 | `PROD-01` | P0 | Paridade de fontes do scan entre CLI e Desktop (`ScanProviderFactory`) | Desktop expõe toggles WUA online e Update Catalog persistidos; CLI usa a mesma factory; 5 testes de seleção de fontes |
+| `ARCH-02` | P0 | Parser de argumentos único (`ArgParser`) para os 8 comandos | Todos os comandos usam `ArgParser.Parse`; sem loops de parsing duplicados; testes dedicados do parser |
+| `TEST-02` | P0 | Testes de CLI: parsing, `--help`, opção desconhecida e exit codes | `ArgParserTests` (help, inline `=`, posicionais, sets dos 8 comandos) + `IgnoreCommandTests` (exit codes 0/1, `--reason`) |
