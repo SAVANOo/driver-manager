@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace DriverManager.Tests.Desktop;
@@ -12,7 +12,7 @@ public sealed class StringsParityTests
     private static readonly XNamespace XamlNamespace = "http://schemas.microsoft.com/winfx/2006/xaml";
 
     private static readonly Regex UsagePattern = new(
-        "Strings\\.(?:Get|Format)\\(\\s*\"([^\"]+)\"",
+        "(?:_strings|Strings)\\.(?:Get|Text|Format|FormatText)\\(\\s*\"([^\"]+)\"",
         RegexOptions.Compiled);
 
     [Fact]
@@ -69,12 +69,28 @@ public sealed class StringsParityTests
 
     private static HashSet<string> ReadUsedKeys()
     {
-        string path = Path.Combine(FindRepositoryRoot(), "src", "DriverManager.Desktop", "MainWindow.xaml.cs");
-        string source = File.ReadAllText(path);
+        string[] roots =
+        [
+            Path.Combine(FindRepositoryRoot(), "src", "DriverManager.Desktop"),
+            Path.Combine(FindRepositoryRoot(), "src", "DriverManager.Core", "Presentation")
+        ];
+        var keys = new HashSet<string>(StringComparer.Ordinal);
 
-        return UsagePattern.Matches(source)
-            .Select(match => match.Groups[1].Value)
-            .ToHashSet(StringComparer.Ordinal);
+        foreach (string file in roots.SelectMany(root => Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)))
+        {
+            if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal) ||
+                file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            foreach (Match match in UsagePattern.Matches(File.ReadAllText(file)))
+            {
+                keys.Add(match.Groups[1].Value);
+            }
+        }
+
+        return keys;
     }
 
     private static string FindRepositoryRoot()

@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net9.0-windows</TargetFramework>
@@ -19,6 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\DriverManager.Core\DriverManager.Core.csproj" />
     <ProjectReference Include="..\..\src\DriverManager.Cli\DriverManager.Cli.csproj" />
+    <ProjectReference Include="..\..\src\DriverManager.Desktop\DriverManager.Desktop.csproj" />
   </ItemGroup>
 
 </Project>
