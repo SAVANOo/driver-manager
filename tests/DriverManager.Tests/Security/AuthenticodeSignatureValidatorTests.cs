@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using DriverManager.Core.Models;
 using DriverManager.Core.Security;
 
@@ -56,6 +56,7 @@ public sealed class AuthenticodeSignatureValidatorTests : IDisposable
 
     public void Dispose()
     {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         if (Directory.Exists(_tempDir))
         {
             Directory.Delete(_tempDir, recursive: true);

@@ -1,4 +1,4 @@
-using DriverManager.Core.Models;
+﻿using DriverManager.Core.Models;
 using DriverManager.Core.Persistence;
 
 namespace DriverManager.Tests.Persistence;
@@ -98,8 +98,65 @@ public sealed class SqliteStateRepositoryTests : IDisposable
         Assert.Null(expired);
     }
 
+
+    [Fact]
+    public async Task Initialize_EnablesWalAndBusyTimeout()
+    {
+        await _repository.InitializeAsync();
+
+        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
+            new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
+            {
+                DataSource = _dbPath,
+                Mode = Microsoft.Data.Sqlite.SqliteOpenMode.ReadWriteCreate,
+                Pooling = true
+            }.ToString());
+        await connection.OpenAsync();
+
+        await using Microsoft.Data.Sqlite.SqliteCommand journal = connection.CreateCommand();
+        journal.CommandText = "PRAGMA journal_mode;";
+        Assert.Equal("wal", Convert.ToString(await journal.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture)?.ToLowerInvariant());
+
+        await using Microsoft.Data.Sqlite.SqliteCommand busy = connection.CreateCommand();
+        busy.CommandText = "PRAGMA busy_timeout;";
+        Assert.Equal(5000L, Convert.ToInt64(await busy.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public async Task IsIgnoredAsync_MatchesAnyProvidedKeyCaseInsensitively()
+    {
+        await _repository.AddIgnoreAsync(@"PCI\VEN_8086&DEV_A7AB");
+        await _repository.AddIgnoreAsync("muc:123");
+
+        Assert.True(await _repository.IsIgnoredAsync([@"pci\ven_8086&dev_a7ab", "outra"]));
+        Assert.True(await _repository.IsIgnoredAsync(["nada", "MUC:123"]));
+        Assert.False(await _repository.IsIgnoredAsync(["nada", "tambem nada"]));
+        Assert.False(await _repository.IsIgnoredAsync([]));
+    }
+
+    [Fact]
+    public async Task GetBackupsAsync_RespectsLimit()
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            await _repository.AddBackupAsync(new BackupRecord(
+                Id: 0,
+                DeviceId: "dev-limit",
+                DeviceName: $"Device {i}",
+                InfName: $"oem{i}.inf",
+                DriverVersion: "1.0",
+                BackupDirectory: Path.Combine(_tempDir, $"bkp{i}"),
+                CreatedAt: DateTimeOffset.UtcNow));
+        }
+
+        IReadOnlyList<BackupRecord> limited = await _repository.GetBackupsAsync("dev-limit", limit: 2);
+
+        Assert.Equal(2, limited.Count);
+    }
+
     public void Dispose()
     {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         if (Directory.Exists(_tempDir))
         {
             Directory.Delete(_tempDir, recursive: true);

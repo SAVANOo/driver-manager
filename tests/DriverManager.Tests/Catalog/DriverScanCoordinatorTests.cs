@@ -1,4 +1,4 @@
-using DriverManager.Core.Catalog;
+﻿using DriverManager.Core.Catalog;
 using DriverManager.Core.Hardware;
 using DriverManager.Core.Models;
 using DriverManager.Core.Persistence;
@@ -62,6 +62,7 @@ public sealed class DriverScanCoordinatorTests : IDisposable
 
     public void Dispose()
     {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         if (Directory.Exists(_tempDir))
         {
             Directory.Delete(_tempDir, recursive: true);

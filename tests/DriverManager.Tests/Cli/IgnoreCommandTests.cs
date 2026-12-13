@@ -1,4 +1,4 @@
-using DriverManager.Cli.Commands;
+﻿using DriverManager.Cli.Commands;
 using DriverManager.Core.Models;
 using DriverManager.Core.Persistence;
 
@@ -136,7 +136,7 @@ public sealed class IgnoreCommandTests
         public Task<long> AddBackupAsync(BackupRecord record, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
 
-        public Task<IReadOnlyList<BackupRecord>> GetBackupsAsync(string? deviceId = null, CancellationToken cancellationToken = default) =>
+        public Task<IReadOnlyList<BackupRecord>> GetBackupsAsync(string? deviceId = null, int limit = 200, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
 
         public Task<BackupRecord?> GetLatestBackupForDeviceAsync(string deviceId, CancellationToken cancellationToken = default) =>

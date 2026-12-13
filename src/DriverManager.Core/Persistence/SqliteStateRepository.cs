@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using DriverManager.Core.Models;
 using Microsoft.Data.Sqlite;
 
@@ -30,7 +30,7 @@ public sealed class SqliteStateRepository : IStateRepository
         {
             DataSource = databasePath,
             Mode = SqliteOpenMode.ReadWriteCreate,
-            Pooling = false
+            Pooling = true
         }.ToString();
     }
 
@@ -59,6 +59,7 @@ public sealed class SqliteStateRepository : IStateRepository
 
         await using var connection = new SqliteConnection(_connectionString);
         await connection.OpenAsync(cancellationToken);
+        await ConfigureConnectionAsync(connection, cancellationToken);
         await SqliteSchema.ApplyAsync(connection, cancellationToken);
 
         _initialized = true;
@@ -280,10 +281,26 @@ public sealed class SqliteStateRepository : IStateRepository
             return false;
         }
 
-        IReadOnlyList<IgnoredUpdate> ignored = await GetIgnoredAsync(cancellationToken);
-        var ignoredSet = ignored.Select(static i => i.TargetKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
 
-        return candidateKeys.Any(ignoredSet.Contains);
+        var parameterNames = new List<string>(candidateKeys.Count);
+        for (int i = 0; i < candidateKeys.Count; i++)
+        {
+            string parameterName = $"$key{i}";
+            parameterNames.Add(parameterName);
+            command.Parameters.AddWithValue(parameterName, candidateKeys[i]);
+        }
+
+        command.CommandText = $"""
+            SELECT EXISTS(
+                SELECT 1 FROM ignored_updates
+                WHERE target_key IN ({string.Join(", ", parameterNames)})
+            );
+            """;
+
+        object? result = await command.ExecuteScalarAsync(cancellationToken);
+        return Convert.ToInt64(result, global::System.Globalization.CultureInfo.InvariantCulture) != 0;
     }
 
     public async Task<long> AddBackupAsync(BackupRecord record, CancellationToken cancellationToken = default)
@@ -312,6 +329,7 @@ public sealed class SqliteStateRepository : IStateRepository
 
     public async Task<IReadOnlyList<BackupRecord>> GetBackupsAsync(
         string? deviceId = null,
+        int limit = 200,
         CancellationToken cancellationToken = default)
     {
         await InitializeAsync(cancellationToken);
@@ -323,7 +341,8 @@ public sealed class SqliteStateRepository : IStateRepository
             command.CommandText = """
                 SELECT id, device_id, device_name, inf_name, driver_version, backup_directory, created_at
                 FROM backup_records
-                ORDER BY id DESC;
+                ORDER BY id DESC
+                LIMIT $limit;
                 """;
         }
         else
@@ -332,10 +351,13 @@ public sealed class SqliteStateRepository : IStateRepository
                 SELECT id, device_id, device_name, inf_name, driver_version, backup_directory, created_at
                 FROM backup_records
                 WHERE device_id = $deviceId COLLATE NOCASE
-                ORDER BY id DESC;
+                ORDER BY id DESC
+                LIMIT $limit;
                 """;
             command.Parameters.AddWithValue("$deviceId", deviceId);
         }
+
+        command.Parameters.AddWithValue("$limit", limit <= 0 ? 200 : limit);
 
         var records = new List<BackupRecord>();
         await using SqliteDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -351,7 +373,7 @@ public sealed class SqliteStateRepository : IStateRepository
         string deviceId,
         CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<BackupRecord> records = await GetBackupsAsync(deviceId, cancellationToken);
+        IReadOnlyList<BackupRecord> records = await GetBackupsAsync(deviceId, 1, cancellationToken);
         return records.Count > 0 ? records[0] : null;
     }
 
@@ -413,6 +435,17 @@ public sealed class SqliteStateRepository : IStateRepository
             PayloadJson: reader.GetString(2),
             CachedAt: DateTimeOffset.Parse(reader.GetString(3), CultureInfo.InvariantCulture),
             ExpiresAt: expiresAt);
+    }
+
+    private static async Task ConfigureConnectionAsync(SqliteConnection connection, CancellationToken cancellationToken)
+    {
+        await using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = """
+            PRAGMA journal_mode = WAL;
+            PRAGMA busy_timeout = 5000;
+            PRAGMA synchronous = NORMAL;
+            """;
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private async Task<SqliteConnection> OpenConnectionAsync(CancellationToken cancellationToken)
