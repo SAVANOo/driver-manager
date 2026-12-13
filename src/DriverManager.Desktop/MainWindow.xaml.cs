@@ -1,641 +1,117 @@
-﻿using System.Diagnostics;
-using System.Globalization;
-using System.Text.Json;
+﻿using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
-using DriverManager.Core.Catalog;
+using DriverManager.Core.Composition;
 using DriverManager.Core.Diagnostics;
 using DriverManager.Core.Observability;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media.Animation;
-using DriverManager.Core.Hardware;
-using DriverManager.Core.Models;
-using DriverManager.Core.Persistence;
-using DriverManager.Core.Security;
+using DriverManager.Core.Presentation;
 using DriverManager.Core.Settings;
 using DriverManager.Core.System;
-using DriverManager.Core.Elevation;
-using DriverManager.Core.Composition;
-using DriverManager.Desktop.Elevation;
+using DriverManager.Desktop.Infrastructure;
 using DriverManager.Desktop.Themes;
 using DriverManager.Desktop.ViewModels;
-
 namespace DriverManager.Desktop;
-
 public partial class MainWindow : Window
 {
-    private readonly JsonSettingsStore _settingsStore;
-    private readonly IStartupManager _startupManager;
     private readonly AppServiceGraph _services;
-    private readonly SqliteStateRepository _repository;
-    private readonly IHardwareScanner _scanner;
-    private readonly DriverScanCoordinator _scanCoordinator;
-    private readonly IPrivilegeChecker _privilegeChecker;
-    private readonly ElevatedOperationRunner _elevation;
-
-    private AppSettings _settings;
+    private readonly MainViewModel _vm;
+    private readonly ScanRadarAnimation _radar;
     private bool _isInitializingControls = true;
-    private bool _isScanning;
-    private List<ScanCandidateRow> _allScanRows = [];
-    private List<InventoryRow> _allInventoryRows = [];
-    private Storyboard? _scanStoryboard;
-    private CancellationTokenSource? _scanCancellation;
-
     public static RoutedCommand ScanNowCommand { get; } = new();
-
     public static RoutedCommand CancelScanCommand { get; } = new();
-
     public MainWindow(JsonSettingsStore settingsStore, AppSettings initialSettings)
     {
-        _settingsStore = settingsStore;
-        _settings = initialSettings;
-        _startupManager = new WindowsRegistryStartupManager();
         _services = AppServiceGraph.Create();
-        _repository = _services.Repository;
-        _scanner = _services.Scanner;
-        _scanCoordinator = _services.ScanCoordinator;
-        _privilegeChecker = _services.PrivilegeChecker;
-        _elevation = new ElevatedOperationRunner(
-            new ElevatedOperationExecutor(_services),
-            _privilegeChecker);
-
+        _vm = new MainViewModel(_services, settingsStore, new WindowsRegistryStartupManager(), initialSettings,
+            dispatch: action => Dispatcher.Invoke(action));
         InitializeComponent();
-        InitializeUiState();
-        CommandBindings.Add(new CommandBinding(ScanNowCommand, OnScanNowCommandExecuted));
-        CommandBindings.Add(new CommandBinding(CancelScanCommand, OnCancelScanCommandExecuted));
-
-        Loaded += OnWindowLoaded;
+        DataContext = _vm;
+        _radar = new ScanRadarAnimation(RadarRotate, ScanProgressBar);
+        InitializeControlsFromSettings();
+        CommandBindings.Add(new CommandBinding(ScanNowCommand, (_, _) => _ = ExecuteScanAsync()));
+        CommandBindings.Add(new CommandBinding(CancelScanCommand, (_, _) => _vm.CancelScan()));
+        _vm.PropertyChanged += OnViewModelPropertyChanged;
+        _vm.InitializeUiState();
+        Loaded += async (_, _) => await _vm.InitializeAsync();
         Closed += (_, _) => _services.Dispose();
     }
-
-    private void InitializeUiState()
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        bool isAdmin = _privilegeChecker.IsAdministrator();
-        PrivilegeBadgeText.Text = isAdmin ? Strings.Get("PrivBadgeAdmin") : Strings.Get("PrivBadgeReadOnly");
-        PrivilegeBadgeBorder.SetResourceReference(
-            Border.BackgroundProperty,
-            isAdmin ? "OkSoftBrush" : "WarnSoftBrush");
-        PrivilegeBadgeText.SetResourceReference(
-            TextBlock.ForegroundProperty,
-            isAdmin ? "OkBrush" : "WarnBrush");
-
-        NonAdminBanner.Visibility = isAdmin ? Visibility.Collapsed : Visibility.Visible;
-
-        PolicyCombo.SelectedIndex = _settings.RankingPolicy == "LatestFirst" ? 1 : 0;
-        ThemeCombo.SelectedIndex = string.Equals(_settings.Theme, "light", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
-
-        SwitchStartWithWindows.IsChecked = _startupManager.IsEnabled() || _settings.StartWithWindows;
-        SwitchAutoScan.IsChecked = _settings.AutoScanOnStartup;
-        SwitchAutoBackup.IsChecked = _settings.AutoBackupBeforeUpdate;
-        SwitchIncludeOptional.IsChecked = _settings.IncludeOptionalInUpdateAll;
-        SwitchOnlineWua.IsChecked = _settings.OnlineWua;
-        SwitchIncludeCatalog.IsChecked = _settings.IncludeCatalog;
-
-        _isInitializingControls = false;
-        UpdateScanEmptyState(filteredCount: 0);
-        UpdateActionTooltips(updateAllCount: 0);
-    }
-
-    private async void OnWindowLoaded(object sender, RoutedEventArgs e)
-    {
-        await LoadHistoryAsync();
-        if (_settings.AutoScanOnStartup)
+        switch (e.PropertyName)
         {
-            await RunScanAsync();
-        }
-        else
-        {
-            await LoadInventoryOnlyAsync();
+            case nameof(MainViewModel.IsAdministrator):
+                PrivilegeVisuals.Apply(PrivilegeBadgeBorder, PrivilegeBadgeText, _vm.IsAdministrator);
+                break;
+            case nameof(MainViewModel.IsScanning):
+                if (_vm.IsScanning) { _radar.Start(); } else { _radar.Stop(); }
+                break;
+            case nameof(MainViewModel.VisibleInventoryRows):
+                if (InventoryListBox.SelectedItem is null && _vm.VisibleInventoryRows.Count > 0)
+                {
+                    InventoryListBox.SelectedIndex = 0;
+                }
+                break;
         }
     }
-
-    private async Task LoadInventoryOnlyAsync()
+    private async Task ExecuteScanAsync()
     {
-        try
-        {
-            StatusFooterText.Text = Strings.Get("InventoryLoading");
-            IReadOnlyList<DeviceInventoryItem> inventory = await _scanner.ScanAsync();
-            BindInventory(inventory);
-            StatusFooterText.Text = Strings.Format("InventoryLoaded", inventory.Count);
-        }
-        catch (Exception ex)
-        {
-            AppLog.Error("ui.inventory", Strings.Get("LogInventoryFailed"), ex);
-            StatusFooterText.Text = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpLoadInventory"));
-        }
-    }
-
-    private async Task RunScanAsync()
-    {
-        _isScanning = true;
-        BtnScanNow.IsEnabled = false;
-        BtnUpdateAll.IsEnabled = false;
-        StartRadarAnimation();
-        UpdateScanEmptyState(filteredCount: _allScanRows.Count);
-        UpdateActionTooltips(updateAllCount: 0);
-
-        try
-        {
-            RankingPolicy policy = PolicyCombo.SelectedIndex == 1
-                ? RankingPolicy.LatestFirst
-                : RankingPolicy.StabilityFirst;
-
-            var progress = new Progress<ScanProgress>(p =>
-            {
-                ScanStageText.Text = p.Stage;
-                ScanProgressBar.Value = p.Percentage;
-                ScanDevicesProgressText.Text = p.TotalDevices > 0
-                    ? Strings.Format("ScanProgressWithDevices", p.Percentage, p.TotalDevices)
-                    : Strings.Format("ScanProgressPercent", p.Percentage);
-            });
-
-            IReadOnlyList<IDriverCatalogProvider> providers = ScanProviderFactory.Create(
-                new ScanSourceOptions(
-                    OnlineWua: _settings.OnlineWua,
-                    IncludeCatalog: _settings.IncludeCatalog,
-                    IncludeGames: true),
-                _services.HttpClient,
-                _repository);
-
-            _scanCancellation?.Dispose();
-            _scanCancellation = new CancellationTokenSource();
-
-            ScanCoordinatorResult result = await _scanCoordinator.ScanAsync(
-                providers,
-                policy,
-                progress,
-                partial => Dispatcher.Invoke(() => ApplyCoordinatorSnapshot(partial)),
-                _scanCancellation.Token);
-
-            ApplyCoordinatorSnapshot(result);
-
-            int essentialCount = _allScanRows.Count(static r => !r.IsOptional);
-            int optionalCount = _allScanRows.Count(static r => r.IsOptional);
-            ScanSubtitleText.Text = Strings.Format(
-                "ScanSubtitle",
-                DateTime.Now.ToString("HH:mm:ss", CultureInfo.CurrentCulture),
-                essentialCount,
-                optionalCount);
-            StatusFooterText.Text = Strings.Format("ScanCompleted", _allScanRows.Count);
-        }
-        catch (OperationCanceledException)
-        {
-            StatusFooterText.Text = Strings.Get("ScanCancelled");
-            AppLog.Info("ui.scan", Strings.Get("LogScanCancelled"));
-        }
-        catch (Exception ex)
-        {
-            AppLog.Error("ui.scan", Strings.Get("LogScanFailed"), ex);
-            StatusFooterText.Text = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpScan"));
-        }
-        finally
-        {
-            _isScanning = false;
-            StopRadarAnimation();
-            BtnScanNow.IsEnabled = true;
-            ApplyScanFilters();
-        }
-    }
-
-    private void ApplyCoordinatorSnapshot(ScanCoordinatorResult snapshot)
-    {
-        if (snapshot.Inventory.Count > 0 && _allInventoryRows.Count != snapshot.Inventory.Count)
-        {
-            BindInventory(snapshot.Inventory);
-        }
-
-        _allScanRows = snapshot.Candidates
-            .GroupBy(static c => c.InventoryItem?.Device.DeviceId ?? c.Package.PackageId, StringComparer.OrdinalIgnoreCase)
-            .Select(static g => ScanCandidateRow.FromCandidate(g.First()))
-            .ToList();
-
-        NavScannerCount.Text = _allScanRows.Count.ToString(CultureInfo.CurrentCulture);
-        ApplyScanFilters();
-    }
-
-    private void BindInventory(IReadOnlyList<DeviceInventoryItem> inventory)
-    {
-        _allInventoryRows = inventory.Select(InventoryRow.FromItem).ToList();
-        NavInventoryCount.Text = _allInventoryRows.Count.ToString(CultureInfo.CurrentCulture);
-
-        int faulty = _allInventoryRows.Count(static r => !r.IsHealthy);
-        InventorySubtitleText.Text = Strings.Format("InventorySubtitle", _allInventoryRows.Count, faulty);
-        ApplyInventoryFilters();
-    }
-
-    private void ApplyScanFilters()
-    {
-        if (ScanItemsControl is null)
+        if (_vm.IsScanning)
         {
             return;
         }
-
-        IEnumerable<ScanCandidateRow> query = _allScanRows;
-        if (FilterDrivers.IsChecked == true)
-        {
-            query = query.Where(static r => !r.IsGameRuntime);
-        }
-        else if (FilterGames.IsChecked == true)
-        {
-            query = query.Where(static r => r.IsGameRuntime);
-        }
-        else if (FilterEssential.IsChecked == true)
-        {
-            query = query.Where(static r => !r.IsOptional);
-        }
-        else if (FilterOptional.IsChecked == true)
-        {
-            query = query.Where(static r => r.IsOptional);
-        }
-
-        List<ScanCandidateRow> filtered = query.ToList();
-        ScanItemsControl.ItemsSource = filtered;
-
-        int updateAllCount = _settings.IncludeOptionalInUpdateAll
-            ? _allScanRows.Count
-            : _allScanRows.Count(static r => !r.IsOptional);
-
-        BtnUpdateAll.Content = Strings.Format("UpdateAllButton", updateAllCount);
-        BtnUpdateAll.IsEnabled = !_isScanning && updateAllCount > 0;
-
-        UpdateScanEmptyState(filtered.Count);
-        UpdateActionTooltips(updateAllCount);
+        string policy = PolicyCombo.SelectedItem is ComboBoxItem { Tag: string tag } ? tag : "StabilityFirst";
+        await _vm.RunScanAsync(policy);
     }
-
-    private void UpdateScanEmptyState(int filteredCount)
+    private void OnScanNowClick(object sender, RoutedEventArgs e) => _ = ExecuteScanAsync();
+    private void OnScanFilterChanged(object sender, RoutedEventArgs e)
     {
-        if (ScanEmptyStateBorder is null)
+        if (!_isInitializingControls)
         {
-            return;
-        }
-
-        if (filteredCount > 0)
-        {
-            ScanEmptyStateBorder.Visibility = Visibility.Collapsed;
-            return;
-        }
-
-        ScanEmptyStateBorder.Visibility = Visibility.Visible;
-        if (_isScanning)
-        {
-            ScanEmptyTitle.Text = Strings.Get("EmptyScanningTitle");
-            ScanEmptyDescription.Text = Strings.Get("EmptyScanningDescription");
-        }
-        else if (_allScanRows.Count == 0)
-        {
-            ScanEmptyTitle.Text = Strings.Get("EmptyUpToDateTitle");
-            ScanEmptyDescription.Text = Strings.Get("EmptyUpToDateDescription");
-        }
-        else
-        {
-            ScanEmptyTitle.Text = Strings.Get("EmptyFilteredTitle");
-            ScanEmptyDescription.Text = Strings.Get("EmptyFilteredDescription");
+            _vm.SetScanFilterFromFlags(
+                FilterDrivers.IsChecked == true,
+                FilterGames.IsChecked == true,
+                FilterEssential.IsChecked == true,
+                FilterOptional.IsChecked == true);
         }
     }
-
-    private void UpdateActionTooltips(int updateAllCount)
-    {
-        if (BtnUpdateAll is null)
-        {
-            return;
-        }
-
-        if (_isScanning)
-        {
-            BtnUpdateAll.ToolTip = Strings.Get("TooltipScanInProgress");
-        }
-        else if (updateAllCount == 0)
-        {
-            BtnUpdateAll.ToolTip = _allScanRows.Count > 0
-                ? Strings.Get("TooltipOnlyOptional")
-                : Strings.Get("TooltipNothingToInstall");
-        }
-        else if (!_privilegeChecker.IsAdministrator())
-        {
-            BtnUpdateAll.ToolTip = Strings.Format("TooltipNeedsElevation", updateAllCount);
-        }
-        else
-        {
-            BtnUpdateAll.ToolTip = Strings.Format("TooltipWillInstall", updateAllCount);
-        }
-    }
-
-    private void ApplyInventoryFilters()
-    {
-        if (InventoryListBox is null)
-        {
-            return;
-        }
-
-        string search = InventorySearchBox.Text?.Trim() ?? string.Empty;
-        bool faultyOnly = InventoryFaultyCheck.IsChecked == true;
-
-        IEnumerable<InventoryRow> query = _allInventoryRows;
-        if (faultyOnly)
-        {
-            query = query.Where(static r => !r.IsHealthy);
-        }
-
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            query = query.Where(r =>
-                r.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
-                r.DeviceClass.Contains(search, StringComparison.OrdinalIgnoreCase) ||
-                r.Item.Device.DeviceId.Contains(search, StringComparison.OrdinalIgnoreCase) ||
-                r.Item.Device.HardwareIds.Any(id => id.Contains(search, StringComparison.OrdinalIgnoreCase)));
-        }
-
-        List<InventoryRow> filtered = query.ToList();
-        InventoryListBox.ItemsSource = filtered;
-        if (filtered.Count > 0 && InventoryListBox.SelectedItem is null)
-        {
-            InventoryListBox.SelectedIndex = 0;
-        }
-    }
-
-    private async Task LoadHistoryAsync()
-    {
-        IReadOnlyList<UpdateHistoryEntry> entries = await _repository.GetHistoryAsync(50);
-        HistoryItemsControl.ItemsSource = entries.Select(HistoryRow.FromEntry).ToList();
-    }
-
-    private void StartRadarAnimation()
-    {
-        ScanProgressPanel.Visibility = Visibility.Visible;
-        ScanProgressBar.Value = 8;
-
-        var spinAnim = new DoubleAnimation(0, 360, TimeSpan.FromSeconds(1.0))
-        {
-            RepeatBehavior = RepeatBehavior.Forever
-        };
-        Storyboard.SetTarget(spinAnim, RadarRotate);
-        Storyboard.SetTargetProperty(spinAnim, new PropertyPath(System.Windows.Media.RotateTransform.AngleProperty));
-
-        var pulseAnim = new DoubleAnimation(1.0, 0.55, TimeSpan.FromSeconds(0.65))
-        {
-            AutoReverse = true,
-            RepeatBehavior = RepeatBehavior.Forever
-        };
-        Storyboard.SetTarget(pulseAnim, ScanProgressBar);
-        Storyboard.SetTargetProperty(pulseAnim, new PropertyPath(OpacityProperty));
-
-        _scanStoryboard = new Storyboard();
-        _scanStoryboard.Children.Add(spinAnim);
-        _scanStoryboard.Children.Add(pulseAnim);
-        _scanStoryboard.Begin();
-    }
-
-    private void StopRadarAnimation()
-    {
-        _scanStoryboard?.Stop();
-        ScanProgressBar.Opacity = 1.0;
-        ScanProgressPanel.Visibility = Visibility.Collapsed;
-    }
-
-    private void OnNavChecked(object sender, RoutedEventArgs e)
-    {
-        if (ViewScanner is null)
-        {
-            return;
-        }
-
-        ViewScanner.Visibility = NavScanner.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        ViewInventory.Visibility = NavInventory.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        ViewBackup.Visibility = NavBackup.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        ViewSettings.Visibility = NavSettings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    private void OnRestartAsAdminClick(object sender, RoutedEventArgs e)
-    {
-        string? exePath = Environment.ProcessPath;
-        if (string.IsNullOrWhiteSpace(exePath))
-        {
-            return;
-        }
-
-        try
-        {
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = exePath,
-                UseShellExecute = true,
-                Verb = "runas"
-            });
-            Application.Current.Shutdown();
-        }
-        catch (Exception ex)
-        {
-            AppLog.Error("ui.elevation", Strings.Get("LogElevationRestartFailed"), ex);
-            StatusFooterText.Text = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpRestartAsAdmin"));
-        }
-    }
-
-    private void OnScanNowClick(object sender, RoutedEventArgs e) => OnScanNowCommandExecuted(sender, null);
-
-    private void OnCancelScanCommandExecuted(object sender, ExecutedRoutedEventArgs? e)
-    {
-        if (_isScanning)
-        {
-            _scanCancellation?.Cancel();
-        }
-    }
-
-    private async void OnScanNowCommandExecuted(object sender, ExecutedRoutedEventArgs? e)
-    {
-        if (_isScanning)
-        {
-            return;
-        }
-
-        await RunScanAsync();
-    }
-
-    private void OnScanFilterChanged(object sender, RoutedEventArgs e) => ApplyScanFilters();
-
-    private void OnInventoryFilterChanged(object sender, RoutedEventArgs e) => ApplyInventoryFilters();
-
-    private void OnInventorySelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (InventoryListBox.SelectedItem is not InventoryRow row)
-        {
-            return;
-        }
-
-        Device dev = row.Item.Device;
-        InstalledDriver? drv = row.Item.InstalledDriver;
-
-        DetailDeviceName.Text = dev.Name;
-        DetailManufacturer.Text = Strings.Format("DetailManufacturer", dev.Manufacturer ?? "-");
-        DetailVersion.Text = Strings.Format("DetailVersion", drv?.DriverVersion ?? "-");
-        DetailDate.Text = Strings.Format(
-            "DetailDate",
-            drv?.DriverDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-");
-        DetailInf.Text = Strings.Format("DetailInf", drv?.InfName ?? "-");
-        DetailHardwareIdsBox.Text = dev.HardwareIds.Count > 0
-            ? string.Join(Environment.NewLine, dev.HardwareIds)
-            : Strings.Get("NoHardwareIds");
-    }
-
+    private void OnInventoryFilterChanged(object sender, RoutedEventArgs e) =>
+        _vm.SetInventoryFilter(InventorySearchBox.Text, InventoryFaultyCheck.IsChecked == true);
+    private void OnInventorySelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        _vm.SelectInventory(InventoryListBox.SelectedItem as InventoryRow);
     private async void OnApplySingleClick(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { Tag: ScanCandidateRow row })
+        if (sender is Button { Tag: ScanCandidateRow row })
         {
-            return;
-        }
-
-        StatusFooterText.Text = Strings.Format("ApplyingItem", row.Title);
-
-        var request = new ElevatedOperationRequest(
-            ElevatedOperationKind.ApplyCandidate,
-            DryRun: false,
-            CreateRestorePoint: _settings.CreateRestorePoint,
-            CandidateJson: JsonSerializer.Serialize(row.Candidate, ElevationJson.Options));
-
-        ElevationResult result = await _elevation.RunAsync(request);
-
-        StatusFooterText.Text = result.Message;
-        await LoadHistoryAsync();
-        if (result.Succeeded)
-        {
-            await RunScanAsync();
+            await _vm.ApplyCandidateAsync(row);
         }
     }
-
-    private async void OnUpdateAllClick(object sender, RoutedEventArgs e)
-    {
-        List<ScanCandidateRow> targets = _settings.IncludeOptionalInUpdateAll
-            ? _allScanRows
-            : _allScanRows.Where(static r => !r.IsOptional).ToList();
-
-        if (targets.Count == 0)
-        {
-            return;
-        }
-
-        BtnUpdateAll.IsEnabled = false;
-        StatusFooterText.Text = Strings.Format("UpdatingManyElevated", targets.Count);
-
-        var request = new ElevatedOperationRequest(
-            ElevatedOperationKind.ApplyCandidates,
-            DryRun: false,
-            CreateRestorePoint: _settings.CreateRestorePoint,
-            CandidatesJson: JsonSerializer.Serialize(targets.Select(static r => r.Candidate).ToList(), ElevationJson.Options));
-
-        ElevationResult result = await _elevation.RunAsync(request);
-
-        StatusFooterText.Text = result.Message;
-        await LoadHistoryAsync();
-        await RunScanAsync();
-    }
-
+    private async void OnUpdateAllClick(object sender, RoutedEventArgs e) => await _vm.UpdateAllAsync();
     private async void OnExportSelectedBackupClick(object sender, RoutedEventArgs e)
     {
-        if (InventoryListBox.SelectedItem is not InventoryRow row)
+        if (InventoryListBox.SelectedItem is InventoryRow row)
         {
-            return;
+            await _vm.BackupDeviceAsync(row);
         }
-
-        StatusFooterText.Text = Strings.Get("ExportingDriver");
-
-        var request = new ElevatedOperationRequest(
-            ElevatedOperationKind.BackupDevice,
-            CreateRestorePoint: _settings.CreateRestorePoint,
-            DeviceId: row.Item.Device.DeviceId);
-
-        ElevationResult result = await _elevation.RunAsync(request);
-        StatusFooterText.Text = result.Message;
     }
-
-    private async void OnBackupAllClick(object sender, RoutedEventArgs e)
-    {
-        StatusFooterText.Text = Strings.Get("ExportingAllDrivers");
-
-        var request = new ElevatedOperationRequest(
-            ElevatedOperationKind.BackupAll,
-            CreateRestorePoint: _settings.CreateRestorePoint);
-
-        ElevationResult result = await _elevation.RunAsync(request);
-        StatusFooterText.Text = result.Message;
-    }
-
-    private async void OnCreateRestorePointClick(object sender, RoutedEventArgs e)
-    {
-        StatusFooterText.Text = Strings.Get("CreatingRestorePoint");
-
-        var request = new ElevatedOperationRequest(
-            ElevatedOperationKind.CreateRestorePoint,
-            CreateRestorePoint: true,
-            Description: Strings.Get("RestorePointDescription"));
-
-        ElevationResult result = await _elevation.RunAsync(request);
-        StatusFooterText.Text = result.Message;
-    }
-
+    private async void OnBackupAllClick(object sender, RoutedEventArgs e) => await _vm.BackupAllAsync();
+    private async void OnCreateRestorePointClick(object sender, RoutedEventArgs e) => await _vm.CreateRestorePointAsync();
     private async void OnRollbackClick(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { Tag: long historyId })
+        if (sender is Button { Tag: long historyId })
         {
-            return;
+            await _vm.RollbackAsync(historyId);
         }
-
-        StatusFooterText.Text = Strings.Get("RollingBack");
-
-        var request = new ElevatedOperationRequest(
-            ElevatedOperationKind.Rollback,
-            DryRun: false,
-            HistoryId: historyId);
-
-        ElevationResult result = await _elevation.RunAsync(request);
-        StatusFooterText.Text = result.Message;
-        await LoadHistoryAsync();
     }
-
-    private async void OnThemeComboChanged(object sender, SelectionChangedEventArgs e)
+    private void OnRestartAsAdminClick(object sender, RoutedEventArgs e)
     {
-        if (_isInitializingControls || ThemeCombo.SelectedItem is not ComboBoxItem item)
+        if (!AdminRelauncher.TryRestartElevated(out Exception? error) && error is not null)
         {
-            return;
+            AppLog.Error("ui.elevation", Strings.Get("LogElevationRestartFailed"), error);
+            StatusFooterText.Text = UserErrorMapper.ToUserMessage(error, Strings.Get("OpRestartAsAdmin"));
         }
-
-        string theme = item.Tag?.ToString() ?? "dark";
-        ThemeManager.ApplyTheme(theme);
-        _settings = _settings with { Theme = theme };
-        await _settingsStore.SaveAsync(_settings);
-        StatusFooterText.Text = theme == "light"
-            ? Strings.Get("ThemeChangedLight")
-            : Strings.Get("ThemeChangedDark");
     }
-
-    private async void OnSettingsToggleChanged(object sender, RoutedEventArgs e)
-    {
-        if (_isInitializingControls)
-        {
-            return;
-        }
-
-        bool startWithWin = SwitchStartWithWindows.IsChecked == true;
-        _startupManager.SetEnabled(startWithWin);
-
-        _settings = _settings with
-        {
-            StartWithWindows = startWithWin,
-            AutoScanOnStartup = SwitchAutoScan.IsChecked == true,
-            AutoBackupBeforeUpdate = SwitchAutoBackup.IsChecked == true,
-            CreateRestorePoint = SwitchAutoBackup.IsChecked == true,
-            IncludeOptionalInUpdateAll = SwitchIncludeOptional.IsChecked == true,
-            OnlineWua = SwitchOnlineWua.IsChecked == true,
-            IncludeCatalog = SwitchIncludeCatalog.IsChecked == true
-        };
-
-        await _settingsStore.SaveAsync(_settings);
-        ApplyScanFilters();
-        StatusFooterText.Text = Strings.Get("SettingsSaved");
-    }
-
     private void OnMinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
-
     private void OnMaximizeRestoreClick(object sender, RoutedEventArgs e) =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-
     private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
 }

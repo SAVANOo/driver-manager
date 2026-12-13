@@ -1,0 +1,562 @@
+﻿using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using DriverManager.Core.Catalog;
+using DriverManager.Core.Composition;
+using DriverManager.Core.Diagnostics;
+using DriverManager.Core.Elevation;
+using DriverManager.Core.Hardware;
+using DriverManager.Core.Models;
+using DriverManager.Core.Observability;
+using DriverManager.Core.Persistence;
+using DriverManager.Core.Presentation;
+using DriverManager.Core.Security;
+using DriverManager.Core.Settings;
+using DriverManager.Core.System;
+using DriverManager.Desktop.Elevation;
+using DriverManager.Desktop.Themes;
+
+namespace DriverManager.Desktop.ViewModels;
+
+public sealed record InventoryDetail(
+    string Name,
+    string Manufacturer,
+    string Version,
+    string Date,
+    string Inf,
+    string HardwareIds);
+
+/// <summary>
+/// ViewModel principal do app desktop: estado, comandos e regras de apresentação.
+/// Não referencia controles WPF; a View apenas mapeia propriedades e eventos.
+/// </summary>
+public sealed class MainViewModel : INotifyPropertyChanged
+{
+    private readonly AppServiceGraph _services;
+    private readonly JsonSettingsStore _settingsStore;
+    private readonly IStartupManager _startupManager;
+    private readonly IPrivilegeChecker _privilegeChecker;
+    private readonly ElevatedOperationRunner _elevation;
+    private readonly Action<Action> _dispatch;
+    private readonly ScanFilterState _filters = new(ResourceStringProvider.Instance);
+
+    private AppSettings _settings;
+    private List<ScanCandidateRow> _allScanRows = [];
+    private List<InventoryRow> _allInventoryRows = [];
+    private CancellationTokenSource? _scanCancellation;
+    private bool _isScanning;
+    private string _statusText = string.Empty;
+    private string _scanStage = string.Empty;
+    private int _scanPercent;
+    private string _scanDevicesText = string.Empty;
+    private string _scanSubtitle = string.Empty;
+    private string _inventorySubtitle = string.Empty;
+    private int _scanRowCount;
+    private int _inventoryRowCount;
+    private IReadOnlyList<ScanCandidateRow> _visibleScanRows = [];
+    private IReadOnlyList<InventoryRow> _visibleInventoryRows = [];
+    private IReadOnlyList<HistoryRow> _historyRows = [];
+    private ScanEmptyState _emptyState = new(false, string.Empty, string.Empty);
+    private string _updateAllLabel = string.Empty;
+    private string _updateAllTooltip = string.Empty;
+    private bool _canUpdateAll;
+    private InventoryDetail? _selectedDetail;
+
+    public MainViewModel(
+        AppServiceGraph services,
+        JsonSettingsStore settingsStore,
+        IStartupManager startupManager,
+        AppSettings settings,
+        Action<Action>? dispatch = null)
+    {
+        _services = services ?? throw new ArgumentNullException(nameof(services));
+        _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
+        _startupManager = startupManager ?? throw new ArgumentNullException(nameof(startupManager));
+        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+        _dispatch = dispatch ?? (static action => action());
+        _privilegeChecker = services.PrivilegeChecker;
+        _elevation = new ElevatedOperationRunner(
+            new ElevatedOperationExecutor(services),
+            _privilegeChecker);
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public AppSettings Settings => _settings;
+
+    public bool IsAdministrator => _privilegeChecker.IsAdministrator();
+
+    public string PrivilegeText => IsAdministrator
+        ? Strings.Get("PrivBadgeAdmin")
+        : Strings.Get("PrivBadgeReadOnly");
+
+    public bool IsScanning
+    {
+        get => _isScanning;
+        private set
+        {
+            Set(ref _isScanning, value);
+            Raise(nameof(CanScan));
+        }
+    }
+
+    public bool CanScan => !IsScanning;
+
+    public bool IsNonAdmin => !IsAdministrator;
+
+    public string StatusText
+    {
+        get => _statusText;
+        private set => Set(ref _statusText, value);
+    }
+
+    public string ScanStage
+    {
+        get => _scanStage;
+        private set => Set(ref _scanStage, value);
+    }
+
+    public int ScanPercent
+    {
+        get => _scanPercent;
+        private set => Set(ref _scanPercent, value);
+    }
+
+    public string ScanDevicesText
+    {
+        get => _scanDevicesText;
+        private set => Set(ref _scanDevicesText, value);
+    }
+
+    public string ScanSubtitle
+    {
+        get => _scanSubtitle;
+        private set => Set(ref _scanSubtitle, value);
+    }
+
+    public string InventorySubtitle
+    {
+        get => _inventorySubtitle;
+        private set => Set(ref _inventorySubtitle, value);
+    }
+
+    public int ScanRowCount
+    {
+        get => _scanRowCount;
+        private set => Set(ref _scanRowCount, value);
+    }
+
+    public int InventoryRowCount
+    {
+        get => _inventoryRowCount;
+        private set => Set(ref _inventoryRowCount, value);
+    }
+
+    public IReadOnlyList<ScanCandidateRow> VisibleScanRows
+    {
+        get => _visibleScanRows;
+        private set => Set(ref _visibleScanRows, value);
+    }
+
+    public IReadOnlyList<InventoryRow> VisibleInventoryRows
+    {
+        get => _visibleInventoryRows;
+        private set => Set(ref _visibleInventoryRows, value);
+    }
+
+    public IReadOnlyList<HistoryRow> HistoryRows
+    {
+        get => _historyRows;
+        private set => Set(ref _historyRows, value);
+    }
+
+    public ScanEmptyState EmptyState
+    {
+        get => _emptyState;
+        private set => Set(ref _emptyState, value);
+    }
+
+    public string UpdateAllLabel
+    {
+        get => _updateAllLabel;
+        private set => Set(ref _updateAllLabel, value);
+    }
+
+    public string UpdateAllTooltip
+    {
+        get => _updateAllTooltip;
+        private set => Set(ref _updateAllTooltip, value);
+    }
+
+    public bool CanUpdateAll
+    {
+        get => _canUpdateAll;
+        private set => Set(ref _canUpdateAll, value);
+    }
+
+    public InventoryDetail? SelectedDetail
+    {
+        get => _selectedDetail;
+        private set => Set(ref _selectedDetail, value);
+    }
+
+    public void InitializeUiState()
+    {
+        Raise(nameof(IsAdministrator));
+        Raise(nameof(IsNonAdmin));
+        Raise(nameof(PrivilegeText));
+        RefreshScanPresentation();
+        RefreshInventoryPresentation();
+    }
+
+    public async Task InitializeAsync()
+    {
+        await LoadHistoryAsync();
+        AppLog.Info("ui.init", "Estado inicial carregado.");
+
+        if (_settings.AutoScanOnStartup)
+        {
+            await RunScanAsync(_settings.RankingPolicy);
+        }
+        else
+        {
+            await LoadInventoryOnlyAsync();
+        }
+    }
+
+    public void SetScanFilter(ScanFilterKind kind)
+    {
+        _filters.Filter = kind;
+        RefreshScanPresentation();
+    }
+
+    public void SetScanFilterFromFlags(bool drivers, bool games, bool essential, bool optional) =>
+        SetScanFilter(
+            drivers ? ScanFilterKind.Drivers :
+            games ? ScanFilterKind.Games :
+            essential ? ScanFilterKind.Essential :
+            optional ? ScanFilterKind.Optional : ScanFilterKind.All);
+
+    public void SetInventoryFilter(string search, bool faultyOnly)
+    {
+        _filters.InventorySearch = search ?? string.Empty;
+        _filters.FaultyOnly = faultyOnly;
+        RefreshInventoryPresentation();
+    }
+
+    public void SelectInventory(InventoryRow? row)
+    {
+        if (row is null)
+        {
+            SelectedDetail = null;
+            return;
+        }
+
+        Device device = row.Item.Device;
+        InstalledDriver? driver = row.Item.InstalledDriver;
+
+        SelectedDetail = new InventoryDetail(
+            Name: device.Name,
+            Manufacturer: Strings.Format("DetailManufacturer", device.Manufacturer ?? "-"),
+            Version: Strings.Format("DetailVersion", driver?.DriverVersion ?? "-"),
+            Date: Strings.Format(
+                "DetailDate",
+                driver?.DriverDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-"),
+            Inf: Strings.Format("DetailInf", driver?.InfName ?? "-"),
+            HardwareIds: device.HardwareIds.Count > 0
+                ? string.Join(Environment.NewLine, device.HardwareIds)
+                : Strings.Get("NoHardwareIds"));
+    }
+
+    public void CancelScan() => _scanCancellation?.Cancel();
+
+    public async Task RunScanAsync(string rankingPolicy)
+    {
+        IsScanning = true;
+        StatusText = Strings.Get("InventoryLoading");
+
+        try
+        {
+            RankingPolicy policy = string.Equals(rankingPolicy, "LatestFirst", StringComparison.OrdinalIgnoreCase)
+                ? RankingPolicy.LatestFirst
+                : RankingPolicy.StabilityFirst;
+
+            var progress = new Progress<ScanProgress>(p =>
+            {
+                ScanStage = p.Stage;
+                ScanPercent = p.Percentage;
+                ScanDevicesText = p.TotalDevices > 0
+                    ? Strings.Format("ScanProgressWithDevices", p.Percentage, p.TotalDevices)
+                    : Strings.Format("ScanProgressPercent", p.Percentage);
+            });
+
+            IReadOnlyList<IDriverCatalogProvider> providers = ScanProviderFactory.Create(
+                new ScanSourceOptions(
+                    OnlineWua: _settings.OnlineWua,
+                    IncludeCatalog: _settings.IncludeCatalog,
+                    IncludeGames: true),
+                _services.HttpClient,
+                _services.Repository);
+
+            _scanCancellation?.Dispose();
+            _scanCancellation = new CancellationTokenSource();
+
+            var stopwatch = Stopwatch.StartNew();
+            ScanCoordinatorResult result = await _services.ScanCoordinator.ScanAsync(
+                providers,
+                policy,
+                progress,
+                partial => _dispatch(() => ApplyCoordinatorSnapshot(partial)),
+                _scanCancellation.Token);
+
+            ApplyCoordinatorSnapshot(result);
+            stopwatch.Stop();
+
+            int essential = _allScanRows.Count(static r => !r.IsOptional);
+            int optional = _allScanRows.Count(static r => r.IsOptional);
+            ScanSubtitle = Strings.Format(
+                "ScanSubtitle",
+                DateTime.Now.ToString("HH:mm:ss", CultureInfo.CurrentCulture),
+                essential,
+                optional);
+            StatusText = Strings.Format("ScanCompleted", _allScanRows.Count);
+            RefreshScanPresentation();
+        }
+        catch (OperationCanceledException)
+        {
+            StatusText = Strings.Get("ScanCancelled");
+            AppLog.Info("ui.scan", Strings.Get("LogScanCancelled"));
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("ui.scan", Strings.Get("LogScanFailed"), ex);
+            StatusText = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpScan"));
+        }
+        finally
+        {
+            IsScanning = false;
+            RefreshScanPresentation();
+        }
+    }
+
+    public async Task LoadInventoryOnlyAsync()
+    {
+        try
+        {
+            StatusText = Strings.Get("InventoryLoading");
+            IReadOnlyList<DeviceInventoryItem> inventory = await _services.Scanner.ScanAsync();
+            BindInventory(inventory);
+            StatusText = Strings.Format("InventoryLoaded", inventory.Count);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("ui.inventory", Strings.Get("LogInventoryFailed"), ex);
+            StatusText = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpLoadInventory"));
+        }
+    }
+
+    public async Task ApplyCandidateAsync(ScanCandidateRow row)
+    {
+        StatusText = Strings.Format("ApplyingItem", row.Title);
+
+        var request = new ElevatedOperationRequest(
+            ElevatedOperationKind.ApplyCandidate,
+            DryRun: false,
+            CreateRestorePoint: _settings.CreateRestorePoint,
+            CandidateJson: JsonSerializer.Serialize(row.Candidate, ElevationJson.Options));
+
+        ElevationResult result = await _elevation.RunAsync(request);
+        StatusText = result.Message;
+        await LoadHistoryAsync();
+
+        if (result.Succeeded)
+        {
+            await RunScanAsync(_settings.RankingPolicy);
+        }
+    }
+
+    public async Task UpdateAllAsync()
+    {
+        List<ScanCandidateRow> targets = (_settings.IncludeOptionalInUpdateAll
+            ? _allScanRows
+            : _allScanRows.Where(static r => !r.IsOptional).ToList()).ToList();
+
+        if (targets.Count == 0)
+        {
+            return;
+        }
+
+        CanUpdateAll = false;
+        StatusText = Strings.Format("UpdatingManyElevated", targets.Count);
+
+        var request = new ElevatedOperationRequest(
+            ElevatedOperationKind.ApplyCandidates,
+            DryRun: false,
+            CreateRestorePoint: _settings.CreateRestorePoint,
+            CandidatesJson: JsonSerializer.Serialize(
+                targets.Select(static r => r.Candidate).ToList(),
+                ElevationJson.Options));
+
+        ElevationResult result = await _elevation.RunAsync(request);
+        StatusText = result.Message;
+        await LoadHistoryAsync();
+        await RunScanAsync(_settings.RankingPolicy);
+    }
+
+    public async Task BackupDeviceAsync(InventoryRow row)
+    {
+        StatusText = Strings.Get("ExportingDriver");
+        var request = new ElevatedOperationRequest(
+            ElevatedOperationKind.BackupDevice,
+            CreateRestorePoint: _settings.CreateRestorePoint,
+            DeviceId: row.Item.Device.DeviceId);
+
+        ElevationResult result = await _elevation.RunAsync(request);
+        StatusText = result.Message;
+    }
+
+    public async Task BackupAllAsync()
+    {
+        StatusText = Strings.Get("ExportingAllDrivers");
+        var request = new ElevatedOperationRequest(
+            ElevatedOperationKind.BackupAll,
+            CreateRestorePoint: _settings.CreateRestorePoint);
+
+        ElevationResult result = await _elevation.RunAsync(request);
+        StatusText = result.Message;
+    }
+
+    public async Task CreateRestorePointAsync()
+    {
+        StatusText = Strings.Get("CreatingRestorePoint");
+        var request = new ElevatedOperationRequest(
+            ElevatedOperationKind.CreateRestorePoint,
+            CreateRestorePoint: true,
+            Description: Strings.Get("RestorePointDescription"));
+
+        ElevationResult result = await _elevation.RunAsync(request);
+        StatusText = result.Message;
+    }
+
+    public async Task RollbackAsync(long historyId)
+    {
+        StatusText = Strings.Get("RollingBack");
+        var request = new ElevatedOperationRequest(
+            ElevatedOperationKind.Rollback,
+            DryRun: false,
+            HistoryId: historyId);
+
+        ElevationResult result = await _elevation.RunAsync(request);
+        StatusText = result.Message;
+        await LoadHistoryAsync();
+    }
+
+    public async Task ChangeThemeAsync(string theme)
+    {
+        ThemeManager.ApplyTheme(theme);
+        _settings = _settings with { Theme = theme };
+        await _settingsStore.SaveAsync(_settings);
+        StatusText = string.Equals(theme, "light", StringComparison.OrdinalIgnoreCase)
+            ? Strings.Get("ThemeChangedLight")
+            : Strings.Get("ThemeChangedDark");
+    }
+
+    public Task SaveSettingsFromUiAsync(
+        bool startWithWindows,
+        bool autoScan,
+        bool autoBackup,
+        bool includeOptional,
+        bool onlineWua,
+        bool includeCatalog) =>
+        SaveSettingsAsync(_settings with
+        {
+            StartWithWindows = startWithWindows,
+            AutoScanOnStartup = autoScan,
+            AutoBackupBeforeUpdate = autoBackup,
+            CreateRestorePoint = autoBackup,
+            IncludeOptionalInUpdateAll = includeOptional,
+            OnlineWua = onlineWua,
+            IncludeCatalog = includeCatalog
+        });
+
+    public async Task SaveSettingsAsync(AppSettings settings)
+    {
+        _settings = settings;
+        _startupManager.SetEnabled(settings.StartWithWindows);
+        await _settingsStore.SaveAsync(_settings);
+        RefreshScanPresentation();
+        StatusText = Strings.Get("SettingsSaved");
+    }
+
+    public async Task LoadHistoryAsync()
+    {
+        IReadOnlyList<UpdateHistoryEntry> entries = await _services.Repository.GetHistoryAsync(50);
+        HistoryRows = entries.Select(HistoryRow.FromEntry).ToList();
+    }
+
+    private void ApplyCoordinatorSnapshot(ScanCoordinatorResult snapshot)
+    {
+        if (snapshot.Inventory.Count > 0 && _allInventoryRows.Count != snapshot.Inventory.Count)
+        {
+            BindInventory(snapshot.Inventory);
+        }
+
+        _allScanRows = snapshot.Candidates
+            .GroupBy(
+                static c => c.InventoryItem?.Device.DeviceId ?? c.Package.PackageId,
+                StringComparer.OrdinalIgnoreCase)
+            .Select(static g => ScanCandidateRow.FromCandidate(g.First()))
+            .ToList();
+
+        ScanRowCount = _allScanRows.Count;
+        RefreshScanPresentation();
+    }
+
+    private void BindInventory(IReadOnlyList<DeviceInventoryItem> inventory)
+    {
+        _allInventoryRows = inventory.Select(InventoryRow.FromItem).ToList();
+        InventoryRowCount = _allInventoryRows.Count;
+
+        int faulty = _allInventoryRows.Count(static r => !r.IsHealthy);
+        InventorySubtitle = Strings.Format("InventorySubtitle", _allInventoryRows.Count, faulty);
+        RefreshInventoryPresentation();
+    }
+
+    private void RefreshScanPresentation()
+    {
+        IReadOnlyList<ScanCandidateRow> filtered = _filters.VisibleScanRows(_allScanRows);
+        VisibleScanRows = filtered;
+
+        int updateAllCount = ScanFilterState.CountForUpdateAll(_allScanRows, _settings.IncludeOptionalInUpdateAll);
+        UpdateAllLabel = Strings.Format("UpdateAllButton", updateAllCount);
+        CanUpdateAll = !IsScanning && updateAllCount > 0;
+        UpdateAllTooltip = _filters.BuildUpdateAllTooltip(
+            updateAllCount,
+            _allScanRows.Count,
+            IsScanning,
+            IsAdministrator);
+        EmptyState = _filters.BuildEmptyState(filtered.Count, _allScanRows.Count, IsScanning);
+    }
+
+    private void RefreshInventoryPresentation()
+    {
+        IReadOnlyList<InventoryRow> filtered = _filters.VisibleInventoryRows(_allInventoryRows);
+        VisibleInventoryRows = filtered;
+    }
+
+    private void Set<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(field, value))
+        {
+            return;
+        }
+
+        field = value;
+        Raise(propertyName);
+    }
+
+    private void Raise(string? propertyName) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+}

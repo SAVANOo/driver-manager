@@ -1,8 +1,7 @@
-using System.Globalization;
-using System.Windows.Media;
+﻿using System.Globalization;
 using DriverManager.Core.Models;
 
-namespace DriverManager.Desktop.ViewModels;
+namespace DriverManager.Core.Presentation;
 
 public sealed record ScanCandidateRow(
     DriverCandidate Candidate,
