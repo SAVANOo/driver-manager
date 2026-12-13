@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 34 cartões concluídos (20 de 21 P0, 13 P1, 1 P2) · 58 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 39 cartões concluídos (20 de 21 P0, 15 P1, 4 P2) · 53 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -49,7 +49,6 @@
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
 | `TYPE-03` | P1 | Criar tokens de escala tipográfica (`FontSizeCaption/Body/Title/Display`) e remover tamanhos literais/fracionários do XAML | `grep -E 'FontSize="[0-9]' MainWindow.xaml` retorna apenas tokens/estilos; diff visual sem regressão (screenshots dark/light) |
-| `TYPE-04` | P1 | Aplicar `Typography.NumeralAlignment="Tabular"` em versões, contadores e métricas | Versões/contadores usam estilo `NumericText`; ao atualizar valores as colunas não deslocam (antes/depois em screenshot) |
 | `TYPE-05` | P2 | Validar legibilidade/fallback em DPI 100/125/150% e com fonte indisponível | Screenshots nos 3 escalonamentos sem clipping; fallback declarado (`Segoe UI Variable`, `Cascadia Mono`) documentado |
 
 ### Frente B — Performance & Fluidez (`PERF`)
@@ -69,7 +68,6 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
-| `UI-05` | P1 | Documentar tokens ausentes no style-guide (`OkSoft`, `WarnSoft`, `DangerSoft`, `BtnInk`, `BorderStrong`) para dark e light | Tabela do style-guide contém todos os `x:Key` dos temas (verificado pelo script de `UI-04`) |
 | `UI-06` | P1 | Substituir radar/pulso genéricos pela assinatura animada Silicon Core (`stroke-dashoffset`) no loading | Animação aprovada em `design-preview.html`; dura ≤ 1.2s e respeita `SystemParameters.ClientAreaAnimation`; usada em scan e splash |
 | `UI-07` | P1 | Skeleton loaders no Scanner, Inventário e Histórico (`Rule 5.7`) | Skeleton visível antes do primeiro dado; altura do skeleton = altura do conteúdo final (sem salto); screenshot dos 3 estados |
 | `UI-08` | P1 | Splash/entrada animada com logo Silicon Core (`Rule 5.7`) | Cold start exibe splash < 800ms sem flicker e sem bloquear o scan assíncrono; screenshot/gif de evidência |
@@ -114,7 +112,6 @@
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
 | `TEST-06` | P2 | Fixtures versionadas reais do Update Catalog (5+ snapshots) e teste offline do parser | Parser testado contra fixtures em `tests/Fixtures/catalog/`; nenhum teste acessa a rede |
-| `TEST-08` | P2 | Teste de paridade de tokens/tema (`ThemeManager` + dicionários + style-guide) | Teste falha se um tema não tiver a mesma lista de `x:Key` do outro; integra com `UI-04` |
 
 ### Frente H — Observabilidade & Diagnóstico (`OBS`)
 
@@ -152,8 +149,6 @@
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
 | `DOC-03` | P1 | `docs/style-guide.md`: licenças de fonte, tokens soft, tabela de contraste, diretriz de motion/splash e estados | Contém todos os tokens dos temas (validado por `UI-04`/`TEST-08`), licença OFL e regras de animação |
-| `DOC-04` | P2 | ADRs curtos em `docs/adr/` (asInvoker + elevação por operação, WUA COM, SQLite/WAL, scraping Catalog) | 4 ADRs com contexto/decisão/consequências; links a partir do roadmap |
-| `DOC-05` | P2 | Inventário de `docs/references/` com proveniência e licença (`Rule 8.6`) | Cada referência tem origem, licença e uso previsto/real; nada de asset sem procedência |
 
 ### Frente L — Persistência & Dados (`DATA`)
 
@@ -224,3 +219,8 @@
 | `SEC-06` | P1 | Instância única + foco da janela existente | `SingleInstance` com Mutex `Local\`; teste garante exclusividade e reaquisição após Dispose; host elevado isento |
 | `TEST-05` | P1 | Cobertura medida no CI com threshold no Core | CI roda coverlet com `Threshold=70` line (`Core` em 76,4% local) e publica cobertura |
 | `TEST-07` | P2 | Teste de contrato do `savano.app.json` e scripts | `SavanoManifestTests`: schema/id/runtime, scripts existentes e tray coerente |
+| `TYPE-04` | P1 | `tabular-nums` em versões, contadores e métricas | `Typography.NumeralAlignment="Tabular"` nos 16 TextBlocks monoespaçados + estilo `NumericText` |
+| `TEST-08` | P2 | Paridade de tokens/tema | Coberto por `ThemeTokenParityTests` (dark/light/guia) |
+| `UI-05` | P1 | Documentar tokens ausentes no style guide | `OkSoft/WarnSoft/DangerSoft` e `AccentSoft` dark alinhados (UI-04) |
+| `DOC-04` | P2 | ADRs curtos | 4 ADRs (elevação, WUA, SQLite/WAL, scraping) + índice |
+| `DOC-05` | P2 | Inventário de `docs/references/` com proveniência | `docs/references/README.md` com origem, licença e regras de uso |
