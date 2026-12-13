@@ -1,3 +1,4 @@
+﻿using System.Globalization;
 using System.Management;
 
 namespace DriverManager.Core.Hardware;
@@ -86,7 +87,7 @@ public sealed class WmiPnpDataSource : IPnpDataSource
             return null;
         }
 
-        return Convert.ToUInt32(value);
+        return Convert.ToUInt32(value, CultureInfo.InvariantCulture);
     }
 
     private static bool? GetBoolean(ManagementBaseObject obj, string propertyName)
@@ -97,10 +98,10 @@ public sealed class WmiPnpDataSource : IPnpDataSource
             return null;
         }
 
-        return Convert.ToBoolean(value);
+        return Convert.ToBoolean(value, CultureInfo.InvariantCulture);
     }
 
-    private static IReadOnlyList<string> GetStringArray(ManagementBaseObject obj, string propertyName)
+    private static string[] GetStringArray(ManagementBaseObject obj, string propertyName)
     {
         object? value = obj.Properties[propertyName]?.Value;
         if (value is not string[] array || array.Length == 0)

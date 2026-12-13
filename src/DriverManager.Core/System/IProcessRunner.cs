@@ -16,6 +16,6 @@ public interface IProcessRunner
     Task<ProcessExecutionResult> RunAsync(
         string fileName,
         string arguments,
-        CancellationToken cancellationToken = default,
-        TimeSpan? timeout = null);
+        TimeSpan? timeout = null,
+        CancellationToken cancellationToken = default);
 }

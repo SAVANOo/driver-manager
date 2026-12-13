@@ -11,8 +11,15 @@ Gerenciador pessoal de drivers nativo para Windows (**C# / .NET 9**), composto p
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1
 dotnet test DriverManager.sln
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start.ps1
+
+# Launcher padronizado (compila se necessário e abre o app)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/launch-driver-manager.ps1
+
+# Atalhos no Menu Iniciar e na Área de Trabalho (idempotente)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-desktop-shortcut.ps1
 ```
+
+> O app desktop abre **sem elevação** (`asInvoker`). Apenas operações de escrita (instalar, atualizar, backup, rollback, ponto de restauração) solicitam UAC, no momento da operação.
 
 ## Comandos CLI
 

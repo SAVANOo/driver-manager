@@ -45,7 +45,7 @@ public sealed class WingetGameRuntimeProviderTests
         public Task<ProcessExecutionResult> RunAsync(
             string fileName,
             string arguments,
-            CancellationToken cancellationToken = default,
-            TimeSpan? timeout = null) => Task.FromResult(result);
+            TimeSpan? timeout = null,
+            CancellationToken cancellationToken = default) => Task.FromResult(result);
     }
 }

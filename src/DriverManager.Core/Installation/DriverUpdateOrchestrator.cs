@@ -1,5 +1,6 @@
 using DriverManager.Core.Backup;
 using DriverManager.Core.Models;
+using DriverManager.Core.Observability;
 using DriverManager.Core.Persistence;
 using DriverManager.Core.Security;
 
@@ -26,6 +27,7 @@ public sealed class DriverUpdateOrchestrator
     private readonly IDriverInstaller _installer;
     private readonly IStateRepository _repository;
     private readonly IWuaInstaller _wuaInstaller;
+    private readonly IAppLogger _logger;
 
     public DriverUpdateOrchestrator(
         IPrivilegeChecker privilegeChecker,
@@ -36,7 +38,8 @@ public sealed class DriverUpdateOrchestrator
         ISignatureValidator signatureValidator,
         IDriverInstaller installer,
         IStateRepository repository,
-        IWuaInstaller? wuaInstaller = null)
+        IWuaInstaller? wuaInstaller = null,
+        IAppLogger? logger = null)
     {
         _privilegeChecker = privilegeChecker ?? throw new ArgumentNullException(nameof(privilegeChecker));
         _backupService = backupService ?? throw new ArgumentNullException(nameof(backupService));
@@ -47,6 +50,7 @@ public sealed class DriverUpdateOrchestrator
         _installer = installer ?? throw new ArgumentNullException(nameof(installer));
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         _wuaInstaller = wuaInstaller ?? new ComWuaInstaller();
+        _logger = logger ?? AmbientAppLogger.Instance;
     }
 
     public async Task<OrchestrationResult> ApplyCandidateAsync(
@@ -58,6 +62,18 @@ public sealed class DriverUpdateOrchestrator
         string deviceId = candidate.InventoryItem?.Device.DeviceId ?? candidate.Package.PackageId;
         string deviceName = candidate.InventoryItem?.Device.Name ?? candidate.Package.Title;
         string? prevVersion = candidate.InventoryItem?.InstalledDriver?.DriverVersion;
+
+        _logger.Log(
+            LogLevel.Debug,
+            "install.start",
+            "Iniciando aplicacao de candidato.",
+            new Dictionary<string, object?>
+            {
+                ["packageId"] = candidate.Package.PackageId,
+                ["source"] = candidate.Package.Source.ToString(),
+                ["dryRun"] = dryRun,
+                ["createRestorePoint"] = createRestorePoint
+            });
 
         if (dryRun)
         {
@@ -78,6 +94,7 @@ public sealed class DriverUpdateOrchestrator
 
         if (!_privilegeChecker.IsAdministrator())
         {
+            _logger.Log(LogLevel.Warning, "install.blocked", "Instalacao bloqueada por falta de privilegios de Administrador.");
             return new OrchestrationResult(
                 Succeeded: false,
                 RebootRequired: false,
@@ -106,7 +123,9 @@ public sealed class DriverUpdateOrchestrator
                     cancellationToken);
             }
 
-            backupPath = backupResult.CreatedBackups.FirstOrDefault()?.BackupDirectory;
+            backupPath = backupResult.CreatedBackups.Count > 0
+                ? backupResult.CreatedBackups[0].BackupDirectory
+                : null;
         }
         else if (createRestorePoint)
         {
@@ -119,6 +138,18 @@ public sealed class DriverUpdateOrchestrator
 
         if (!string.IsNullOrWhiteSpace(candidate.Package.InstallCommand))
         {
+            if (!InstallCommandPolicy.TryValidate(candidate.Package.InstallCommand, out string? policyReason))
+            {
+                return await RecordFailureAsync(
+                    deviceId,
+                    deviceName,
+                    prevVersion,
+                    candidate.Package.Version,
+                    backupPath,
+                    $"Instalação bloqueada: comando de instalação rejeitado ({policyReason}).",
+                    cancellationToken);
+            }
+
             installResult = await _installer.InstallCommandAsync(candidate.Package.InstallCommand, cancellationToken);
         }
         else if (!string.IsNullOrWhiteSpace(candidate.Package.DownloadUrl))
@@ -208,13 +239,24 @@ public sealed class DriverUpdateOrchestrator
             RollbackAvailable: rollbackAvailable,
             Notes: installResult.Output), cancellationToken);
 
+        _logger.Log(
+            LogLevel.Information,
+            "install.complete",
+            installResult.Succeeded ? "Instalacao concluida." : "Instalacao falhou.",
+            new Dictionary<string, object?>
+            {
+                ["historyId"] = historyId,
+                ["rebootRequired"] = installResult.RebootRequired,
+                ["succeeded"] = installResult.Succeeded
+            });
+
         return new OrchestrationResult(
             Succeeded: installResult.Succeeded,
             RebootRequired: installResult.RebootRequired,
             HistoryId: historyId,
             Message: installResult.Succeeded
                 ? $"'{deviceName}' atualizado com sucesso."
-                : $"Falha ao instalar '{deviceName}': {installResult.Output}");
+                : $"Falha ao instalar '{deviceName}'. Consulte o histórico e o log para o detalhe técnico.");
     }
 
     public async Task<OrchestrationResult> InstallLocalPackageAsync(
@@ -412,6 +454,12 @@ public sealed class DriverUpdateOrchestrator
             Status: OperationStatus.Failed,
             RollbackAvailable: !string.IsNullOrWhiteSpace(backupPath),
             Notes: message), cancellationToken);
+
+        _logger.Log(
+            LogLevel.Error,
+            "install.failed",
+            message,
+            new Dictionary<string, object?> { ["historyId"] = historyId, ["deviceId"] = deviceId });
 
         return new OrchestrationResult(false, false, historyId, message);
     }

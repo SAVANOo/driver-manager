@@ -2,11 +2,27 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- Typography -->
-    <FontFamily x:Key="UiFont">Geist, Segoe UI Variable Text, Segoe UI</FontFamily>
-    <FontFamily x:Key="MonoFont">Geist Mono, Cascadia Mono, Consolas</FontFamily>
+    <FontFamily x:Key="UiFont">pack://application:,,,/Assets/Fonts/#Geist</FontFamily>
+    <FontFamily x:Key="MonoFont">pack://application:,,,/Assets/Fonts/#Geist Mono</FontFamily>
+
+    <!-- Focus ring visível para navegação por teclado (Rule 8.3 / 5.4) -->
+    <Style x:Key="KeyboardFocusVisual">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Border Margin="-3"
+                            BorderBrush="{DynamicResource AccentBrush}"
+                            BorderThickness="2"
+                            CornerRadius="10"
+                            SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
     <!-- Primary Button -->
     <Style x:Key="PrimaryButtonStyle" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusVisual}" />
         <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource BtnInkBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
@@ -43,6 +59,7 @@
 
     <!-- Secondary Button -->
     <Style x:Key="SecondaryButtonStyle" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusVisual}" />
         <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
@@ -79,6 +96,7 @@
 
     <!-- Sidebar Navigation RadioButton -->
     <Style x:Key="SidebarNavStyle" TargetType="RadioButton">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusVisual}" />
         <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
@@ -118,6 +136,7 @@
 
     <!-- Filter Chip RadioButton -->
     <Style x:Key="FilterChipStyle" TargetType="RadioButton">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusVisual}" />
         <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
@@ -157,6 +176,7 @@
 
     <!-- Toggle Switch CheckBox -->
     <Style x:Key="ToggleSwitchStyle" TargetType="CheckBox">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusVisual}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>
@@ -189,6 +209,7 @@
 
     <!-- Window Caption Button -->
     <Style x:Key="CaptionButtonStyle" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusVisual}" />
         <Setter Property="Width" Value="38" />
         <Setter Property="Height" Value="32" />
         <Setter Property="Background" Value="Transparent" />
@@ -214,6 +235,7 @@
 
     <!-- Clean TextBox -->
     <Style x:Key="CleanTextBoxStyle" TargetType="TextBox">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusVisual}" />
         <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}" />
@@ -244,6 +266,7 @@
 
     <!-- Themed ComboBoxItem -->
     <Style x:Key="ThemedComboBoxItemStyle" TargetType="ComboBoxItem">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusVisual}" />
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Padding" Value="10,7" />
@@ -309,6 +332,7 @@
 
     <!-- Themed ComboBox -->
     <Style x:Key="ThemedComboBoxStyle" TargetType="ComboBox">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusVisual}" />
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />

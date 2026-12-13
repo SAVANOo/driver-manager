@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows.Media;
 using DriverManager.Core.Models;
 
@@ -86,7 +87,7 @@ public sealed record HistoryRow(
     public static HistoryRow FromEntry(UpdateHistoryEntry entry) =>
         new(
             Entry: entry,
-            DateText: entry.OperationDate.LocalDateTime.ToString("yyyy-MM-dd HH:mm"),
+            DateText: entry.OperationDate.LocalDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture),
             PreviousVersionText: entry.PreviousVersion ?? "-",
             NewVersionText: entry.NewVersion ?? "-");
 }

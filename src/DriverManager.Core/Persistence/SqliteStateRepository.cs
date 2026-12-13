@@ -55,60 +55,46 @@ public sealed class SqliteStateRepository : IStateRepository
             Directory.CreateDirectory(directory);
         }
 
+        await BackupBeforeUpgradeAsync(cancellationToken);
+
         await using var connection = new SqliteConnection(_connectionString);
         await connection.OpenAsync(cancellationToken);
-
-        const string schemaSql = """
-            CREATE TABLE IF NOT EXISTS update_history (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                device_id TEXT NOT NULL,
-                device_name TEXT NOT NULL,
-                previous_version TEXT NULL,
-                new_version TEXT NULL,
-                backup_path TEXT NULL,
-                operation_date TEXT NOT NULL,
-                status TEXT NOT NULL,
-                rollback_available INTEGER NOT NULL,
-                notes TEXT NULL
-            );
-
-            CREATE INDEX IF NOT EXISTS ix_update_history_date
-                ON update_history (operation_date DESC);
-
-            CREATE TABLE IF NOT EXISTS ignored_updates (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                target_key TEXT NOT NULL UNIQUE COLLATE NOCASE,
-                reason TEXT NULL,
-                created_at TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS backup_records (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                device_id TEXT NOT NULL,
-                device_name TEXT NOT NULL,
-                inf_name TEXT NOT NULL,
-                driver_version TEXT NULL,
-                backup_directory TEXT NOT NULL,
-                created_at TEXT NOT NULL
-            );
-
-            CREATE INDEX IF NOT EXISTS ix_backup_records_device
-                ON backup_records (device_id, created_at DESC);
-
-            CREATE TABLE IF NOT EXISTS catalog_cache (
-                cache_key TEXT PRIMARY KEY COLLATE NOCASE,
-                provider_source TEXT NOT NULL,
-                payload_json TEXT NOT NULL,
-                cached_at TEXT NOT NULL,
-                expires_at TEXT NOT NULL
-            );
-            """;
-
-        await using var command = connection.CreateCommand();
-        command.CommandText = schemaSql;
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        await SqliteSchema.ApplyAsync(connection, cancellationToken);
 
         _initialized = true;
+    }
+
+    /// <summary>
+    /// Versão atual do schema no banco (após garantir que foi inicializado).
+    /// </summary>
+    public async Task<int> GetSchemaVersionAsync(CancellationToken cancellationToken = default)
+    {
+        await InitializeAsync(cancellationToken);
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        return await SqliteSchema.GetVersionAsync(connection, cancellationToken);
+    }
+
+    private async Task BackupBeforeUpgradeAsync(CancellationToken cancellationToken)
+    {
+        if (!File.Exists(_databasePath))
+        {
+            return;
+        }
+
+        int existingVersion;
+        await using (var probe = new SqliteConnection(_connectionString))
+        {
+            await probe.OpenAsync(cancellationToken);
+            existingVersion = await SqliteSchema.GetVersionAsync(probe, cancellationToken);
+        }
+
+        if (existingVersion <= 0 || existingVersion >= SqliteSchema.CurrentVersion)
+        {
+            return;
+        }
+
+        string backupPath = $"{_databasePath}.v{existingVersion}.{DateTime.UtcNow:yyyyMMddHHmmss}.bak";
+        File.Copy(_databasePath, backupPath, overwrite: false);
     }
 
     public async Task<long> AddHistoryAsync(UpdateHistoryEntry entry, CancellationToken cancellationToken = default)
@@ -366,7 +352,7 @@ public sealed class SqliteStateRepository : IStateRepository
         CancellationToken cancellationToken = default)
     {
         IReadOnlyList<BackupRecord> records = await GetBackupsAsync(deviceId, cancellationToken);
-        return records.FirstOrDefault();
+        return records.Count > 0 ? records[0] : null;
     }
 
     public async Task SetCacheAsync(CatalogCacheEntry entry, CancellationToken cancellationToken = default)

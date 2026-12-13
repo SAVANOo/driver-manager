@@ -4,10 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Driver Manager — Design Preview (Software Desktop Windows)</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
+    /* Fontes auto-hospedadas (Rule 8.5): sem CDN de terceiros em runtime. Licença em references/fonts/OFL.txt */
+    @font-face { font-family: 'Geist'; src: url('references/fonts/Geist-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+    @font-face { font-family: 'Geist'; src: url('references/fonts/Geist-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+    @font-face { font-family: 'Geist'; src: url('references/fonts/Geist-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+    @font-face { font-family: 'Geist'; src: url('references/fonts/Geist-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+    @font-face { font-family: 'Geist Mono'; src: url('references/fonts/GeistMono-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+    @font-face { font-family: 'Geist Mono'; src: url('references/fonts/GeistMono-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+    @font-face { font-family: 'Geist Mono'; src: url('references/fonts/GeistMono-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
     :root, [data-theme="carbon"] {
       --bg: #101216;
       --surface: #171a21;

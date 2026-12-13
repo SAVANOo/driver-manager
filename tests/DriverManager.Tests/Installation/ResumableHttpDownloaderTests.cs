@@ -7,6 +7,12 @@ namespace DriverManager.Tests.Installation;
 
 public sealed class ResumableHttpDownloaderTests : IDisposable
 {
+    private static readonly DownloadPolicy TestPolicy = new()
+    {
+        AllowedHosts = ["example.com", "cdn.example.com"],
+        AllowedHostSuffixes = []
+    };
+
     private readonly string _tempDir;
 
     public ResumableHttpDownloaderTests()
@@ -37,7 +43,7 @@ public sealed class ResumableHttpDownloaderTests : IDisposable
         });
 
         using var httpClient = new HttpClient(handler);
-        var downloader = new ResumableHttpDownloader(httpClient, new AuthenticodeSignatureValidator());
+        var downloader = new ResumableHttpDownloader(httpClient, new AuthenticodeSignatureValidator(), TestPolicy);
 
         string resultPath = await downloader.DownloadAsync("https://example.com/driver.cab", destination, expectedHash);
 
@@ -58,7 +64,7 @@ public sealed class ResumableHttpDownloaderTests : IDisposable
         });
 
         using var httpClient = new HttpClient(handler);
-        var downloader = new ResumableHttpDownloader(httpClient, new AuthenticodeSignatureValidator());
+        var downloader = new ResumableHttpDownloader(httpClient, new AuthenticodeSignatureValidator(), TestPolicy);
         string destination = Path.Combine(_tempDir, "bad.cab");
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -66,6 +72,144 @@ public sealed class ResumableHttpDownloaderTests : IDisposable
 
         Assert.False(File.Exists(destination));
         Assert.False(File.Exists(destination + ".part"));
+    }
+
+    [Fact]
+    public async Task DownloadAsync_RejectsNonHttpsScheme()
+    {
+        var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new ByteArrayContent([1, 2, 3])
+        });
+
+        using var httpClient = new HttpClient(handler);
+        var downloader = new ResumableHttpDownloader(httpClient, new AuthenticodeSignatureValidator(), TestPolicy);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            downloader.DownloadAsync("http://example.com/driver.cab", Path.Combine(_tempDir, "x.cab")));
+
+        Assert.Contains("HTTPS", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task DownloadAsync_RejectsHostOutsideAllowlist()
+    {
+        var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new ByteArrayContent([1, 2, 3])
+        });
+
+        using var httpClient = new HttpClient(handler);
+        var downloader = new ResumableHttpDownloader(httpClient, new AuthenticodeSignatureValidator(), TestPolicy);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            downloader.DownloadAsync("https://untrusted.example.net/driver.cab", Path.Combine(_tempDir, "x.cab")));
+
+        Assert.Contains("allowlist", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task DownloadAsync_RejectsCrossHostRedirect()
+    {
+        int calls = 0;
+        var handler = new StubHttpMessageHandler(req =>
+        {
+            calls++;
+            if (calls == 1)
+            {
+                var redirect = new HttpResponseMessage(HttpStatusCode.Redirect);
+                redirect.Headers.Location = new Uri("https://evil.example.org/payload.cab");
+                return redirect;
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([1, 2, 3]) };
+        });
+
+        using var httpClient = new HttpClient(handler);
+        var downloader = new ResumableHttpDownloader(httpClient, new AuthenticodeSignatureValidator(), TestPolicy);
+        string destination = Path.Combine(_tempDir, "redirect.cab");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            downloader.DownloadAsync("https://example.com/driver.cab", destination));
+
+        Assert.False(File.Exists(destination));
+    }
+
+    [Fact]
+    public async Task DownloadAsync_AcceptsSameHostRedirect()
+    {
+        int calls = 0;
+        var handler = new StubHttpMessageHandler(req =>
+        {
+            calls++;
+            if (calls == 1)
+            {
+                var redirect = new HttpResponseMessage(HttpStatusCode.Redirect);
+                redirect.Headers.Location = new Uri("https://cdn.example.com/payload.cab");
+                return redirect;
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([4, 5, 6]) };
+        });
+
+        using var httpClient = new HttpClient(handler);
+        var downloader = new ResumableHttpDownloader(httpClient, new AuthenticodeSignatureValidator(), TestPolicy);
+        string destination = Path.Combine(_tempDir, "redirect-ok.cab");
+
+        await downloader.DownloadAsync("https://example.com/driver.cab", destination);
+
+        Assert.Equal([4, 5, 6], await File.ReadAllBytesAsync(destination));
+    }
+
+    [Fact]
+    public async Task DownloadAsync_RejectsPayloadAboveMaxBytes()
+    {
+        byte[] payload = new byte[64];
+        var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new ByteArrayContent(payload)
+        });
+
+        using var httpClient = new HttpClient(handler);
+        var downloader = new ResumableHttpDownloader(
+            httpClient,
+            new AuthenticodeSignatureValidator(),
+            TestPolicy with { MaxBytes = 32 });
+        string destination = Path.Combine(_tempDir, "big.cab");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            downloader.DownloadAsync("https://example.com/big.cab", destination));
+
+        Assert.False(File.Exists(destination));
+        Assert.False(File.Exists(destination + ".part"));
+    }
+
+    [Fact]
+    public async Task DownloadAsync_RejectsUnexpectedContentType()
+    {
+        var handler = new StubHttpMessageHandler(_ =>
+        {
+            var content = new ByteArrayContent("<html>not a package</html>"u8.ToArray());
+            content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("text/html");
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+        });
+
+        using var httpClient = new HttpClient(handler);
+        var downloader = new ResumableHttpDownloader(httpClient, new AuthenticodeSignatureValidator(), TestPolicy);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            downloader.DownloadAsync("https://example.com/page", Path.Combine(_tempDir, "page.cab")));
+    }
+
+    [Theory]
+    [InlineData("catalog.update.microsoft.com", true)]
+    [InlineData("download.windowsupdate.com", true)]
+    [InlineData("dl.delivery.mp.microsoft.com", true)]
+    [InlineData("evil-microsoft.com", false)]
+    [InlineData("microsoft.com.evil.io", false)]
+    public void DownloadPolicy_ValidatesHostAllowlist(string host, bool expected)
+    {
+        Assert.Equal(expected, DownloadPolicy.Default.IsHostAllowed(host));
     }
 
     public void Dispose()
