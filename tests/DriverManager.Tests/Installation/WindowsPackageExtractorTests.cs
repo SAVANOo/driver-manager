@@ -1,0 +1,171 @@
+using System.IO.Compression;
+using DriverManager.Core.Installation;
+using DriverManager.Core.System;
+
+namespace DriverManager.Tests.Installation;
+
+public sealed class WindowsPackageExtractorTests : IDisposable
+{
+    private readonly string _tempDir = Path.Combine(Path.GetTempPath(), $"dm-extract-{Guid.NewGuid():N}");
+
+    public WindowsPackageExtractorTests()
+    {
+        Directory.CreateDirectory(_tempDir);
+    }
+
+    [Fact]
+    public async Task ExtractZip_FindsInfFiles()
+    {
+        string zipPath = CreateZip("normal.zip", ("driver/sample.inf", "[Version]\nSignature=\"$Windows NT$\"\n"));
+        string extractDir = Path.Combine(_tempDir, "out");
+
+        var extractor = new WindowsPackageExtractor(new ThrowingProcessRunner());
+        IReadOnlyList<string> infFiles = await extractor.ExtractAndFindInfFilesAsync(zipPath, extractDir);
+
+        string inf = Assert.Single(infFiles);
+        Assert.True(File.Exists(inf));
+        Assert.Equal("sample.inf", Path.GetFileName(inf));
+    }
+
+    [Fact]
+    public async Task ExtractZip_RejectsPathTraversalEntry()
+    {
+        string zipPath = CreateZip("slip.zip", ("../evil.inf", "pwned"));
+        string extractDir = Path.Combine(_tempDir, "slip-out");
+
+        var extractor = new WindowsPackageExtractor(new ThrowingProcessRunner());
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            extractor.ExtractAndFindInfFilesAsync(zipPath, extractDir));
+
+        Assert.Contains("fora do diretório", error.Message, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(_tempDir, "evil.inf")));
+        Assert.False(File.Exists(Path.Combine(extractDir, "..", "evil.inf")));
+    }
+
+    [Fact]
+    public async Task ExtractZip_RejectsTooManyEntries()
+    {
+        string zipPath = CreateZip(
+            "many.zip",
+            ("a.inf", "1"),
+            ("b.inf", "2"),
+            ("c.inf", "3"));
+        string extractDir = Path.Combine(_tempDir, "many-out");
+
+        var extractor = new WindowsPackageExtractor(
+            new ThrowingProcessRunner(),
+            ExtractionPolicy.Default with { MaxEntries = 2 });
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            extractor.ExtractAndFindInfFilesAsync(zipPath, extractDir));
+
+        Assert.Contains("entradas", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ExtractZip_RejectsExcessiveUncompressedSize()
+    {
+        string zipPath = CreateZip("large.zip", ("driver.inf", new string('A', 4096)));
+        string extractDir = Path.Combine(_tempDir, "large-out");
+
+        var extractor = new WindowsPackageExtractor(
+            new ThrowingProcessRunner(),
+            ExtractionPolicy.Default with { MaxTotalUncompressedBytes = 1024 });
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            extractor.ExtractAndFindInfFilesAsync(zipPath, extractDir));
+
+        Assert.Contains("descompactado", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ExtractZip_RejectsHighCompressionRatio()
+    {
+        string zipPath = CreateZip("bomb.zip", ("driver.inf", new string('\0', 512 * 1024)));
+        string extractDir = Path.Combine(_tempDir, "bomb-out");
+
+        var extractor = new WindowsPackageExtractor(
+            new ThrowingProcessRunner(),
+            ExtractionPolicy.Default with { MaxCompressionRatio = 2 });
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            extractor.ExtractAndFindInfFilesAsync(zipPath, extractDir));
+
+        Assert.Contains("compressão", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ExtractZip_RejectsTooManyInfFiles()
+    {
+        string zipPath = CreateZip("infs.zip", ("a.inf", "1"), ("b.inf", "2"));
+        string extractDir = Path.Combine(_tempDir, "infs-out");
+
+        var extractor = new WindowsPackageExtractor(
+            new ThrowingProcessRunner(),
+            ExtractionPolicy.Default with { MaxInfFiles = 1 });
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            extractor.ExtractAndFindInfFilesAsync(zipPath, extractDir));
+
+        Assert.Contains(".inf", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ExtractInfFile_ReturnsDirectlyWithoutExtraction()
+    {
+        string infPath = Path.Combine(_tempDir, "local.inf");
+        await File.WriteAllTextAsync(infPath, "[Version]");
+
+        var extractor = new WindowsPackageExtractor(new ThrowingProcessRunner());
+        IReadOnlyList<string> infFiles = await extractor.ExtractAndFindInfFilesAsync(infPath, Path.Combine(_tempDir, "unused"));
+
+        Assert.Equal([infPath], infFiles);
+    }
+
+    [Fact]
+    public async Task Extract_UnsupportedFormat_Throws()
+    {
+        string packagePath = Path.Combine(_tempDir, "package.exe");
+        await File.WriteAllTextAsync(packagePath, "x");
+
+        var extractor = new WindowsPackageExtractor(new ThrowingProcessRunner());
+
+        await Assert.ThrowsAsync<NotSupportedException>(() =>
+            extractor.ExtractAndFindInfFilesAsync(packagePath, Path.Combine(_tempDir, "exe-out")));
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_tempDir))
+        {
+            Directory.Delete(_tempDir, recursive: true);
+        }
+    }
+
+    private string CreateZip(string fileName, params (string Name, string Content)[] entries)
+    {
+        string zipPath = Path.Combine(_tempDir, fileName);
+        using var stream = File.Create(zipPath);
+        using var archive = new ZipArchive(stream, ZipArchiveMode.Create);
+
+        foreach ((string name, string content) in entries)
+        {
+            ZipArchiveEntry entry = archive.CreateEntry(name);
+            using StreamWriter writer = new(entry.Open());
+            writer.Write(content);
+        }
+
+        return zipPath;
+    }
+
+    private sealed class ThrowingProcessRunner : IProcessRunner
+    {
+        public Task<ProcessExecutionResult> RunAsync(
+            string fileName,
+            string arguments,
+            TimeSpan? timeout = null,
+            CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("Processo externo não deveria ser invocado neste teste.");
+    }
+}
