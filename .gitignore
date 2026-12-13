@@ -1,4 +1,4 @@
-.env
+﻿.env
 .env.*
 .DS_Store
 Thumbs.db
@@ -22,3 +22,5 @@ TestResults/
 
 # Goal Mode run artifacts (Rule 3.13)
 .goal/
+coverage.cobertura.xml
+coverage.json

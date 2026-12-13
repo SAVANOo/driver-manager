@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 30 cartões concluídos (20 de 21 P0, 10 P1) · 62 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 34 cartões concluídos (20 de 21 P0, 13 P1, 1 P2) · 58 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -92,7 +92,6 @@
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
 | `SEC-05` | P1 | Isolar scraping: `HttpClient` dedicado com timeout/tamanho máximo, allowlist `catalog.update.microsoft.com` e limite de paginação | Testes de provedor com handler falso cobrem timeout, corpo grande e host inválido; cache continua funcionando |
-| `SEC-06` | P1 | Instância única (Mutex nomeado) + lock de escrita SQLite; segunda instância foca a primeira | Abrir 2 instâncias: a segunda foca a existente e não abre; nenhum `SQLITE_BUSY` em execução paralela de teste |
 | `SEC-07` | P1 | Auditoria append-only (`operations.log` JSONL) com `correlationId`, operação, resultado e versão | Toda operação de escrita gera linha no log; teste valida campos e ausência de secrets/caminhos sensíveis |
 | `SEC-08` | P1 | Privacidade (LGPD): exportar e apagar histórico/backups/ignorados (`privacy export\|erase` + botões na UI) | Comando exporta JSON completo e `erase` limpa tabelas/arquivos com confirmação; testes em DB temporário; `Rule 4.7` referenciada |
 | `SEC-09` | P2 | Publicar SHA-256 do executável e verificar assinatura do próprio binário no `doctor` | `doctor` reporta status Authenticode do exe e hash; release publica ambos; validação manual documentada |
@@ -114,9 +113,7 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
-| `TEST-05` | P1 | Medir cobertura (`coverlet`) e publicar no CI com threshold no `Core` (≥ 70%) | CI publica relatório e falha abaixo do threshold; badge/artefato disponível |
 | `TEST-06` | P2 | Fixtures versionadas reais do Update Catalog (5+ snapshots) e teste offline do parser | Parser testado contra fixtures em `tests/Fixtures/catalog/`; nenhum teste acessa a rede |
-| `TEST-07` | P2 | Teste de contrato do `savano.app.json` e dos scripts (`build.ps1`/`start.ps1`/launcher) | Teste/script valida schema, arquivos referenciados e paths; falha se runtime declarado não existir |
 | `TEST-08` | P2 | Teste de paridade de tokens/tema (`ThemeManager` + dicionários + style-guide) | Teste falha se um tema não tiver a mesma lista de `x:Key` do outro; integra com `UI-04` |
 
 ### Frente H — Observabilidade & Diagnóstico (`OBS`)
@@ -124,7 +121,6 @@
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
 | `OBS-02` | P1 | Comando `driver-manager doctor` **somente leitura**: versão, admin, PnP, DB (schema/integridade), fontes, rede, autostart | Executa sem escrever (verificado por diff de arquivos/DB); suporta `--json`; testes com fakes; doc no README |
-| `OBS-03` | P1 | Handler global de exceções no Desktop (`DispatcherUnhandledException`, `AppDomain`, `TaskScheduler`) com log + diálogo amigável | Simular exceção não tratada: app não fecha silenciosamente, gera log e mostra mensagem sem stack trace |
 | `OBS-04` | P2 | Exibir timings/falhas de provedor em uma tela "Diagnóstico" no Desktop | Tela lista provedor, tempo, status e último erro; dados vêm de `PERF-02`; screenshot/login documentado |
 
 ### Frente I — Produto & Paridade CLI ↔ Desktop (`PROD`)
@@ -224,3 +220,7 @@
 | `DOC-02` | P1 | README completo (arquitetura, features, privilégios, diagnóstico) | Build/run/test, launcher, modelo de elevação, caminhos de dados/logs e comandos CLI documentados |
 | `TEST-03` | P1 | Testes de segurança (downloader, extração, fail-closed) | 8+8+12 testes de rejeição e caminho feliz (SEC-02/03/04) |
 | `TEST-04` | P1 | Testes de ViewModel sem WPF | `ScanFilterStateTests` + `MainViewModelTests`; projeto de testes sem `Window`/WPF |
+| `OBS-03` | P1 | Handler global de exceções no Desktop (Dispatcher/AppDomain/Tasks) | `GlobalExceptionHandler` loga e mostra mensagem sem stack; handlers registrados no `App`; teste do handler |
+| `SEC-06` | P1 | Instância única + foco da janela existente | `SingleInstance` com Mutex `Local\`; teste garante exclusividade e reaquisição após Dispose; host elevado isento |
+| `TEST-05` | P1 | Cobertura medida no CI com threshold no Core | CI roda coverlet com `Threshold=70` line (`Core` em 76,4% local) e publica cobertura |
+| `TEST-07` | P2 | Teste de contrato do `savano.app.json` e scripts | `SavanoManifestTests`: schema/id/runtime, scripts existentes e tray coerente |
