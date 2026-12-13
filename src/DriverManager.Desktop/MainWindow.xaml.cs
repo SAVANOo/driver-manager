@@ -71,7 +71,7 @@ public partial class MainWindow : Window
     private void InitializeUiState()
     {
         bool isAdmin = _privilegeChecker.IsAdministrator();
-        PrivilegeBadgeText.Text = isAdmin ? "Administrador" : "Modo Leitura (Sem Admin)";
+        PrivilegeBadgeText.Text = isAdmin ? Strings.Get("PrivBadgeAdmin") : Strings.Get("PrivBadgeReadOnly");
         PrivilegeBadgeBorder.SetResourceReference(
             Border.BackgroundProperty,
             isAdmin ? "OkSoftBrush" : "WarnSoftBrush");
@@ -113,15 +113,15 @@ public partial class MainWindow : Window
     {
         try
         {
-            StatusFooterText.Text = "Carregando inventário PnP...";
+            StatusFooterText.Text = Strings.Get("InventoryLoading");
             IReadOnlyList<DeviceInventoryItem> inventory = await _scanner.ScanAsync();
             BindInventory(inventory);
-            StatusFooterText.Text = $"Inventário carregado ({inventory.Count} dispositivos).";
+            StatusFooterText.Text = Strings.Format("InventoryLoaded", inventory.Count);
         }
         catch (Exception ex)
         {
-            AppLog.Error("ui.inventory", "Falha ao carregar inventario.", ex);
-            StatusFooterText.Text = UserErrorMapper.ToUserMessage(ex, "Carregar inventário");
+            AppLog.Error("ui.inventory", Strings.Get("LogInventoryFailed"), ex);
+            StatusFooterText.Text = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpLoadInventory"));
         }
     }
 
@@ -145,8 +145,8 @@ public partial class MainWindow : Window
                 ScanStageText.Text = p.Stage;
                 ScanProgressBar.Value = p.Percentage;
                 ScanDevicesProgressText.Text = p.TotalDevices > 0
-                    ? $"{p.Percentage}% · {p.TotalDevices} dispositivos"
-                    : $"{p.Percentage}%";
+                    ? Strings.Format("ScanProgressWithDevices", p.Percentage, p.TotalDevices)
+                    : Strings.Format("ScanProgressPercent", p.Percentage);
             });
 
             IReadOnlyList<IDriverCatalogProvider> providers = ScanProviderFactory.Create(
@@ -171,18 +171,22 @@ public partial class MainWindow : Window
 
             int essentialCount = _allScanRows.Count(static r => !r.IsOptional);
             int optionalCount = _allScanRows.Count(static r => r.IsOptional);
-            ScanSubtitleText.Text = $"Última verificação: {DateTime.Now:HH:mm:ss} · {essentialCount} essencial(is), {optionalCount} opcional(is)";
-            StatusFooterText.Text = $"Verificação concluída: {_allScanRows.Count} item(ns) pendente(s).";
+            ScanSubtitleText.Text = Strings.Format(
+                "ScanSubtitle",
+                DateTime.Now.ToString("HH:mm:ss", CultureInfo.CurrentCulture),
+                essentialCount,
+                optionalCount);
+            StatusFooterText.Text = Strings.Format("ScanCompleted", _allScanRows.Count);
         }
         catch (OperationCanceledException)
         {
-            StatusFooterText.Text = "Verificação cancelada pelo usuário.";
-            AppLog.Info("ui.scan", "Verificacao cancelada pelo usuario.");
+            StatusFooterText.Text = Strings.Get("ScanCancelled");
+            AppLog.Info("ui.scan", Strings.Get("LogScanCancelled"));
         }
         catch (Exception ex)
         {
-            AppLog.Error("ui.scan", "Falha no scanner.", ex);
-            StatusFooterText.Text = UserErrorMapper.ToUserMessage(ex, "Verificação de drivers");
+            AppLog.Error("ui.scan", Strings.Get("LogScanFailed"), ex);
+            StatusFooterText.Text = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpScan"));
         }
         finally
         {
@@ -215,7 +219,7 @@ public partial class MainWindow : Window
         NavInventoryCount.Text = _allInventoryRows.Count.ToString(CultureInfo.CurrentCulture);
 
         int faulty = _allInventoryRows.Count(static r => !r.IsHealthy);
-        InventorySubtitleText.Text = $"{_allInventoryRows.Count} dispositivos PnP · {faulty} com pendência/erro";
+        InventorySubtitleText.Text = Strings.Format("InventorySubtitle", _allInventoryRows.Count, faulty);
         ApplyInventoryFilters();
     }
 
@@ -251,7 +255,7 @@ public partial class MainWindow : Window
             ? _allScanRows.Count
             : _allScanRows.Count(static r => !r.IsOptional);
 
-        BtnUpdateAll.Content = $"Atualizar Todos ({updateAllCount})";
+        BtnUpdateAll.Content = Strings.Format("UpdateAllButton", updateAllCount);
         BtnUpdateAll.IsEnabled = !_isScanning && updateAllCount > 0;
 
         UpdateScanEmptyState(filtered.Count);
@@ -274,18 +278,18 @@ public partial class MainWindow : Window
         ScanEmptyStateBorder.Visibility = Visibility.Visible;
         if (_isScanning)
         {
-            ScanEmptyTitle.Text = "Verificando dispositivos e fontes...";
-            ScanEmptyDescription.Text = "Assim que o Windows Update e o Winget responderem, os itens disponíveis aparecerão aqui automaticamente.";
+            ScanEmptyTitle.Text = Strings.Get("EmptyScanningTitle");
+            ScanEmptyDescription.Text = Strings.Get("EmptyScanningDescription");
         }
         else if (_allScanRows.Count == 0)
         {
-            ScanEmptyTitle.Text = "Tudo atualizado por aqui";
-            ScanEmptyDescription.Text = "Nenhuma atualização de driver ou componente de jogo pendente foi encontrada nesta verificação.";
+            ScanEmptyTitle.Text = Strings.Get("EmptyUpToDateTitle");
+            ScanEmptyDescription.Text = Strings.Get("EmptyUpToDateDescription");
         }
         else
         {
-            ScanEmptyTitle.Text = "Nenhum item neste filtro";
-            ScanEmptyDescription.Text = "Há pendências em outras categorias. Selecione 'Todos' para visualizar tudo o que foi encontrado.";
+            ScanEmptyTitle.Text = Strings.Get("EmptyFilteredTitle");
+            ScanEmptyDescription.Text = Strings.Get("EmptyFilteredDescription");
         }
     }
 
@@ -298,21 +302,21 @@ public partial class MainWindow : Window
 
         if (_isScanning)
         {
-            BtnUpdateAll.ToolTip = "Aguarde a conclusão da verificação atual antes de atualizar em lote.";
+            BtnUpdateAll.ToolTip = Strings.Get("TooltipScanInProgress");
         }
         else if (updateAllCount == 0)
         {
             BtnUpdateAll.ToolTip = _allScanRows.Count > 0
-                ? "Há apenas itens opcionais pendentes. Ative 'Incluir componentes opcionais' em Configurações ou atualize individualmente."
-                : "Nenhuma atualização pendente disponível para instalar.";
+                ? Strings.Get("TooltipOnlyOptional")
+                : Strings.Get("TooltipNothingToInstall");
         }
         else if (!_privilegeChecker.IsAdministrator())
         {
-            BtnUpdateAll.ToolTip = $"Há {updateAllCount} item(ns) pronto(s); a instalação solicitará elevação (UAC).";
+            BtnUpdateAll.ToolTip = Strings.Format("TooltipNeedsElevation", updateAllCount);
         }
         else
         {
-            BtnUpdateAll.ToolTip = $"Cria backup + ponto de restauração e instala {updateAllCount} item(ns) pendente(s).";
+            BtnUpdateAll.ToolTip = Strings.Format("TooltipWillInstall", updateAllCount);
         }
     }
 
@@ -421,8 +425,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            AppLog.Error("ui.elevation", "Falha ao reiniciar como administrador.", ex);
-            StatusFooterText.Text = UserErrorMapper.ToUserMessage(ex, "Reiniciar como Administrador");
+            AppLog.Error("ui.elevation", Strings.Get("LogElevationRestartFailed"), ex);
+            StatusFooterText.Text = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpRestartAsAdmin"));
         }
     }
 
@@ -461,13 +465,15 @@ public partial class MainWindow : Window
         InstalledDriver? drv = row.Item.InstalledDriver;
 
         DetailDeviceName.Text = dev.Name;
-        DetailManufacturer.Text = $"Fabricante: {dev.Manufacturer ?? "-"}";
-        DetailVersion.Text = $"Versão: {drv?.DriverVersion ?? "-"}";
-        DetailDate.Text = $"Data: {drv?.DriverDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-"}";
-        DetailInf.Text = $"INF: {drv?.InfName ?? "-"}";
+        DetailManufacturer.Text = Strings.Format("DetailManufacturer", dev.Manufacturer ?? "-");
+        DetailVersion.Text = Strings.Format("DetailVersion", drv?.DriverVersion ?? "-");
+        DetailDate.Text = Strings.Format(
+            "DetailDate",
+            drv?.DriverDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-");
+        DetailInf.Text = Strings.Format("DetailInf", drv?.InfName ?? "-");
         DetailHardwareIdsBox.Text = dev.HardwareIds.Count > 0
             ? string.Join(Environment.NewLine, dev.HardwareIds)
-            : "(Nenhum Hardware ID registrado)";
+            : Strings.Get("NoHardwareIds");
     }
 
     private async void OnApplySingleClick(object sender, RoutedEventArgs e)
@@ -477,7 +483,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        StatusFooterText.Text = $"Aplicando '{row.Title}'...";
+        StatusFooterText.Text = Strings.Format("ApplyingItem", row.Title);
 
         var request = new ElevatedOperationRequest(
             ElevatedOperationKind.ApplyCandidate,
@@ -507,7 +513,7 @@ public partial class MainWindow : Window
         }
 
         BtnUpdateAll.IsEnabled = false;
-        StatusFooterText.Text = $"Atualizando {targets.Count} item(ns) com elevação...";
+        StatusFooterText.Text = Strings.Format("UpdatingManyElevated", targets.Count);
 
         var request = new ElevatedOperationRequest(
             ElevatedOperationKind.ApplyCandidates,
@@ -529,7 +535,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        StatusFooterText.Text = "Exportando driver com elevação...";
+        StatusFooterText.Text = Strings.Get("ExportingDriver");
 
         var request = new ElevatedOperationRequest(
             ElevatedOperationKind.BackupDevice,
@@ -542,7 +548,7 @@ public partial class MainWindow : Window
 
     private async void OnBackupAllClick(object sender, RoutedEventArgs e)
     {
-        StatusFooterText.Text = "Exportando todos os drivers instalados com elevação...";
+        StatusFooterText.Text = Strings.Get("ExportingAllDrivers");
 
         var request = new ElevatedOperationRequest(
             ElevatedOperationKind.BackupAll,
@@ -554,12 +560,12 @@ public partial class MainWindow : Window
 
     private async void OnCreateRestorePointClick(object sender, RoutedEventArgs e)
     {
-        StatusFooterText.Text = "Criando Ponto de Restauração com elevação...";
+        StatusFooterText.Text = Strings.Get("CreatingRestorePoint");
 
         var request = new ElevatedOperationRequest(
             ElevatedOperationKind.CreateRestorePoint,
             CreateRestorePoint: true,
-            Description: "DriverManager Manual Restore Point");
+            Description: Strings.Get("RestorePointDescription"));
 
         ElevationResult result = await _elevation.RunAsync(request);
         StatusFooterText.Text = result.Message;
@@ -572,7 +578,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        StatusFooterText.Text = "Executando rollback com elevação...";
+        StatusFooterText.Text = Strings.Get("RollingBack");
 
         var request = new ElevatedOperationRequest(
             ElevatedOperationKind.Rollback,
@@ -596,8 +602,8 @@ public partial class MainWindow : Window
         _settings = _settings with { Theme = theme };
         await _settingsStore.SaveAsync(_settings);
         StatusFooterText.Text = theme == "light"
-            ? "Tema alterado para Claro (Crimson Light)."
-            : "Tema alterado para Escuro (Obsidian Crimson).";
+            ? Strings.Get("ThemeChangedLight")
+            : Strings.Get("ThemeChangedDark");
     }
 
     private async void OnSettingsToggleChanged(object sender, RoutedEventArgs e)
@@ -623,7 +629,7 @@ public partial class MainWindow : Window
 
         await _settingsStore.SaveAsync(_settings);
         ApplyScanFilters();
-        StatusFooterText.Text = "Configurações salvas.";
+        StatusFooterText.Text = Strings.Get("SettingsSaved");
     }
 
     private void OnMinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
