@@ -185,7 +185,7 @@ Esta rodada amplia o objetivo para **qualidade de produto**, não só funcionali
 
 **Por que (evidência):**
 - **Não existe workflow de CI** em `.github/` (apenas `pull_request_template.md`) — `Rule 3.6`/`Rule 5.x` não são aplicados automaticamente.
-- Apenas **32 testes**; **zero** para `DriverManager.Desktop`, **zero** para parsing de opções da CLI, **zero** para `WindowsPackageExtractor`, `WindowsPrivilegeChecker`, `WindowsRegistryStartupManager`, `ThemeManager`, `ComWuaSearcher`/`ComWuaInstaller`.
+- **104 testes** (eram 32 no início da rodada); segurança (downloader, extração, fail-closed, elevação), migrações e logging já cobertos. Ainda **zero** para WPF (`DriverManager.Desktop`), parsing de opções da CLI, `WindowsPrivilegeChecker`/`WindowsRegistryStartupManager`/`ThemeManager` e `ComWua*`.
 - Sem medição de cobertura (coverlet collector presente, threshold ausente).
 - Parser do Update Catalog depende de fixtures inline (não há snapshot versionado do HTML real).
 - `savano.app.json`/scripts sem validação automatizada.
@@ -312,7 +312,7 @@ Esta rodada amplia o objetivo para **qualidade de produto**, não só funcionali
 | Enumeração PnP | ~7s (WMI, 2 queries) | `< 300ms` warm / `< 700ms` cold | `PERF-01` |
 | Scan completo (WUA + Winget) | não medido | medido e exibido; regressão barrada em CI (alvo ≤ 5s) | `PERF-02` |
 | Operação SQLite (leitura) | conexão nova por operação | `> 5x` mais rápida (WAL + pooling) | `PERF-03` |
-| Cancelamento de scan | inexistente | `< 500ms` | `PERF-05` |
+| Cancelamento de scan | implementado (`Esc`) | `< 500ms` | `PERF-05` (concluído) |
 | Cold start do Desktop | não medido | `< 1.5s` até janela interativa | `PERF-08`/`DIST-03` |
 | Download retomável | sequencial, sem progresso | paralelo limitado + progresso por item | `PERF-06` |
 

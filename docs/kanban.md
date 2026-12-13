@@ -23,6 +23,8 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
+> **Progresso:** 17 cartões concluídos (14 P0, 3 P1) · 75 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+
 ---
 
 ## Em Andamento
@@ -36,37 +38,21 @@
 
 ### Fila P0 (ordem sugerida de execução)
 
-> Esta fila é um **índice de prioridade**, não uma coluna do Kanban: cada cartão continua na tabela da sua frente.
+> Esta fila é um **índice de prioridade**, não uma coluna do Kanban: cada cartão continua na tabela da sua frente. **14 P0 já concluídos** (`TEST-01`, `OBS-01`, `SEC-01..04`, `DATA-01`, `DIST-01`, `DOC-01`, `UI-03`, `A11Y-01`, `A11Y-02`, `TYPE-01`, `TYPE-02`).
 
 | Ordem | ID | Cartão | Por que primeiro |
 | --- | --- | --- | --- |
-| 1 | `TEST-01` | CI mínimo (`build` + `test`) com `permissions: contents: read` | Sem gate automático, nenhuma regra é verificável |
-| 2 | `SEC-01` | Menor privilégio (`asInvoker` + elevação por operação) | Risco de segurança estrutural e UX |
-| 3 | `SEC-04` | Fail-closed: validação obrigatória antes de **qualquer** instalação | Fecha execução de `InstallCommand` sem validação |
-| 4 | `SEC-02` | Hardening do downloader (HTTPS, host allowlist, limites) | Superfície de rede rodando elevado |
-| 5 | `SEC-03` | Limites de extração (anti zip-bomb / zip-slip) | Integridade do disco do usuário |
-| 6 | `DATA-01` | Migrações versionadas (`PRAGMA user_version`) | Evita corrupção de dados em evoluções |
-| 7 | `OBS-01` | Logging estruturado em arquivo com rotação | Diagnóstico impossível hoje |
-| 8 | `UI-03` | Zero vazamento de erro na UI (mapear `ex.Message` → mensagens catalogadas) | `Rule 4.6` |
-| 9 | `ARCH-01` | Composition root único compartilhado CLI↔Desktop | Base para MVVM/DI/testes |
-| 10 | `ARCH-02` | Parser de argumentos único + `record` de opções | Remove 8 duplicações; pré-req de `TEST-02` |
-| 11 | `TEST-02` | Testes de parsing de opções e exit codes da CLI | Cobre o parser recém-unificado |
-| 12 | `UI-01` | Migrar Desktop para MVVM (`ICommand`, ViewModels) | Habilita `A11Y`, `PROD`, `TEST-04` |
-| 13 | `UI-02` | Centralizar strings de UI em recursos | Pré-req de i18n e de testes de texto |
-| 14 | `TYPE-01` | Auto-hospedar Geist/Geist Mono | Identidade tipográfica real (`Rule 8.5`) |
-| 15 | `TYPE-02` | `design-preview.html` sem CDN de fonte | `Rule 8.5`/`Rule 8.6` |
-| 16 | `A11Y-01` | Nomes/labels acessíveis em todos os controles | `Rule 5.4` |
-| 17 | `A11Y-02` | Navegação completa por teclado + foco visível | `Rule 5.4`/`8.3` |
-| 18 | `PROD-01` | Paridade de fontes do scan no Desktop (Update Catalog + online) | Desktop esconde metade do catálogo |
-| 19 | `DIST-01` | Launcher + atalho padronizados | `Rule 5.7` |
-| 20 | `DOC-01` | Alinhar roadmap/README com o Desktop existente | Documento hoje contradiz o código |
+| 1 | `ARCH-02` | Parser de argumentos único + `record` de opções | Remove 8 duplicações; pré-req de `TEST-02` |
+| 2 | `TEST-02` | Testes de parsing de opções e exit codes da CLI | Cobre o parser recém-unificado |
+| 3 | `ARCH-01` | Composition root único compartilhado CLI↔Desktop | Base para MVVM/DI/testes |
+| 4 | `UI-01` | Migrar Desktop para MVVM (`ICommand`, ViewModels) | Habilita `A11Y`, `PROD`, `TEST-04` |
+| 5 | `UI-02` | Centralizar strings de UI em recursos | Pré-req de i18n e de testes de texto |
+| 6 | `PROD-01` | Paridade de fontes do scan no Desktop (Update Catalog + online) | Desktop esconde metade do catálogo |
 
 ### Frente A — Tipografia & Fontes (`TYPE`)
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
-| `TYPE-01` | P0 | Auto-hospedar `Geist` + `Geist Mono` em `Assets/Fonts/` e registrar `FontFamily` via `pack://` em `Controls.xaml`, com arquivo de licença | App renderiza Geist em máquina sem a fonte instalada e **offline**; `Fonts.GetFontFamilies`/inspeção visual confirma; licença OFL registrada em `docs/style-guide.md` |
-| `TYPE-02` | P0 | Remover CDN `fonts.googleapis.com` do `docs/design-preview.html` e apontar para cópias locais | Preview abre offline exibindo Geist/Geist Mono; `grep googleapis docs/design-preview.html` vazio; `Rule 8.6` citada no doc |
 | `TYPE-03` | P1 | Criar tokens de escala tipográfica (`FontSizeCaption/Body/Title/Display`) e remover tamanhos literais/fracionários do XAML | `grep -E 'FontSize="[0-9]' MainWindow.xaml` retorna apenas tokens/estilos; diff visual sem regressão (screenshots dark/light) |
 | `TYPE-04` | P1 | Aplicar `Typography.NumeralAlignment="Tabular"` em versões, contadores e métricas | Versões/contadores usam estilo `NumericText`; ao atualizar valores as colunas não deslocam (antes/depois em screenshot) |
 | `TYPE-05` | P2 | Validar legibilidade/fallback em DPI 100/125/150% e com fonte indisponível | Screenshots nos 3 escalonamentos sem clipping; fallback declarado (`Segoe UI Variable`, `Cascadia Mono`) documentado |
@@ -79,7 +65,6 @@
 | `PERF-02` | P1 | Medir e expor timings do scan (hardware + cada provedor) em log, CLI (`--timings`) e footer do Desktop | Saída lista `hardware`, `wua`, `winget`, `catalog` e total; teste unitário do coletor de timings; baseline registrado em `docs/backlog-exploratorio.md` §7 |
 | `PERF-03` | P1 | Ativar `journal_mode=WAL`, `busy_timeout` e pooling no `SqliteStateRepository` | Testes de repositório verdes; teste afirma `PRAGMA journal_mode` = `wal`; benchmark antes/depois documentado (≥ 5x em leitura) |
 | `PERF-04` | P1 | Cache de inventário em memória com invalidação por TTL/evento PnP e comando "Atualizar inventário" | Segundo scan em < TTL não reenumerá PnP (teste com mock contando chamadas); botão força reenumeração |
-| `PERF-05` | P1 | Cancelamento real do scan (`CancellationTokenSource`, `Esc`, botão Cancelar) | Cancelar interrompe em `< 500ms`, restaura botões e não deixa binding parcial; teste do coordenador com token cancelado |
 | `PERF-06` | P2 | Downloads paralelos com `SemaphoreSlim` (limite configurável) e progresso por item | Testes cobrem limite de concorrência, progresso reportado e retomada; download de 2 pacotes não excede o limite |
 | `PERF-07` | P2 | Evitar rebind total do inventário a cada snapshot parcial (comparar hash/contagem + último item) | Teste de ViewModel confirma que `BindInventory` não reatribui `ItemsSource` quando o inventário é idêntico |
 | `PERF-08` | P2 | Reduzir cold start: inicialização assíncrona do SQLite/serviços e janela interativa antes do scan | Medição documentada `< 1.5s` até janela interativa; auto-scan continua em background sem travar a UI |
@@ -92,7 +77,6 @@
 | --- | --- | --- | --- |
 | `UI-01` | P0 | Migrar `MainWindow` para MVVM: `MainViewModel`, `ScannerViewModel`, `InventoryViewModel`, `HistoryViewModel`, `SettingsViewModel` + `ICommand`; code-behind só com chrome | `MainWindow.xaml.cs` ≤ 120 linhas e sem `MessageBox`/regra de negócio; filtros/empty state/tooltips cobertos por testes de ViewModel; app funcional (scan, filtros, tema, backup) |
 | `UI-02` | P0 | Extrair strings para `Themes/Strings.xaml` (ou `ResourceManager`) e referenciar por chave | `grep` não encontra texto em português literal no code-behind; troca de uma string em recurso reflete na UI; teste de paridade de chaves |
-| `UI-03` | P0 | Substituir `ex.Message` por mensagens catalogadas + log detalhado (SafeError/`ErrorPresenter`) | Simular exceção em inventário/scan/instalação: UI mostra mensagem amigável, log contém detalhe técnico, nenhum stack trace/caminho interno na tela; teste do mapeador |
 | `UI-04` | P1 | Corrigir drift de tokens entre `docs/style-guide.md` e `Themes/*.xaml` (ex.: `AccentSoft` dark) e adicionar script de paridade | Script compara chaves/cores dos 2 temas com o style-guide e falha em divergência; doc corrigido; CI roda o script |
 | `UI-05` | P1 | Documentar tokens ausentes no style-guide (`OkSoft`, `WarnSoft`, `DangerSoft`, `BtnInk`, `BorderStrong`) para dark e light | Tabela do style-guide contém todos os `x:Key` dos temas (verificado pelo script de `UI-04`) |
 | `UI-06` | P1 | Substituir radar/pulso genéricos pela assinatura animada Silicon Core (`stroke-dashoffset`) no loading | Animação aprovada em `design-preview.html`; dura ≤ 1.2s e respeita `SystemParameters.ClientAreaAnimation`; usada em scan e splash |
@@ -109,8 +93,6 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
-| `A11Y-01` | P0 | Adicionar `AutomationProperties.Name`/`HelpText` a botões de ícone, nav, inputs, combos e badges | Árvore UIA (Inspect.exe) mostra todo controle interativo com nome significativo; nenhum `Button` sem nome |
-| `A11Y-02` | P0 | Garantir navegação por teclado: ordem de tab lógica, atalhos (`Ctrl+R` scan, `Esc` cancelar), anel de foco visível em todos os controles | Checklist executado **somente com teclado** (trocar tema, filtrar, selecionar dispositivo, iniciar scan, abrir diálogo); foco visível em cada parada de tab |
 | `A11Y-03` | P1 | Anunciar mudanças de status (fim de scan, erro, progresso) via `AutomationPeer.RaiseNotificationEvent` | UIA recebe notificação ao concluir scan e ao falhar; teste manual com Narrator documentado |
 | `A11Y-04` | P1 | Suporte a alto contraste (`SystemParameters.HighContrast`): tema alternativo legível | Em modo Alto Contraste o app permanece utilizável (texto/foco/badges legíveis); screenshot comparativo |
 
@@ -118,10 +100,6 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
-| `SEC-01` | P0 | Migrar `app.manifest` de `requireAdministrator` para `asInvoker` e elevar **por operação** (helper relançado com args, resultado via exit code/arquivo temporário) | App abre sem UAC; `inventory`/`scan`/`history` funcionam não-elevado; `backup`/`update`/`install`/`rollback` disparam UAC **somente** ao executar e retornam o resultado ao processo pai; teste do parser de relançamento e README documentando |
-| `SEC-02` | P0 | Hardening do downloader: apenas `https`, allowlist de hosts (redirecionamento incluso), `MaxBytes`, `Content-Length`, timeout e `Content-Type` esperado | Testes rejeitam `http://`, redirect cross-host, corpo acima do limite e content-type inesperado; download legítimo continua verde |
-| `SEC-03` | P0 | Limites de extração: máximo de bytes/arquivos, razão de compressão e validação de caminho (zip-slip) | Teste com zip bomb e com entrada `../evil.inf` aborta com erro claro e sem escrever fora do diretório; pacote normal extrai |
-| `SEC-04` | P0 | Fail-closed antes de instalar: nenhum caminho executa `InstallCommand`/`.inf` sem checksum **ou** Authenticode válido | Testes do orquestrador bloqueiam pacote sem checksum e assinatura inválida em **todos** os caminhos (download, `.inf` local, `InstallCommand`, WUA); histórico registra `Failed` com motivo |
 | `SEC-05` | P1 | Isolar scraping: `HttpClient` dedicado com timeout/tamanho máximo, allowlist `catalog.update.microsoft.com` e limite de paginação | Testes de provedor com handler falso cobrem timeout, corpo grande e host inválido; cache continua funcionando |
 | `SEC-06` | P1 | Instância única (Mutex nomeado) + lock de escrita SQLite; segunda instância foca a primeira | Abrir 2 instâncias: a segunda foca a existente e não abre; nenhum `SQLITE_BUSY` em execução paralela de teste |
 | `SEC-07` | P1 | Auditoria append-only (`operations.log` JSONL) com `correlationId`, operação, resultado e versão | Toda operação de escrita gera linha no log; teste valida campos e ausência de secrets/caminhos sensíveis |
@@ -135,8 +113,6 @@
 | --- | --- | --- | --- |
 | `ARCH-01` | P0 | Extrair composition root único (`DriverManager.Composition`/`ServiceFactory`) consumido por CLI e Desktop | `Program.cs` e `MainWindow` não instanciam serviços de infra diretamente; teste resolve todos os serviços e verifica dependências |
 | `ARCH-02` | P0 | Parser de argumentos único (`ArgParser` + `record` de opções por comando) e remover `switch` duplicados | 8 comandos usam o parser; testes cobrem opção desconhecida, valor ausente, `--help`, aliases; `grep` não acha loops de parsing duplicados |
-| `ARCH-03` | P1 | Adicionar `Directory.Build.props` (LangVersion, Nullable, `TreatWarningsAsErrors`, `Version`, determinístico) e `Directory.Packages.props` (CPM) | Build Release com 0 warnings; versões NuGet centralizadas; `dotnet build` falha se warning novo aparecer |
-| `ARCH-04` | P1 | `.editorconfig` + analyzers (`EnableNETAnalyzers`, `AnalysisLevel`) e correção dos achados | `dotnet format --verify-no-changes` e build sem warnings de analyzer; regras documentadas |
 | `ARCH-05` | P1 | Versão única em `Directory.Build.props` consumida por CLI `--version`, badge da UI e `savano.app.json` | As 3 superfícies exibem a mesma versão; teste da CLI `--version` compara com `AppVersion` |
 | `ARCH-06` | P1 | Injetar `Microsoft.Extensions.DependencyInjection` no Desktop (com `ARCH-01`) | `App.OnStartup` monta o container; nenhum serviço `new`-ado na janela; app funcional e testes verdes |
 | `ARCH-07` | P1 | Tipos de resultado (`OperationResult<T>`/`ErrorCode`) substituindo strings de erro mágicas | Nenhuma comparação por substring de mensagem; códigos enumerados; UI mapeia código → mensagem (`UI-03`) |
@@ -149,7 +125,6 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
-| `TEST-01` | P0 | Criar `.github/workflows/ci.yml`: `restore`, `build -c Release`, `test`, `permissions: contents: read`, actions pinadas por SHA | Pipeline verde no PR; PR sem permissão de escrita; `Rule 3.6` citada; falha de teste barra merge |
 | `TEST-02` | P0 | Testes de CLI: parsing de opções (todos os comandos), `--help`, opção desconhecida, exit codes | ≥ 25 casos cobrindo `inventory`, `scan`, `backup`, `update`, `install`, `rollback`, `history`, `ignore`; nenhuma chamada real a WUA/pnputil |
 | `TEST-03` | P1 | Testes de segurança: downloader (SEC-02), extractor (SEC-03) e orquestrador fail-closed (SEC-04) | Testes cobrem os casos de rejeição e o caminho feliz; nomes descrevem o invariante de segurança |
 | `TEST-04` | P1 | Testes de ViewModel (filtros, empty state, tooltips, contadores, comando de scan) sem dependência de WPF | Projeto de testes referencia apenas ViewModels/abstrações; 0 `Window` instanciada; cobertura dos filtros |
@@ -162,7 +137,6 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
-| `OBS-01` | P0 | `IAppLogger` estruturado (JSONL em `%LOCALAPPDATA%\DriverManager\logs`, rotação por dia/tamanho, nível configurável) | Operações de scan/install/backup geram linhas com timestamp, nível, operação, duração e resultado; rotação testada; nenhum secret logado |
 | `OBS-02` | P1 | Comando `driver-manager doctor` **somente leitura**: versão, admin, PnP, DB (schema/integridade), fontes, rede, autostart | Executa sem escrever (verificado por diff de arquivos/DB); suporta `--json`; testes com fakes; doc no README |
 | `OBS-03` | P1 | Handler global de exceções no Desktop (`DispatcherUnhandledException`, `AppDomain`, `TaskScheduler`) com log + diálogo amigável | Simular exceção não tratada: app não fecha silenciosamente, gera log e mostra mensagem sem stack trace |
 | `OBS-04` | P2 | Exibir timings/falhas de provedor em uma tela "Diagnóstico" no Desktop | Tela lista provedor, tempo, status e último erro; dados vêm de `PERF-02`; screenshot/login documentado |
@@ -187,7 +161,6 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
-| `DIST-01` | P0 | Criar `scripts/install-desktop-shortcut.ps1` e `scripts/launch-driver-manager.ps1` referenciando `Assets/app.ico` (`Rule 5.7`) | Script cria atalho no Menu Iniciar/Desktop apontando para o exe Release e ícone correto; idempotente; execução documentada no README |
 | `DIST-02` | P1 | Corrigir `savano.app.json`: runtime real, justificativa de ausência de `ports`/`healthUrl`, tray coerente | Schema válido; launcher padrão funciona; `TEST-07` verde; nenhuma flag declarada sem implementação |
 | `DIST-03` | P1 | `dotnet publish` self-contained win-x64 single-file + ReadyToRun + versão/hash publicados | Exe roda em máquina sem .NET 9; tamanho e hash documentados; smoke test (inventory/scan) passa |
 | `DIST-04` | P1 | Assinatura Authenticode do executável (certificado ou autossignado documentado) | `sigcheck`/`Get-AuthenticodeSignature` reporta `Valid`; processo de assinatura documentado e reproduzível |
@@ -198,7 +171,6 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
-| `DOC-01` | P0 | Alinhar `docs/roadmap.md` com a realidade (Desktop existe; §2 sem `Desktop`/`Themes`/`ViewModels`; fases) | Diagrama e fases refletem os 4 projetos; nenhuma menção a GUI "futura"; revisão cruzada com `find src -name *.csproj` |
 | `DOC-02` | P1 | README completo: features do Desktop (scan, temas, tray, autostart), arquitetura, diagnóstico, requisitos e onboarding em 5 comandos | Um dev consegue build/run/test seguindo só o README; cada comando foi executado; link para backlog/kanban/style-guide |
 | `DOC-03` | P1 | `docs/style-guide.md`: licenças de fonte, tokens soft, tabela de contraste, diretriz de motion/splash e estados | Contém todos os tokens dos temas (validado por `UI-04`/`TEST-08`), licença OFL e regras de animação |
 | `DOC-04` | P2 | ADRs curtos em `docs/adr/` (asInvoker + elevação por operação, WUA COM, SQLite/WAL, scraping Catalog) | 4 ADRs com contexto/decisão/consequências; links a partir do roadmap |
@@ -208,7 +180,6 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
-| `DATA-01` | P0 | Versionar schema com `PRAGMA user_version` + migrações incrementais idempotentes (backup `.db.bak` antes de migrar) | Teste cria banco v1 com seed, abre com app novo e migra para v2 preservando dados; migração repetida é no-op; `doctor` reporta versão do schema |
 | `DATA-02` | P1 | Otimizar consultas: `IsIgnoredAsync` via `EXISTS`/`IN` parametrizado e `LIMIT` em `GetBackupsAsync` | Nenhuma consulta carrega tabela inteira para checar uma chave (teste com contador/plano); testes de repositório verdes; benchmark antes/depois |
 | `DATA-03` | P1 | Retenção e limpeza configuráveis (cache expirado, backups antigos, downloads temporários) | Configuração de retenção (dias/máx. itens) aplicada e testada; limpeza não remove backup com rollback disponível; log do que foi removido |
 | `DATA-04` | P2 | Export/import do estado (histórico, ignorados, backups) em JSON versionado | Round-trip export→import preserva registros (teste); arquivo com versão desconhecida é rejeitado com erro claro |
@@ -241,3 +212,20 @@
 | DSK-02 | P0 | Software desktop nativo Windows em WPF (`DriverManager.Desktop`) | Janela nativa com tema Dark/Light, Scanner animado, Essencial/Opcional, Inventário e Rollback |
 | DSK-03 | P0 | Performance paralela (`WmiHardwareScanner` + `DriverScanCoordinator`) e Autostart Windows | Enumeração e provedores paralelos; autostart em `HKCU\...\Run` e testes verdes |
 | IDP-01 | P0 | Contrato `savano.app.json` + scripts `build.ps1`/`start.ps1` para Savano IDP | `savano.app.json` válido conforme `Rule 7.1` e build Release verde |
+| `TEST-01` | P0 | CI mínimo (`build` + `test`) com `permissions: contents: read` e actions pinadas por SHA | `.github/workflows/ci.yml` criado; workflow roda restore/build/test e publica TRX |
+| `ARCH-03` | P1 | `Directory.Build.props` + `Directory.Packages.props` (CPM) | Versão central, `TreatWarningsAsErrors` e NuGet centralizado; build Release com 0 warnings |
+| `ARCH-04` | P1 | `.editorconfig` + analyzers .NET e correção dos achados | `AnalysisMode=Recommended`; CA1305/CA1826/CA1068 corrigidos; supressões justificadas (CA1720/CA1859/CA1001); build 0 warnings |
+| `OBS-01` | P0 | Logging estruturado JSONL com rotação/retenção e instrumentação | `FileAppLogger` + `AppLog`; instrumenta scan/download/extração/instalação/settings/CLI/Desktop; 6 testes |
+| `SEC-01` | P0 | `asInvoker` + elevação por operação (`--elevated-run`) | App abre sem UAC; escrita pede UAC só na operação; request/result via arquivo; 7 testes (inclui UAC cancelado/timeout) |
+| `SEC-02` | P0 | Hardening do downloader (HTTPS, allowlist, limites) | `DownloadPolicy`; redirect validado por salto; `Content-Length`/`Content-Type`/bytes; 8 testes de rejeição |
+| `SEC-03` | P0 | Limites de extração anti zip-bomb/zip-slip | `ExtractionPolicy`; `.zip` manual com path check; 8 testes (slip, bomb, limites) |
+| `SEC-04` | P0 | Fail-closed antes de instalar (`InstallCommand`) | `InstallCommandPolicy` (winget-only, sem metacaracteres); orquestrador bloqueia e registra; 12 testes |
+| `DATA-01` | P0 | Migrações versionadas (`PRAGMA user_version`) + backup | `SqliteSchema` v1/v2; `.v{n}.bak` antes do upgrade; 4 testes (novo, upgrade, idempotência, versão futura) |
+| `DIST-01` | P0 | Launcher + atalhos padronizados (`Rule 5.7`) | `scripts/launch-driver-manager.ps1` e `install-desktop-shortcut.ps1`; ambos validados por parser; README atualizado |
+| `DOC-01` | P0 | Roadmap alinhado à realidade (Desktop existe) | Estrutura com Desktop/Elevation/Observability/scripts; fases 1/2 concluídas, 3 backlog, 4 distribuição |
+| `UI-03` | P0 | Zero vazamento de erro na UI (SafeError) | `UserErrorMapper` sem caminho/stack; MainWindow loga e mostra mensagem segura; stdout do pnputil saiu da UI; 9 testes |
+| `A11Y-01` | P0 | Nomes/labels acessíveis em todos os controles | 21 `AutomationProperties.Name/HelpText` (chrome, nav, filtros, busca, combos, switches) |
+| `A11Y-02` | P0 | Navegação por teclado + foco visível | `KeyboardFocusVisual` aplicado aos 9 estilos interativos; atalhos `Ctrl+R` e `Esc` |
+| `TYPE-01` | P0 | Auto-hospedar Geist/Geist Mono no app | 7 TTFs em `Assets/Fonts` + pack URI em `Controls.xaml`; OFL e pesos documentados |
+| `TYPE-02` | P0 | `design-preview.html` sem CDN de fonte | Google Fonts removido; `@font-face` local em `docs/references/fonts` + OFL |
+| `PERF-05` | P1 | Cancelamento real do scan (`Esc`) | `CancellationTokenSource` no `RunScanAsync`; cancelar encerra, loga e restaura a UI |
