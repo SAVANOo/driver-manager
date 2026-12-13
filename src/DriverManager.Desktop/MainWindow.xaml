@@ -72,7 +72,7 @@
                                 Margin="10,0,0,0"
                                 VerticalAlignment="Center">
                             <TextBlock Text="v0.4.0 · Desktop"
-                                       FontFamily="{StaticResource MonoFont}"
+                                       FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular"
                                        FontSize="11"
                                        Foreground="{DynamicResource MutedBrush}" />
                         </Border>
@@ -135,7 +135,7 @@
                                     </StackPanel>
                                     <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                                             CornerRadius="5" Padding="6,1" HorizontalAlignment="Right">
-                                        <TextBlock x:Name="NavScannerCount" Text="{Binding ScanRowCount}" FontFamily="{StaticResource MonoFont}" FontSize="11" />
+                                        <TextBlock x:Name="NavScannerCount" Text="{Binding ScanRowCount}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="11" />
                                     </Border>
                                 </Grid>
                             </RadioButton>
@@ -152,7 +152,7 @@
                                     </StackPanel>
                                     <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                                             CornerRadius="5" Padding="6,1" HorizontalAlignment="Right">
-                                        <TextBlock x:Name="NavInventoryCount" Text="{Binding InventoryRowCount}" FontFamily="{StaticResource MonoFont}" FontSize="11" />
+                                        <TextBlock x:Name="NavInventoryCount" Text="{Binding InventoryRowCount}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="11" />
                                     </Border>
                                 </Grid>
                             </RadioButton>
@@ -308,7 +308,7 @@
                                         <TextBlock x:Name="ScanStageText" Text="{Binding ScanStage}" FontSize="13" FontWeight="SemiBold" />
                                         <TextBlock x:Name="ScanDevicesProgressText" Text="{Binding ScanDevicesText}"
                                                    HorizontalAlignment="Right"
-                                                   FontFamily="{StaticResource MonoFont}" FontSize="12"
+                                                   FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="12"
                                                    Foreground="{DynamicResource MutedBrush}" />
                                     </Grid>
                                     <ProgressBar x:Name="ScanProgressBar" Height="6" Minimum="0" Maximum="100" Value="{Binding ScanPercent}"
@@ -376,9 +376,9 @@
                                                     </StackPanel>
 
                                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding CurrentVersion}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
-                                                        <TextBlock Text=" → " FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
-                                                        <TextBlock Text="{Binding TargetVersion}" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OkBrush}" />
+                                                        <TextBlock Text="{Binding CurrentVersion}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
+                                                        <TextBlock Text=" → " FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
+                                                        <TextBlock Text="{Binding TargetVersion}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OkBrush}" />
                                                     </StackPanel>
 
                                                     <Button Grid.Column="2" Content="{Binding ActionLabel}"
@@ -472,7 +472,7 @@
                                                 </Grid.ColumnDefinitions>
                                                 <StackPanel Grid.Column="0">
                                                     <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{Binding Subtitle}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+                                                    <TextBlock Text="{Binding Subtitle}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
                                                 </StackPanel>
                                                 <Border Grid.Column="1" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                                                         CornerRadius="5" Padding="7,2" VerticalAlignment="Center" Margin="8,0,0,0">
@@ -497,9 +497,9 @@
 
                                     <StackPanel Grid.Row="1" Margin="0,0,0,12">
                                         <TextBlock x:Name="DetailManufacturer" Text="{Binding SelectedDetail.Manufacturer, FallbackValue=Fabricante: -}" FontSize="12.5" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,4" />
-                                        <TextBlock x:Name="DetailVersion" Text="{Binding SelectedDetail.Version, FallbackValue=Versão: -}" FontFamily="{StaticResource MonoFont}" FontSize="12" Margin="0,0,0,4" />
-                                        <TextBlock x:Name="DetailDate" Text="{Binding SelectedDetail.Date, FallbackValue=Data: -}" FontFamily="{StaticResource MonoFont}" FontSize="12" Margin="0,0,0,4" />
-                                        <TextBlock x:Name="DetailInf" Text="{Binding SelectedDetail.Inf, FallbackValue=INF: -}" FontFamily="{StaticResource MonoFont}" FontSize="12" />
+                                        <TextBlock x:Name="DetailVersion" Text="{Binding SelectedDetail.Version, FallbackValue=Versão: -}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="12" Margin="0,0,0,4" />
+                                        <TextBlock x:Name="DetailDate" Text="{Binding SelectedDetail.Date, FallbackValue=Data: -}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="12" Margin="0,0,0,4" />
+                                        <TextBlock x:Name="DetailInf" Text="{Binding SelectedDetail.Inf, FallbackValue=INF: -}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="12" />
                                     </StackPanel>
 
                                     <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10">
@@ -507,7 +507,7 @@
                                                  IsReadOnly="True" TextWrapping="Wrap"
                                                  Background="Transparent" BorderThickness="0"
                                                  Foreground="{DynamicResource TextBrush}"
-                                                 FontFamily="{StaticResource MonoFont}" FontSize="11.5"
+                                                 FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="11.5"
                                                  VerticalScrollBarVisibility="Auto" />
                                     </Border>
 
@@ -557,16 +557,16 @@
                                                 </Grid.ColumnDefinitions>
                                                 <StackPanel Grid.Column="0">
                                                     <TextBlock Text="{Binding Entry.DeviceName}" FontSize="13.5" FontWeight="SemiBold" />
-                                                    <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0">
+                                                    <TextBlock FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0">
                                                         <Run Text="{Binding DateText, Mode=OneWay}" />
                                                         <Run Text=" · " />
                                                         <Run Text="{Binding Entry.Status, Mode=OneWay}" />
                                                     </TextBlock>
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding PreviousVersionText}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
-                                                    <TextBlock Text=" → " FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
-                                                    <TextBlock Text="{Binding NewVersionText}" FontFamily="{StaticResource MonoFont}" FontSize="12" />
+                                                    <TextBlock Text="{Binding PreviousVersionText}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
+                                                    <TextBlock Text=" → " FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
+                                                    <TextBlock Text="{Binding NewVersionText}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="12" />
                                                 </StackPanel>
                                                 <Button Grid.Column="2" Content="Restaurar Anterior"
                                                         Style="{StaticResource SecondaryButtonStyle}"
