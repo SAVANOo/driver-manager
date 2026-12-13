@@ -16,33 +16,28 @@ internal static class HistoryCommand
 
     public static async Task<int> RunAsync(string[] args, IStateRepository repository)
     {
-        int limit = 50;
-        bool asJson = false;
-
-        for (int i = 0; i < args.Length; i++)
+        ParsedArgs parsed = ArgParser.Parse(args, ["--json"], ["--limit"]);
+        if (!parsed.Succeeded)
         {
-            switch (args[i])
-            {
-                case "-h":
-                case "--help":
-                    PrintHelp();
-                    return 0;
-                case "--json":
-                    asJson = true;
-                    break;
-                case "--limit":
-                    if (i + 1 >= args.Length || !int.TryParse(args[++i], out limit) || limit <= 0)
-                    {
-                        Console.Error.WriteLine("Erro: '--limit' exige um número inteiro positivo.");
-                        return 1;
-                    }
-                    break;
-                default:
-                    Console.Error.WriteLine($"Opção desconhecida: '{args[i]}'.");
-                    PrintHelp();
-                    return 1;
-            }
+            Console.Error.WriteLine($"Erro: {parsed.Error}");
+            PrintHelp();
+            return 1;
         }
+
+        if (parsed.ShowHelp)
+        {
+            PrintHelp();
+            return 0;
+        }
+
+        int limit = 50;
+        if (parsed.GetValue("--limit") is not null && !parsed.TryGetPositiveInt("--limit", out limit))
+        {
+            Console.Error.WriteLine("Erro: '--limit' exige um número inteiro positivo.");
+            return 1;
+        }
+
+        bool asJson = parsed.HasFlag("--json");
 
         IReadOnlyList<UpdateHistoryEntry> entries = await repository.GetHistoryAsync(limit);
         if (asJson)

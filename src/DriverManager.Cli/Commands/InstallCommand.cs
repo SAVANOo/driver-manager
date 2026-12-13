@@ -6,42 +6,22 @@ internal static class InstallCommand
 {
     public static async Task<int> RunAsync(string[] args, DriverUpdateOrchestrator orchestrator)
     {
-        if (args.Length == 0 || args[0] is "-h" or "--help")
+        ParsedArgs parsed = ArgParser.Parse(args, ["--dry-run", "--no-restore-point"], []);
+        if (!parsed.Succeeded)
+        {
+            Console.Error.WriteLine(parsed.Error);
+            return 1;
+        }
+
+        if (parsed.ShowHelp || parsed.Positionals.Count == 0)
         {
             PrintHelp();
             return 0;
         }
 
-        string? path = null;
-        bool dryRun = false;
-        bool noRestorePoint = false;
-
-        foreach (string arg in args)
-        {
-            switch (arg)
-            {
-                case "--dry-run":
-                    dryRun = true;
-                    break;
-                case "--no-restore-point":
-                    noRestorePoint = true;
-                    break;
-                default:
-                    if (arg.StartsWith('-'))
-                    {
-                        Console.Error.WriteLine($"Opção desconhecida: '{arg}'.");
-                        return 1;
-                    }
-                    path ??= arg;
-                    break;
-            }
-        }
-
-        if (string.IsNullOrWhiteSpace(path))
-        {
-            Console.Error.WriteLine("Erro: informe o caminho para o pacote (.inf, .cab ou .zip).");
-            return 1;
-        }
+        string path = parsed.GetPositional(0)!;
+        bool dryRun = parsed.HasFlag("--dry-run");
+        bool noRestorePoint = parsed.HasFlag("--no-restore-point");
 
         OrchestrationResult result = await orchestrator.InstallLocalPackageAsync(
             path,
