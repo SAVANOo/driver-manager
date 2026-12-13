@@ -15,6 +15,7 @@ using DriverManager.Core.Security;
 using DriverManager.Core.Settings;
 using DriverManager.Core.System;
 using DriverManager.Core.Elevation;
+using DriverManager.Core.Composition;
 using DriverManager.Desktop.Elevation;
 using DriverManager.Desktop.Themes;
 using DriverManager.Desktop.ViewModels;
@@ -25,7 +26,7 @@ public partial class MainWindow : Window
 {
     private readonly JsonSettingsStore _settingsStore;
     private readonly IStartupManager _startupManager;
-    private readonly DesktopServices _services;
+    private readonly AppServiceGraph _services;
     private readonly SqliteStateRepository _repository;
     private readonly IHardwareScanner _scanner;
     private readonly DriverScanCoordinator _scanCoordinator;
@@ -49,7 +50,7 @@ public partial class MainWindow : Window
         _settingsStore = settingsStore;
         _settings = initialSettings;
         _startupManager = new WindowsRegistryStartupManager();
-        _services = DesktopServices.Create();
+        _services = AppServiceGraph.Create();
         _repository = _services.Repository;
         _scanner = _services.Scanner;
         _scanCoordinator = _services.ScanCoordinator;
@@ -64,7 +65,7 @@ public partial class MainWindow : Window
         CommandBindings.Add(new CommandBinding(CancelScanCommand, OnCancelScanCommandExecuted));
 
         Loaded += OnWindowLoaded;
-        Closed += (_, _) => _services.HttpClient.Dispose();
+        Closed += (_, _) => _services.Dispose();
     }
 
     private void InitializeUiState()

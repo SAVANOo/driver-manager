@@ -1,13 +1,7 @@
 ﻿using System.Text;
 using DriverManager.Cli.Commands;
-using DriverManager.Core.Backup;
-using DriverManager.Core.Catalog;
-using DriverManager.Core.Hardware;
-using DriverManager.Core.Installation;
+using DriverManager.Core.Composition;
 using DriverManager.Core.Observability;
-using DriverManager.Core.Persistence;
-using DriverManager.Core.Security;
-using DriverManager.Core.System;
 
 Console.OutputEncoding = Encoding.UTF8;
 
@@ -31,41 +25,21 @@ string[] commandArgs = args[1..];
 
 AppLog.Info("cli.start", "Executando comando da CLI.", new Dictionary<string, object?> { ["command"] = command });
 
-var repository = new SqliteStateRepository();
-var scanner = new WmiHardwareScanner();
-var rankingEngine = new VersionRankingEngine();
-var processRunner = new SystemProcessRunner();
-var privilegeChecker = new WindowsPrivilegeChecker();
-var signatureValidator = new AuthenticodeSignatureValidator();
-var restorePointService = new WmiRestorePointService();
-var backupService = new PnpUtilBackupService(processRunner, repository, restorePointService);
-using var httpClient = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(5) };
-var downloader = new ResumableHttpDownloader(httpClient, signatureValidator);
-var extractor = new WindowsPackageExtractor(processRunner);
-var installer = new PnpUtilDriverInstaller(processRunner);
-var orchestrator = new DriverUpdateOrchestrator(
-    privilegeChecker,
-    backupService,
-    restorePointService,
-    downloader,
-    extractor,
-    signatureValidator,
-    installer,
-    repository);
+var services = AppServiceGraph.Create();
 
 int exitCode;
 try
 {
     exitCode = command switch
     {
-        "inventory" => await InventoryCommand.RunAsync(commandArgs, scanner),
-        "scan" => await ScanCommand.RunAsync(commandArgs, scanner, repository, rankingEngine),
-        "backup" => await BackupCommand.RunAsync(commandArgs, scanner, backupService, privilegeChecker),
-        "update" => await UpdateCommand.RunAsync(commandArgs, scanner, repository, rankingEngine, orchestrator, privilegeChecker),
-        "install" => await InstallCommand.RunAsync(commandArgs, orchestrator),
-        "rollback" => await RollbackCommand.RunAsync(commandArgs, orchestrator),
-        "history" => await HistoryCommand.RunAsync(commandArgs, repository),
-        "ignore" => await IgnoreCommand.RunAsync(commandArgs, repository),
+        "inventory" => await InventoryCommand.RunAsync(commandArgs, services.Scanner),
+        "scan" => await ScanCommand.RunAsync(commandArgs, services.Scanner, services.Repository, services.RankingEngine),
+        "backup" => await BackupCommand.RunAsync(commandArgs, services.Scanner, services.BackupService, services.PrivilegeChecker),
+        "update" => await UpdateCommand.RunAsync(commandArgs, services.Scanner, services.Repository, services.RankingEngine, services.Orchestrator, services.PrivilegeChecker),
+        "install" => await InstallCommand.RunAsync(commandArgs, services.Orchestrator),
+        "rollback" => await RollbackCommand.RunAsync(commandArgs, services.Orchestrator),
+        "history" => await HistoryCommand.RunAsync(commandArgs, services.Repository),
+        "ignore" => await IgnoreCommand.RunAsync(commandArgs, services.Repository),
         _ => HandleUnknownCommand(args[0])
     };
 
