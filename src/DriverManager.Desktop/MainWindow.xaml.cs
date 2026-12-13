@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
+using System.Windows.Input;
 using DriverManager.Core.Catalog;
 using DriverManager.Core.Diagnostics;
 using DriverManager.Core.Observability;
@@ -37,6 +38,11 @@ public partial class MainWindow : Window
     private List<ScanCandidateRow> _allScanRows = [];
     private List<InventoryRow> _allInventoryRows = [];
     private Storyboard? _scanStoryboard;
+    private CancellationTokenSource? _scanCancellation;
+
+    public static RoutedCommand ScanNowCommand { get; } = new();
+
+    public static RoutedCommand CancelScanCommand { get; } = new();
 
     public MainWindow(JsonSettingsStore settingsStore, AppSettings initialSettings)
     {
@@ -54,6 +60,8 @@ public partial class MainWindow : Window
 
         InitializeComponent();
         InitializeUiState();
+        CommandBindings.Add(new CommandBinding(ScanNowCommand, OnScanNowCommandExecuted));
+        CommandBindings.Add(new CommandBinding(CancelScanCommand, OnCancelScanCommandExecuted));
 
         Loaded += OnWindowLoaded;
         Closed += (_, _) => _services.HttpClient.Dispose();
@@ -144,12 +152,15 @@ public partial class MainWindow : Window
                 new WingetGameRuntimeProvider()
             ];
 
+            _scanCancellation?.Dispose();
+            _scanCancellation = new CancellationTokenSource();
+
             ScanCoordinatorResult result = await _scanCoordinator.ScanAsync(
                 providers,
                 policy,
                 progress,
                 partial => Dispatcher.Invoke(() => ApplyCoordinatorSnapshot(partial)),
-                CancellationToken.None);
+                _scanCancellation.Token);
 
             ApplyCoordinatorSnapshot(result);
 
@@ -157,6 +168,11 @@ public partial class MainWindow : Window
             int optionalCount = _allScanRows.Count(static r => r.IsOptional);
             ScanSubtitleText.Text = $"Última verificação: {DateTime.Now:HH:mm:ss} · {essentialCount} essencial(is), {optionalCount} opcional(is)";
             StatusFooterText.Text = $"Verificação concluída: {_allScanRows.Count} item(ns) pendente(s).";
+        }
+        catch (OperationCanceledException)
+        {
+            StatusFooterText.Text = "Verificação cancelada pelo usuário.";
+            AppLog.Info("ui.scan", "Verificacao cancelada pelo usuario.");
         }
         catch (Exception ex)
         {
@@ -405,7 +421,25 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void OnScanNowClick(object sender, RoutedEventArgs e) => await RunScanAsync();
+    private void OnScanNowClick(object sender, RoutedEventArgs e) => OnScanNowCommandExecuted(sender, null);
+
+    private void OnCancelScanCommandExecuted(object sender, ExecutedRoutedEventArgs? e)
+    {
+        if (_isScanning)
+        {
+            _scanCancellation?.Cancel();
+        }
+    }
+
+    private async void OnScanNowCommandExecuted(object sender, ExecutedRoutedEventArgs? e)
+    {
+        if (_isScanning)
+        {
+            return;
+        }
+
+        await RunScanAsync();
+    }
 
     private void OnScanFilterChanged(object sender, RoutedEventArgs e) => ApplyScanFilters();
 
