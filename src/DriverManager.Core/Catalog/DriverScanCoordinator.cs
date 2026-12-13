@@ -1,6 +1,8 @@
 using DriverManager.Core.Hardware;
 using DriverManager.Core.Models;
+using DriverManager.Core.Observability;
 using DriverManager.Core.Persistence;
+using System.Diagnostics;
 
 namespace DriverManager.Core.Catalog;
 
@@ -22,15 +24,18 @@ public sealed class DriverScanCoordinator
     private readonly IHardwareScanner _scanner;
     private readonly IStateRepository _repository;
     private readonly IVersionRankingEngine _rankingEngine;
+    private readonly IAppLogger _logger;
 
     public DriverScanCoordinator(
         IHardwareScanner scanner,
         IStateRepository repository,
-        IVersionRankingEngine rankingEngine)
+        IVersionRankingEngine rankingEngine,
+        IAppLogger? logger = null)
     {
         _scanner = scanner ?? throw new ArgumentNullException(nameof(scanner));
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         _rankingEngine = rankingEngine ?? throw new ArgumentNullException(nameof(rankingEngine));
+        _logger = logger ?? AmbientAppLogger.Instance;
     }
 
     public async Task<ScanCoordinatorResult> ScanAsync(
@@ -42,6 +47,7 @@ public sealed class DriverScanCoordinator
     {
         progress?.Report(new ScanProgress("Enumerando barramento PnP e drivers instalados...", 12, 0, 0));
 
+        Stopwatch scanTimer = Stopwatch.StartNew();
         Task<IReadOnlyList<DeviceInventoryItem>> inventoryTask = _scanner.ScanAsync(cancellationToken);
         Task<IReadOnlyList<IgnoredUpdate>> ignoredTask = _repository.GetIgnoredAsync(cancellationToken);
         await Task.WhenAll(inventoryTask, ignoredTask);
@@ -76,12 +82,22 @@ public sealed class DriverScanCoordinator
 
         while (pendingTasks.Count > 0)
         {
-            Task<(ProviderSource Source, IReadOnlyList<DriverPackage> Packages)> finished = await Task.WhenAny(pendingTasks);
+            Task<(ProviderSource Source, IReadOnlyList<DriverPackage> Packages, Exception? Error)> finished = await Task.WhenAny(pendingTasks);
             pendingTasks.Remove(finished);
 
-            (ProviderSource source, IReadOnlyList<DriverPackage> found) = await finished;
+            (ProviderSource source, IReadOnlyList<DriverPackage> found, Exception? error) = await finished;
             allPackages.AddRange(found);
             completedCount++;
+
+            if (error is not null)
+            {
+                _logger.Log(
+                    LogLevel.Warning,
+                    "scan.provider",
+                    $"Provedor {FormatSourceLabel(source)} falhou e foi ignorado.",
+                    new Dictionary<string, object?> { ["provider"] = source.ToString() },
+                    error);
+            }
 
             latestCandidates = _rankingEngine.Evaluate(inventory, allPackages, ignoredKeys, policy);
             onPartialResult?.Invoke(new ScanCoordinatorResult(inventory, latestCandidates));
@@ -101,6 +117,18 @@ public sealed class DriverScanCoordinator
             inventory.Count,
             inventory.Count));
 
+        _logger.Log(
+            LogLevel.Information,
+            "scan.complete",
+            "Verificação de drivers concluída.",
+            new Dictionary<string, object?>
+            {
+                ["durationMs"] = scanTimer.ElapsedMilliseconds,
+                ["devices"] = inventory.Count,
+                ["candidates"] = latestCandidates.Count,
+                ["providers"] = totalProviders
+            });
+
         return new ScanCoordinatorResult(inventory, latestCandidates);
     }
 
@@ -112,7 +140,7 @@ public sealed class DriverScanCoordinator
         _ => source.ToString()
     };
 
-    private static async Task<(ProviderSource Source, IReadOnlyList<DriverPackage> Packages)> NamedSearchAsync(
+    private static async Task<(ProviderSource Source, IReadOnlyList<DriverPackage> Packages, Exception? Error)> NamedSearchAsync(
         IDriverCatalogProvider provider,
         IReadOnlyList<DeviceInventoryItem> inventory,
         CancellationToken cancellationToken)
@@ -120,15 +148,15 @@ public sealed class DriverScanCoordinator
         try
         {
             IReadOnlyList<DriverPackage> result = await provider.SearchAsync(inventory, cancellationToken);
-            return (provider.Source, result);
+            return (provider.Source, result, null);
         }
         catch (OperationCanceledException)
         {
             throw;
         }
-        catch
+        catch (Exception ex)
         {
-            return (provider.Source, Array.Empty<DriverPackage>());
+            return (provider.Source, Array.Empty<DriverPackage>(), ex);
         }
     }
 }

@@ -4,11 +4,15 @@ using DriverManager.Core.Backup;
 using DriverManager.Core.Catalog;
 using DriverManager.Core.Hardware;
 using DriverManager.Core.Installation;
+using DriverManager.Core.Observability;
 using DriverManager.Core.Persistence;
 using DriverManager.Core.Security;
 using DriverManager.Core.System;
 
 Console.OutputEncoding = Encoding.UTF8;
+
+using var logger = new FileAppLogger();
+AppLog.Current = logger;
 
 if (args.Length == 0 || IsHelpFlag(args[0]))
 {
@@ -24,6 +28,8 @@ if (args[0] is "--version" or "-v")
 
 string command = args[0].ToLowerInvariant();
 string[] commandArgs = args[1..];
+
+AppLog.Info("cli.start", "Executando comando da CLI.", new Dictionary<string, object?> { ["command"] = command });
 
 var repository = new SqliteStateRepository();
 var scanner = new WmiHardwareScanner();
@@ -47,18 +53,35 @@ var orchestrator = new DriverUpdateOrchestrator(
     installer,
     repository);
 
-return command switch
+int exitCode;
+try
 {
-    "inventory" => await InventoryCommand.RunAsync(commandArgs, scanner),
-    "scan" => await ScanCommand.RunAsync(commandArgs, scanner, repository, rankingEngine),
-    "backup" => await BackupCommand.RunAsync(commandArgs, scanner, backupService, privilegeChecker),
-    "update" => await UpdateCommand.RunAsync(commandArgs, scanner, repository, rankingEngine, orchestrator, privilegeChecker),
-    "install" => await InstallCommand.RunAsync(commandArgs, orchestrator),
-    "rollback" => await RollbackCommand.RunAsync(commandArgs, orchestrator),
-    "history" => await HistoryCommand.RunAsync(commandArgs, repository),
-    "ignore" => await IgnoreCommand.RunAsync(commandArgs, repository),
-    _ => HandleUnknownCommand(args[0])
-};
+    exitCode = command switch
+    {
+        "inventory" => await InventoryCommand.RunAsync(commandArgs, scanner),
+        "scan" => await ScanCommand.RunAsync(commandArgs, scanner, repository, rankingEngine),
+        "backup" => await BackupCommand.RunAsync(commandArgs, scanner, backupService, privilegeChecker),
+        "update" => await UpdateCommand.RunAsync(commandArgs, scanner, repository, rankingEngine, orchestrator, privilegeChecker),
+        "install" => await InstallCommand.RunAsync(commandArgs, orchestrator),
+        "rollback" => await RollbackCommand.RunAsync(commandArgs, orchestrator),
+        "history" => await HistoryCommand.RunAsync(commandArgs, repository),
+        "ignore" => await IgnoreCommand.RunAsync(commandArgs, repository),
+        _ => HandleUnknownCommand(args[0])
+    };
+
+    AppLog.Info(
+        "cli.complete",
+        "Comando da CLI concluido.",
+        new Dictionary<string, object?> { ["command"] = command, ["exitCode"] = exitCode });
+}
+catch (Exception ex)
+{
+    AppLog.Error("cli.fatal", "Falha nao tratada na CLI.", ex, new Dictionary<string, object?> { ["command"] = command });
+    Console.Error.WriteLine($"Erro inesperado. Detalhes em '{FileAppLogger.GetDefaultDirectory()}'.");
+    exitCode = 1;
+}
+
+return exitCode;
 
 static bool IsHelpFlag(string arg) =>
     arg is "--help" or "-h" or "help";

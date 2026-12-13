@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using DriverManager.Core.Observability;
 using DriverManager.Core.Security;
 
 namespace DriverManager.Core.Installation;
@@ -11,11 +12,13 @@ public sealed class ResumableHttpDownloader : IResumableDownloader
 {
     private readonly HttpClient _httpClient;
     private readonly ISignatureValidator _signatureValidator;
+    private readonly IAppLogger _logger;
 
-    public ResumableHttpDownloader(HttpClient httpClient, ISignatureValidator signatureValidator)
+    public ResumableHttpDownloader(HttpClient httpClient, ISignatureValidator signatureValidator, IAppLogger? logger = null)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _signatureValidator = signatureValidator ?? throw new ArgumentNullException(nameof(signatureValidator));
+        _logger = logger ?? AmbientAppLogger.Instance;
     }
 
     public async Task<string> DownloadAsync(
@@ -37,6 +40,17 @@ public sealed class ResumableHttpDownloader : IResumableDownloader
 
         string partPath = destinationPath + ".part";
         long existingBytes = File.Exists(partPath) ? new FileInfo(partPath).Length : 0;
+
+        _logger.Log(
+            LogLevel.Debug,
+            "download.start",
+            existingBytes > 0 ? "Retomando download de pacote." : "Iniciando download de pacote.",
+            new Dictionary<string, object?>
+            {
+                ["host"] = Uri.TryCreate(url, UriKind.Absolute, out Uri? parsedUri) ? parsedUri.Host : "invalid",
+                ["resumeFromBytes"] = existingBytes,
+                ["hasExpectedChecksum"] = !string.IsNullOrWhiteSpace(expectedSha256)
+            });
 
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         if (existingBytes > 0)
@@ -66,11 +80,13 @@ public sealed class ResumableHttpDownloader : IResumableDownloader
             if (!validHash)
             {
                 File.Delete(partPath);
+                _logger.Log(LogLevel.Warning, "download.checksum", "Checksum SHA-256 invalido; arquivo descartado.");
                 throw new InvalidOperationException($"Checksum SHA-256 inválido para o arquivo baixado de '{url}'.");
             }
         }
 
         File.Move(partPath, destinationPath, overwrite: true);
+        _logger.Log(LogLevel.Debug, "download.complete", "Download de pacote concluido.");
         return destinationPath;
     }
 }

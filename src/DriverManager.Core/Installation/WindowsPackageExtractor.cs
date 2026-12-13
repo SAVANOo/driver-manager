@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using DriverManager.Core.Observability;
 using DriverManager.Core.System;
 
 namespace DriverManager.Core.Installation;
@@ -9,10 +10,12 @@ namespace DriverManager.Core.Installation;
 public sealed class WindowsPackageExtractor : IPackageExtractor
 {
     private readonly IProcessRunner _processRunner;
+    private readonly IAppLogger _logger;
 
-    public WindowsPackageExtractor(IProcessRunner processRunner)
+    public WindowsPackageExtractor(IProcessRunner processRunner, IAppLogger? logger = null)
     {
         _processRunner = processRunner ?? throw new ArgumentNullException(nameof(processRunner));
+        _logger = logger ?? AmbientAppLogger.Instance;
     }
 
     public async Task<IReadOnlyList<string>> ExtractAndFindInfFilesAsync(
@@ -56,9 +59,21 @@ public sealed class WindowsPackageExtractor : IPackageExtractor
             throw new NotSupportedException($"Formato de pacote não suportado para extração automática: '{ext}'.");
         }
 
-        return Directory
+        string[] infFiles = Directory
             .GetFiles(extractDirectory, "*.inf", SearchOption.AllDirectories)
             .OrderBy(static p => p, StringComparer.OrdinalIgnoreCase)
             .ToArray();
+
+        _logger.Log(
+            LogLevel.Information,
+            "extract.complete",
+            "Pacote de driver extraido.",
+            new Dictionary<string, object?>
+            {
+                ["format"] = ext,
+                ["infCount"] = infFiles.Length
+            });
+
+        return infFiles;
     }
 }

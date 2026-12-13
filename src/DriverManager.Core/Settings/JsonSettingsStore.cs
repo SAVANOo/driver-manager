@@ -1,4 +1,5 @@
 using System.Text.Json;
+using DriverManager.Core.Observability;
 
 namespace DriverManager.Core.Settings;
 
@@ -39,8 +40,14 @@ public sealed class JsonSettingsStore
             AppSettings? loaded = await JsonSerializer.DeserializeAsync<AppSettings>(stream, JsonOptions, cancellationToken);
             return loaded ?? new AppSettings();
         }
-        catch
+        catch (Exception ex)
         {
+            AppLog.Current.Log(
+                LogLevel.Warning,
+                "settings.load",
+                "Falha ao ler configuracoes; usando padroes.",
+                new Dictionary<string, object?> { ["path"] = _settingsPath },
+                ex);
             return new AppSettings();
         }
     }
