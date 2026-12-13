@@ -19,3 +19,6 @@ TestResults/
 *.db
 *.db-shm
 *.db-wal
+
+# Goal Mode run artifacts (Rule 3.13)
+.goal/
