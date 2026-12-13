@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 18 cartões concluídos (15 P0, 3 P1) · 74 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 19 cartões concluídos (16 P0, 3 P1) · 73 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -38,7 +38,7 @@
 
 ### Fila P0 (ordem sugerida de execução)
 
-> Esta fila é um **índice de prioridade**, não uma coluna do Kanban: cada cartão continua na tabela da sua frente. **15 P0 já concluídos** (`TEST-01`, `OBS-01`, `SEC-01..04`, `ARCH-01`, `DATA-01`, `DIST-01`, `DOC-01`, `UI-03`, `A11Y-01`, `A11Y-02`, `TYPE-01`, `TYPE-02`).
+> Esta fila é um **índice de prioridade**, não uma coluna do Kanban: cada cartão continua na tabela da sua frente. **16 P0 já concluídos** (`TEST-01`, `OBS-01`, `SEC-01..04`, `ARCH-01`, `DATA-01`, `DIST-01`, `DOC-01`, `UI-03`, `A11Y-01`, `A11Y-02`, `TYPE-01`, `TYPE-02`).
 
 | Ordem | ID | Cartão | Por que primeiro |
 | --- | --- | --- | --- |
@@ -46,7 +46,6 @@
 | 2 | `TEST-02` | Testes de parsing de opções e exit codes da CLI | Cobre o parser recém-unificado |
 | 3 | `UI-01` | Migrar Desktop para MVVM (`ICommand`, ViewModels) | Habilita `A11Y`, `PROD`, `TEST-04` |
 | 4 | `UI-02` | Centralizar strings de UI em recursos | Pré-req de i18n e de testes de texto |
-| 5 | `PROD-01` | Paridade de fontes do scan no Desktop (Update Catalog + online) | Desktop esconde metade do catálogo |
 
 ### Frente A — Tipografia & Fontes (`TYPE`)
 
@@ -143,7 +142,6 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
-| `PROD-01` | P0 | Paridade de fontes no Desktop: incluir `MicrosoftUpdateCatalogProvider` (toggle) e `--online` (WUA online) em Configurações | Toggle ligado consulta o Catalog e respeita cache/ignorados; teste do `ScanOptions` compartilhado; scan funcional offline também |
 | `PROD-02` | P1 | Gestão de ignorados na UI: listar, adicionar, remover e desfazer | Operações refletem no próximo scan; paridade com `ignore list/add/remove`; testes de ViewModel + repositório |
 | `PROD-03` | P1 | Ação contextual "Ignorar esta atualização" (menu/overflow, nunca botão redundante por linha) com toast de desfazer | Estilo documentado no style-guide; item ignorado some do scan; desfazer restaura; teste de ViewModel |
 | `PROD-04` | P1 | Progresso por item com fases (backup → download → validação → instalação) e cancelamento | Orquestrador reporta progresso por fase; UI mostra etapa atual e permite cancelar; teste do orquestrador com progresso |
@@ -228,3 +226,4 @@
 | `TYPE-02` | P0 | `design-preview.html` sem CDN de fonte | Google Fonts removido; `@font-face` local em `docs/references/fonts` + OFL |
 | `PERF-05` | P1 | Cancelamento real do scan (`Esc`) | `CancellationTokenSource` no `RunScanAsync`; cancelar encerra, loga e restaura a UI |
 | `ARCH-01` | P0 | Composition root único no Core (`AppServiceGraph`) para CLI e Desktop | Grafo expõe 13 serviços e é usado por `Program.cs`, `MainWindow` e `ElevationHost`; 3 testes (resolução, isolamento, Dispose) |
+| `PROD-01` | P0 | Paridade de fontes do scan entre CLI e Desktop (`ScanProviderFactory`) | Desktop expõe toggles WUA online e Update Catalog persistidos; CLI usa a mesma factory; 5 testes de seleção de fontes |
