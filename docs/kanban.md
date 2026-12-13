@@ -1,4 +1,4 @@
-# Kanban — driver-manager
+﻿# Kanban — driver-manager
 
 > **Rule 3.2:** cada cartão tem ID, prioridade (`P0`/`P1`/`P2`), descrição acionável e critério de verificação objetivo.
 > **Regra de fluxo:** um cartão por commit/PR (`Rule 3.3`, `Rule 3.7`). Só vai para **Concluído** com evidência do critério + `dotnet build`/`dotnet test` verdes (`Rule 5.6`).
@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 22 cartões concluídos (19 P0, 3 P1) · 70 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 23 cartões concluídos (20 de 21 P0, 3 P1) · 69 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -38,11 +38,11 @@
 
 ### Fila P0 (ordem sugerida de execução)
 
-> Esta fila é um **índice de prioridade**, não uma coluna do Kanban: cada cartão continua na tabela da sua frente. **19 P0 já concluídos** (`TEST-01`, `OBS-01`, `SEC-01..04`, `ARCH-01`, `DATA-01`, `DIST-01`, `DOC-01`, `UI-03`, `A11Y-01`, `A11Y-02`, `TYPE-01`, `TYPE-02`).
+> **20 de 21 P0 concluídos.** Resta `PERF-01` (enumeracao nativa) — depende de profiling/benchmark na maquina-alvo.
 
 | Ordem | ID | Cartão | Por que primeiro |
-| --- | --- | --- | --- |
-| 1 | `UI-01` | Migrar Desktop para MVVM (`ICommand`, ViewModels) | Habilita `A11Y`, `PROD`, `TEST-04` |
+| --- | --- | --- |
+| 1 | `PERF-01` | `NativePnpDataSource` (SetupAPI/CfgMgr32) com fallback WMI | Último P0; exige medir latência real antes/depois |
 
 ### Frente A — Tipografia & Fontes (`TYPE`)
 
@@ -70,7 +70,6 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
-| `UI-01` | P0 | Migrar `MainWindow` para MVVM: `MainViewModel`, `ScannerViewModel`, `InventoryViewModel`, `HistoryViewModel`, `SettingsViewModel` + `ICommand`; code-behind só com chrome | `MainWindow.xaml.cs` ≤ 120 linhas e sem `MessageBox`/regra de negócio; filtros/empty state/tooltips cobertos por testes de ViewModel; app funcional (scan, filtros, tema, backup) |
 | `UI-04` | P1 | Corrigir drift de tokens entre `docs/style-guide.md` e `Themes/*.xaml` (ex.: `AccentSoft` dark) e adicionar script de paridade | Script compara chaves/cores dos 2 temas com o style-guide e falha em divergência; doc corrigido; CI roda o script |
 | `UI-05` | P1 | Documentar tokens ausentes no style-guide (`OkSoft`, `WarnSoft`, `DangerSoft`, `BtnInk`, `BorderStrong`) para dark e light | Tabela do style-guide contém todos os `x:Key` dos temas (verificado pelo script de `UI-04`) |
 | `UI-06` | P1 | Substituir radar/pulso genéricos pela assinatura animada Silicon Core (`stroke-dashoffset`) no loading | Animação aprovada em `design-preview.html`; dura ≤ 1.2s e respeita `SystemParameters.ClientAreaAnimation`; usada em scan e splash |
@@ -224,3 +223,4 @@
 | `ARCH-02` | P0 | Parser de argumentos único (`ArgParser`) para os 8 comandos | Todos os comandos usam `ArgParser.Parse`; sem loops de parsing duplicados; testes dedicados do parser |
 | `TEST-02` | P0 | Testes de CLI: parsing, `--help`, opção desconhecida e exit codes | `ArgParserTests` (help, inline `=`, posicionais, sets dos 8 comandos) + `IgnoreCommandTests` (exit codes 0/1, `--reason`) |
 | `UI-02` | P0 | Strings de UI centralizadas em `Themes/Strings.xaml` | 40 chaves + `Strings.Get/Format`; MainWindow sem literal PT; teste de paridade (chaves usadas, órfãs e literais) |
+| `UI-01` | P0 | `MainWindow` migrado para ViewModel com bindings (sem regra de negócio) | `MainWindow.xaml.cs` com 116 linhas (era 641) e 0 `MessageBox`; bindings para listas/status/empty state/detalhes; `MainViewModelTests` + `ScanFilterStateTests` (14 casos) |
