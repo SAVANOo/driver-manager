@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 86 cartões concluídos (21 de 21 P0, 42 P1, 23 P2) · 7 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 87 cartões concluídos (21 de 21 P0, 42 P1, 24 P2) · 6 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -40,7 +40,6 @@
 
 | ID | Prioridade | Frente | Cartão | Critério de verificação |
 | --- | --- | --- | --- | --- |
-| `PROD-09` | P2 | `PROD` | Spike de modo offline (exportar inventário → baixar em outra máquina → importar) | Spike documentado com fluxo e limitações em `docs/`; decisão de seguir/descartar registrada |
 | `PROD-10` | P2 | `PROD` | Spike de limpeza de dispositivos fantasma (Fase 3) | Análise de risco/segurança documentada; nenhum código destrutivo sem plano aprovado |
 | `PROD-11` | P2 | `PROD` | Busca/filtro no histórico + detalhe da operação (notas, backup, tempo) | Filtrar por dispositivo/status funciona; detalhe mostra dados sem expor caminho interno cru |
 | `DIST-05` | P2 | `DIST` | Empacotador (MSIX/Inno) com upgrade limpo e desinstalação que preserva dados do usuário | Instalar → atualizar → desinstalar testado; dados em `%LOCALAPPDATA%` preservados por padrão |
@@ -61,6 +60,7 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
+| PROD-09 | P2 | Spike de modo offline (exportar inventário → baixar em outra máquina → importar) | Fluxo em 3 etapas (export inventário versionado → resolve somente Update Catalog + bundle com manifesto/SHA-256/assinatura → import com `--dry-run`/backup/`pnputil`/rollback), limitações (cobertura do catálogo, licenciamento, `.exe`/`.msi` fora do MVP, Hardware IDs vs DeviceId, segurança/LGPD) e decisão **seguir** em escopo CLI faseado registrados em `docs/offline-mode-spike.md`; sem alteração de código de produto (spike) |
 | PROD-08 | P2 | Agendamento de verificação periódica via Task Scheduler (opt-in) | `ScheduledScanTask` gera os argumentos `schtasks /Create|/Delete|/Query` da tarefa semanal `DriverManager-ScheduledScan` (domingo 10:00, ação `DriverManager.exe --scheduled-scan`); `WindowsTaskSchedulerScanManager` cria/remove via `IProcessRunner`; toggle opt-in (padrão `false`) em Configurações persiste `ScheduledScanEnabled` e aciona o manager; `ScheduledScanHost` executa a verificação silenciosa; `ScheduledScanTaskTests` (8) cobrem geração do comando, criar/remover, falha do schtasks, `IsEnabled` e toggle/persistência no `MainViewModel`; documentado em `README.md`; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 424 verdes |
 | OBS-04 | P2 | Exibir timings/falhas de provedor em uma tela "Diagnóstico" no Desktop | Tela `ViewDiagnostics`/`NavDiagnostics` lista provedor, tempo, status e último erro via `ProviderDiagnosticRow.FromTimings` a partir de `ScanTimings`/`ProviderScanTiming.LastError` (`PERF-02`); `ProviderDiagnosticTests` (4) + `ScanTimingsCollectorTests` + `DriverScanCoordinatorTests`; screenshot real em `.goal/evidence/obs04/diagnostics.png` e fluxo documentado em `docs/diagnostics-desktop.md` (app sem login, captura em Modo Leitura); corrigida ordem dos tokens em `Controls.xaml` que impedia o boot; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 416 verdes |
 | TEST-06 | P2 | Fixtures versionadas reais do Update Catalog (5+ snapshots) e teste offline do parser | 6 snapshots reais versionados em `tests/Fixtures/catalog/` (5 buscas + 1 DownloadDialog, proveniência no `README.md`) exercitados por `UpdateCatalogFixtureTests` sem rede; `dotnet build -c Release` 0 warnings/0 erros e `dotnet test -c Release` 412 verdes |
