@@ -33,26 +33,29 @@ public partial class MainWindow
         RetentionMaxBackupsBox.Text = settings.MaxBackups.ToString(System.Globalization.CultureInfo.InvariantCulture);
         _isInitializingControls = false;
     }
-    private async void OnThemeComboChanged(object sender, SelectionChangedEventArgs e)
+    private void OnThemeComboChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!_isInitializingControls && ThemeCombo.SelectedItem is ComboBoxItem item)
         {
-            await _vm.ChangeThemeAsync(item.Tag?.ToString() ?? "dark");
+            string theme = item.Tag?.ToString() ?? "dark";
+            _ = RunSafeAsync(() => _vm.ChangeThemeAsync(theme), "ui.theme");
         }
     }
-    private async void OnSettingsToggleChanged(object sender, RoutedEventArgs e)
+    private void OnSettingsToggleChanged(object sender, RoutedEventArgs e)
     {
         if (_isInitializingControls)
         {
             return;
         }
-        await _vm.SaveSettingsFromUiAsync(
-            startWithWindows: SwitchStartWithWindows.IsChecked == true,
-            autoScan: SwitchAutoScan.IsChecked == true,
-            autoBackup: SwitchAutoBackup.IsChecked == true,
-            includeOptional: SwitchIncludeOptional.IsChecked == true,
-            onlineWua: SwitchOnlineWua.IsChecked == true,
-            includeCatalog: SwitchIncludeCatalog.IsChecked == true);
+        _ = RunSafeAsync(
+            () => _vm.SaveSettingsFromUiAsync(
+                startWithWindows: SwitchStartWithWindows.IsChecked == true,
+                autoScan: SwitchAutoScan.IsChecked == true,
+                autoBackup: SwitchAutoBackup.IsChecked == true,
+                includeOptional: SwitchIncludeOptional.IsChecked == true,
+                onlineWua: SwitchOnlineWua.IsChecked == true,
+                includeCatalog: SwitchIncludeCatalog.IsChecked == true),
+            "ui.settings");
     }
     private static int ParsePositiveInt(string? raw, int fallback) =>
         int.TryParse(raw, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int value) && value > 0

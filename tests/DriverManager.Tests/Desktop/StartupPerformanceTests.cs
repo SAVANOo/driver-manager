@@ -28,7 +28,7 @@ public sealed class StartupPerformanceTests : IDisposable
     {
         string codeBehind = File.ReadAllText(DesktopFile("MainWindow.xaml.cs"));
 
-        Assert.Contains("Loaded += (_, _) => _ = StartStartupAsync();", codeBehind, StringComparison.Ordinal);
+        Assert.Contains("Loaded += (_, _) => _ = RunSafeAsync(StartStartupAsync, \"ui.startup\");", codeBehind, StringComparison.Ordinal);
         Assert.Contains("Dispatcher.Yield(DispatcherPriority.Render)", codeBehind, StringComparison.Ordinal);
         Assert.Contains("_vm.StartBackgroundScan()", codeBehind, StringComparison.Ordinal);
         Assert.DoesNotContain("Loaded += async (_, _) => await _vm.InitializeAsync();", codeBehind, StringComparison.Ordinal);
