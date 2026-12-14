@@ -59,7 +59,7 @@ Ações de escrita — instalar, atualizar, backup, rollback e ponto de restaura
 - Preferências: `%LOCALAPPDATA%\DriverManager\settings.json`.
 - Logs: `%LOCALAPPDATA%\DriverManager\logs\driver-manager-AAAAMMDD.log` (JSON Lines, rotação diária, retenção de 14 dias).
 - Retenção: `settings.json` define `CacheRetentionDays` (padrão 30), `TemporaryDownloadRetentionDays` (padrão 30) e `MaxBackups` (padrão 200); `cleanup` ou o botão em Configurações registra em `operations.log` o que foi removido e nunca apaga backup referenciado por histórico com rollback disponível.
-- Diagnóstico somente leitura: `driver-manager doctor [--json]` verifica versão, privilégio de admin, enumeração PnP, banco local (schema/integridade), fontes de interface, conectividade com o Update Catalog e autostart, sem criar logs, backups ou alterar o banco.
+- Diagnóstico somente leitura: `driver-manager doctor [--json]` verifica versão, privilégio de admin, enumeração PnP, banco local (schema/integridade), fontes de interface, conectividade com o Update Catalog, autostart e o próprio executável (SHA-256 e assinatura Authenticode), sem criar logs, backups ou alterar o banco.
 
 ## Comandos CLI
 

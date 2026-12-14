@@ -8,7 +8,7 @@ namespace DriverManager.Core.Diagnostics;
 
 /// <summary>
 /// Executa o diagnóstico completo do ambiente (versão, admin, PnP, banco,
-/// fontes, rede e autostart) sem escrever arquivos nem alterar o banco.
+/// fontes, rede, autostart e o próprio binário) sem escrever arquivos nem alterar o banco.
 /// </summary>
 public sealed class DoctorService
 {
@@ -19,6 +19,7 @@ public sealed class DoctorService
     private readonly IDoctorFontProbe _fontProbe;
     private readonly IDoctorNetworkProbe _networkProbe;
     private readonly IStartupManager _startupManager;
+    private readonly IDoctorBinaryProbe _binaryProbe;
 
     public DoctorService(
         string version,
@@ -27,7 +28,8 @@ public sealed class DoctorService
         IDoctorDatabaseProbe databaseProbe,
         IDoctorFontProbe fontProbe,
         IDoctorNetworkProbe networkProbe,
-        IStartupManager startupManager)
+        IStartupManager startupManager,
+        IDoctorBinaryProbe binaryProbe)
     {
         _version = string.IsNullOrWhiteSpace(version) ? throw new ArgumentException("Version cannot be empty.", nameof(version)) : version;
         _privilegeChecker = privilegeChecker ?? throw new ArgumentNullException(nameof(privilegeChecker));
@@ -36,6 +38,7 @@ public sealed class DoctorService
         _fontProbe = fontProbe ?? throw new ArgumentNullException(nameof(fontProbe));
         _networkProbe = networkProbe ?? throw new ArgumentNullException(nameof(networkProbe));
         _startupManager = startupManager ?? throw new ArgumentNullException(nameof(startupManager));
+        _binaryProbe = binaryProbe ?? throw new ArgumentNullException(nameof(binaryProbe));
     }
 
     public static DoctorService CreateDefault() =>
@@ -46,7 +49,8 @@ public sealed class DoctorService
             new ReadOnlyDatabaseProbe(SqliteStateRepository.GetDefaultDatabasePath()),
             new SystemFontDoctorProbe(),
             new HttpNetworkDoctorProbe(),
-            new WindowsRegistryStartupManager());
+            new WindowsRegistryStartupManager(),
+            new SelfBinaryDoctorProbe());
 
     public async Task<DoctorReport> CreateReportAsync(CancellationToken cancellationToken = default)
     {
@@ -56,12 +60,14 @@ public sealed class DoctorService
         DoctorCheckResult fonts = SafeFonts();
         DoctorCheckResult network = await SafeNetworkAsync(cancellationToken);
         DoctorCheckResult autostart = SafeAutostart();
+        DoctorBinaryResult binary = await SafeBinaryAsync(cancellationToken);
 
         bool healthy = pnp.Status != DoctorStatus.Error
             && database.Status != DoctorStatus.Error
             && fonts.Status != DoctorStatus.Error
             && network.Status != DoctorStatus.Error
-            && autostart.Status != DoctorStatus.Error;
+            && autostart.Status != DoctorStatus.Error
+            && binary.Status != DoctorStatus.Error;
 
         return new DoctorReport(
             Version: _version,
@@ -71,6 +77,7 @@ public sealed class DoctorService
             Fonts: fonts,
             Network: network,
             Autostart: autostart,
+            Binary: binary,
             Healthy: healthy);
     }
 
@@ -167,6 +174,23 @@ public sealed class DoctorService
                 DoctorStatus.Warning,
                 $"Falha na verificação de rede ({ex.GetType().Name}).",
                 new Dictionary<string, string> { ["errorType"] = ex.GetType().Name });
+        }
+    }
+
+    private async Task<DoctorBinaryResult> SafeBinaryAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _binaryProbe.InspectAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            return new DoctorBinaryResult(
+                Path: string.Empty,
+                Sha256: string.Empty,
+                AuthenticodeStatus: "Unknown",
+                Status: DoctorStatus.Warning,
+                Summary: $"Falha ao verificar o próprio binário ({ex.GetType().Name}).");
         }
     }
 

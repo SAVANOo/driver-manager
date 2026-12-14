@@ -17,3 +17,9 @@ public interface IDoctorNetworkProbe
 {
     Task<DoctorCheckResult> CheckAsync(CancellationToken cancellationToken = default);
 }
+
+/// <summary>Inspeciona o próprio executável em execução (hash SHA-256 e assinatura Authenticode).</summary>
+public interface IDoctorBinaryProbe
+{
+    Task<DoctorBinaryResult> InspectAsync(CancellationToken cancellationToken = default);
+}

@@ -65,6 +65,7 @@ internal static class DoctorCommand
         await output.WriteLineAsync($"Fontes: {FormatCheck(report.Fonts)}");
         await output.WriteLineAsync($"Rede: {FormatCheck(report.Network)}");
         await output.WriteLineAsync($"Autostart: {FormatCheck(report.Autostart)}");
+        await output.WriteLineAsync($"Binário: [{report.Binary.Status}] {report.Binary.Summary} sha256={report.Binary.Sha256} authenticode={report.Binary.AuthenticodeStatus}");
         await output.WriteLineAsync($"Resultado: {(report.Healthy ? "OK" : "FALHA")}");
     }
 
@@ -76,7 +77,8 @@ internal static class DoctorCommand
             Uso: driver-manager doctor [--json]
 
             Executa diagnóstico somente leitura: versão, admin, PnP, banco (schema/integridade),
-            fontes, rede e autostart. Nenhum arquivo ou registro é alterado.
+            fontes, rede, autostart e o próprio executável (SHA-256 e Authenticode).
+            Nenhum arquivo ou registro é alterado.
 
             Opções:
               --json    Emite o relatório em JSON

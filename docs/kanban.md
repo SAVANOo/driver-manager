@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 77 cartões concluídos (21 de 21 P0, 42 P1, 14 P2) · 16 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 78 cartões concluídos (21 de 21 P0, 42 P1, 15 P2) · 15 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -40,7 +40,6 @@
 
 | ID | Prioridade | Frente | Cartão | Critério de verificação |
 | --- | --- | --- | --- | --- |
-| `SEC-09` | P2 | `SEC` | Publicar SHA-256 do executável e verificar assinatura do próprio binário no `doctor` | `doctor` reporta status Authenticode do exe e hash; release publica ambos; validação manual documentada |
 | `SEC-10` | P2 | `SEC` | Documentar e reduzir superfície COM/WUA (isolamento de falhas, timeout, thread apartment) | Nota técnica em ADR; WUA roda isolado com timeout e erro tipado; teste de falha de COM não derruba o scan |
 | `ARCH-08` | P2 | `ARCH` | Revisar `VersionRankingEngine`/`VersionComparer`: eliminar ramos duplicados e usar tabelas/mapas (`Rule 6.5`) | Testes existentes permanecem verdes; complexidade reduzida (sem `switch` extenso) e revisão no PR |
 | `ARCH-09` | P2 | `ARCH` | Eliminar `async void`: handlers retornam `Task`/usam comando com try-catch central | `grep "async void"` apenas no ponto permitido (handler de evento top-level com `SafeExecute`); teste simula exceção sem crash |
@@ -160,3 +159,4 @@
 | `UI-12` | P2 | `UI` | Corrigir `WindowChrome`: maximização vs taskbar, snap layouts e duplo-clique no título | `WindowChromeInterop` + `WM_GETMINMAXINFO` limita `ptMaxSize`/`ptMaxPosition` à área útil do monitor atual (1 ou 2 monitores, inclusive coordenadas negativas), `WM_NCHITTEST` devolve `HTMAXBUTTON` na região do `MaximizeRestoreButton` (Snap Layouts no hover) e `WM_NCLBUTTONDBLCLK` em `HTCAPTION` alterna maximizado/restaurado; `WindowChromeTests` (7: taskbar inferior/left em secundário/monitor abaixo, hit-test do botão, toggle, lParam negativo, wiring XAML/WndProc); `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 380 verdes |
 | `UI-13` | P2 | `UI` | Auditar raios concêntricos (12/10/8/6) e remover valores avulsos | Tokens `RadiusWindow`/`RadiusCard`/`RadiusControl`/`RadiusBadge` (+ `RadiusWindowTop`/`RadiusWindowBottom`) declarados em `Themes/Controls.xaml` e usados em todos os XAML + `SkeletonList`; `grep -rn 'CornerRadius="[^{]' src/DriverManager.Desktop --include="*.xaml"` vazio; `RadiusTokenTests` (3); auditoria visual dark/light em `.goal/evidence/ui13/dark.png` e `light.png` (raios 12/10/8/6, badges 5px avulsos removidos, sem clipping); `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 382 verdes (1 teste legado WUA real `RunScanAsync_WithForceRefresh...` sem resposta do Windows Update neste ambiente) |
 | `UI-14` | P2 | `UI` | Unificar estados vazio/erro/loading em um controle reutilizável (`StateView`) | `StateViewState` no Core + controle WPF reutilizável `StateView` (`Themes/StateView.cs` + template em `Themes/Controls.xaml`) usado por `ScanState`, `InventoryState` e `HistoryState` nas 3 telas (`MainWindow.xaml`); `MainViewModelTests` cobrem loading/vazio/erro/filtro e textos dos 3 estados; `StateViewTests` (3) garantem o mesmo controle nas 3 telas; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 391 verdes |
+| `SEC-09` | P2 | `SEC` | Publicar SHA-256 do executável e verificar assinatura do próprio binário no `doctor` | `IDoctorBinaryProbe`/`SelfBinaryDoctorProbe` + `DoctorBinaryResult` no Core: `doctor` (humano e `--json`, campo `binary`) reporta `sha256` e `authenticodeStatus` do executável em execução (mapeamento `Valid`→`Ok`, `Unsigned`/`Unknown`→`Warning`, `Invalid`→`Error`); `release-info.json`/`SHA256SUMS.txt` do `publish.ps1` publicam hash e status/signatário; validação manual documentada em `docs/distribution.md`; evidência local: `DriverManager.Cli.exe doctor --json` → `binary.sha256=f87808682c3fd202b480e7c02d2e290b22cb2911b7c94ffe03f60f625e6efc71` idêntico ao `Get-FileHash`, `authenticodeStatus=Unsigned`/`Warning`; `DoctorServiceTests` (+4) e `SelfBinaryDoctorProbeTests` (3); `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 397 verdes |
