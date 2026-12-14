@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 68 cartões concluídos (21 de 21 P0, 42 P1, 5 P2) · 24 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 69 cartões concluídos (21 de 21 P0, 42 P1, 6 P2) · 23 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -40,7 +40,6 @@
 
 | ID | Prioridade | Frente | Cartão | Critério de verificação |
 | --- | --- | --- | --- | --- |
-| `PERF-06` | P2 | `PERF` | Downloads paralelos com `SemaphoreSlim` (limite configurável) e progresso por item | Testes cobrem limite de concorrência, progresso reportado e retomada; download de 2 pacotes não excede o limite |
 | `PERF-07` | P2 | `PERF` | Evitar rebind total do inventário a cada snapshot parcial (comparar hash/contagem + último item) | Teste de ViewModel confirma que `BindInventory` não reatribui `ItemsSource` quando o inventário é idêntico |
 | `PERF-08` | P2 | `PERF` | Reduzir cold start: inicialização assíncrona do SQLite/serviços e janela interativa antes do scan | Medição documentada `< 1.5s` até janela interativa; auto-scan continua em background sem travar a UI |
 | `PERF-09` | P2 | `PERF` | Cachear resultados WUA no `catalog_cache` com TTL e invalidação manual | Segundo scan dentro do TTL não executa COM WUA (mock com contador); botão "Forçar atualização" limpa cache |
@@ -118,6 +117,7 @@
 | `UI-02` | P0 | Strings de UI centralizadas em `Themes/Strings.xaml` | 40 chaves + `Strings.Get/Format`; MainWindow sem literal PT; teste de paridade (chaves usadas, órfãs e literais) |
 | `UI-01` | P0 | `MainWindow` migrado para ViewModel com bindings (sem regra de negócio) | `MainWindow.xaml.cs` com 116 linhas (era 641) e 0 `MessageBox`; bindings para listas/status/empty state/detalhes; `MainViewModelTests` + `ScanFilterStateTests` (14 casos) |
 | `PERF-03` | P1 | WAL + pooling + busy_timeout no SQLite | Pooling=true e pragmas aplicados na inicialização; teste afirma `journal_mode=wal`; suíte verde |
+| `PERF-06` | P2 | Downloads paralelos com `SemaphoreSlim` (limite configurável) e progresso por item | `ParallelDownloadCoordinator` com `SemaphoreSlim` (concorrência configurável), `DownloadBytesProgress`/`DownloadItemProgress` por item e retomada via `ResumableHttpDownloader`; `ParallelDownloadCoordinatorTests` (5) cobrem limite (2 pacotes com limite 1 → máx. 1 simultâneo), progresso por item/completude, retomada `.part` via Range e falha isolada; `dotnet test -c Release` 353 verdes |
 | `DATA-02` | P1 | `IsIgnoredAsync` via `EXISTS` parametrizado e `LIMIT` em backups | Consulta única por chave (sem carregar tabela) e `GetBackupsAsync(limit)`; 3 testes |
 | `UI-04` | P1 | Paridade de tokens entre temas e style guide | `ThemeTokenParityTests`: mesmas chaves dark/light e todas as cores iguais às do `style-guide.md` |
 | `DIST-02` | P1 | `savano.app.json` coerente com o app real | `supportsTrayLaunch: false` (sem tray), runtime/portas justificados; schema válido |

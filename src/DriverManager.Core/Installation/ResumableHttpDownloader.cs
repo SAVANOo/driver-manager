@@ -35,6 +35,7 @@ public sealed class ResumableHttpDownloader : IResumableDownloader
         string url,
         string destinationPath,
         string? expectedSha256 = null,
+        IProgress<DownloadBytesProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(url))
@@ -94,7 +95,12 @@ public sealed class ResumableHttpDownloader : IResumableDownloader
         bool appendMode = existingBytes > 0 && response.StatusCode == HttpStatusCode.PartialContent;
         FileMode fileMode = appendMode ? FileMode.Append : FileMode.Create;
         long written = appendMode ? existingBytes : 0;
+        long? totalBytes = declaredLength is null
+            ? null
+            : appendMode ? existingBytes + declaredLength : declaredLength;
         bool exceededLimit = false;
+
+        progress?.Report(new DownloadBytesProgress(written, totalBytes));
 
         await using (var fileStream = new FileStream(partPath, fileMode, FileAccess.Write, FileShare.None))
         await using (Stream networkStream = await response.Content.ReadAsStreamAsync(timeoutSource.Token))
@@ -111,6 +117,7 @@ public sealed class ResumableHttpDownloader : IResumableDownloader
                 }
 
                 await fileStream.WriteAsync(buffer.AsMemory(0, read), timeoutSource.Token);
+                progress?.Report(new DownloadBytesProgress(written, totalBytes));
             }
         }
 

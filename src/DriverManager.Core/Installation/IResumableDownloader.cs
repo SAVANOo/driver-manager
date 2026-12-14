@@ -9,5 +9,6 @@ public interface IResumableDownloader
         string url,
         string destinationPath,
         string? expectedSha256 = null,
+        IProgress<DownloadBytesProgress>? progress = null,
         CancellationToken cancellationToken = default);
 }
