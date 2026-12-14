@@ -51,6 +51,7 @@
 
     <sys:String x:Key="ThemeChangedLight">Tema alterado para Claro (Crimson Light).</sys:String>
     <sys:String x:Key="ThemeChangedDark">Tema alterado para Escuro (Obsidian Crimson).</sys:String>
+    <sys:String x:Key="ThemeChangedSystem">Tema sincronizado com o Windows.</sys:String>
     <sys:String x:Key="SettingsSaved">Configurações salvas.</sys:String>
     <sys:String x:Key="SplashLoading">Carregando...</sys:String>
 

@@ -18,6 +18,7 @@ public partial class MainWindow : Window
     private readonly AppServiceGraph _services;
     private readonly MainViewModel _vm;
     private const int WmDeviceChange = 0x0219;
+    private const int WmSettingChange = 0x001A;
     private bool _isInitializingControls = true;
     public static RoutedCommand ScanNowCommand { get; } = new();
     public static RoutedCommand CancelScanCommand { get; } = new();
@@ -49,6 +50,11 @@ public partial class MainWindow : Window
         if (msg == WmDeviceChange && _services.Scanner is ICachedHardwareScanner cachedScanner)
         {
             cachedScanner.Invalidate();
+        }
+
+        if (msg == WmSettingChange)
+        {
+            ThemeManager.RefreshSystemTheme();
         }
 
         return IntPtr.Zero;

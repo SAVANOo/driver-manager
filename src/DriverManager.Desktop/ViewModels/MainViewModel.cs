@@ -512,12 +512,16 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public async Task ChangeThemeAsync(string theme)
     {
-        ThemeManager.ApplyTheme(theme);
-        _settings = _settings with { Theme = theme };
+        string preference = ThemeManager.NormalizePreference(theme);
+        ThemeManager.ApplyTheme(preference);
+        _settings = _settings with { Theme = preference };
         await _settingsStore.SaveAsync(_settings);
-        StatusText = string.Equals(theme, "light", StringComparison.OrdinalIgnoreCase)
-            ? Strings.Get("ThemeChangedLight")
-            : Strings.Get("ThemeChangedDark");
+        StatusText = preference switch
+        {
+            ThemeManager.LightPreference => Strings.Get("ThemeChangedLight"),
+            ThemeManager.SystemPreference => Strings.Get("ThemeChangedSystem"),
+            _ => Strings.Get("ThemeChangedDark")
+        };
     }
 
     public Task SaveSettingsFromUiAsync(
