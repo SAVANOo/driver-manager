@@ -2,9 +2,16 @@ using System.Text;
 using DriverManager.Cli.Commands;
 using DriverManager.Core;
 using DriverManager.Core.Composition;
+using DriverManager.Core.Diagnostics;
 using DriverManager.Core.Observability;
 
 Console.OutputEncoding = Encoding.UTF8;
+
+if (args.Length > 0 && string.Equals(args[0], "doctor", StringComparison.OrdinalIgnoreCase))
+{
+    // doctor é estritamente somente leitura: não cria logger/auditoria em disco.
+    return await DoctorCommand.RunAsync(args[1..], DoctorService.CreateDefault());
+}
 
 using var logger = new FileAppLogger();
 AppLog.Current = logger;
@@ -96,6 +103,7 @@ static void PrintHelp()
           history     Exibe histórico de instalações e rollbacks
           ignore      Gerencia dispositivos/pacotes ignorados
           privacy     Exporta ou apaga dados pessoais locais (LGPD)
+          doctor      Diagnóstico somente leitura (versão, PnP, banco, fontes, rede, autostart)
 
         Opções globais:
           -h, --help      Exibe esta ajuda
