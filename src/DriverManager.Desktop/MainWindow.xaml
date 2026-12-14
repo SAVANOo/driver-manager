@@ -639,6 +639,7 @@
 
                     <!-- 4. SETTINGS VIEW -->
                     <Grid x:Name="ViewSettings" Visibility="Collapsed" Margin="22,20">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
                             <TextBlock Text="Configurações &amp; Inicialização" FontSize="{StaticResource FontSizeDisplay}" FontWeight="Bold" />
                             <TextBlock Text="Tema visual, inicialização automática com o Windows e políticas de proteção"
@@ -721,7 +722,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14">
+                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
                                 <Grid>
                                     <StackPanel>
                                         <TextBlock Text="Incluir componentes opcionais em 'Atualizar Todos'" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
@@ -732,7 +733,32 @@
                                               Checked="OnSettingsToggleChanged" Unchecked="OnSettingsToggleChanged" />
                                 </Grid>
                             </Border>
+
+                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="Privacidade &amp; LGPD" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
+                                    <TextBlock Text="Exporte histórico, ignorados e backups em JSON ou apague os dados locais (histórico, ignorados, cache e logs)."
+                                               FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                    <CheckBox x:Name="SwitchEraseBackups" Content="Incluir pastas de backup exportadas ao apagar"
+                                              Foreground="{DynamicResource TextBrush}" Margin="0,12,0,0"
+                                              AutomationProperties.Name="Incluir pastas de backup exportadas ao apagar dados"
+                                              AutomationProperties.HelpText="Quando marcado, pastas de backup gerenciadas também sao removidas" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                        <Button x:Name="BtnExportPrivacy" Content="Exportar dados pessoais (JSON)"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                AutomationProperties.Name="Exportar dados pessoais"
+                                                AutomationProperties.HelpText="Exporta historico, ignorados e backups para um arquivo JSON em Documentos"
+                                                Margin="0,0,8,0" Click="OnExportPrivacyClick" />
+                                        <Button x:Name="BtnErasePrivacy" Content="Apagar dados pessoais"
+                                                Style="{StaticResource SecondaryButtonStyle}" Foreground="{DynamicResource DangerBrush}"
+                                                AutomationProperties.Name="Apagar dados pessoais"
+                                                AutomationProperties.HelpText="Apaga banco local, historico, ignorados, cache e logs"
+                                                Click="OnErasePrivacyClick" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
+                        </ScrollViewer>
                     </Grid>
                 </Grid>
             </Grid>

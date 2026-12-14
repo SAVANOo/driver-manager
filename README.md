@@ -7,7 +7,7 @@ Gerenciador pessoal de drivers nativo para Windows (**C# / .NET 9**), com transp
 | Projeto | Papel |
 | --- | --- |
 | `src/DriverManager.Core` | Domínio e infraestrutura: enumeração PnP, provedores de catálogo (WUA, Update Catalog, Winget), ranking, backup/restauração, download/extração, SQLite, segurança (Authenticode, elevação), logging e apresentação testável |
-| `src/DriverManager.Cli` | Interface de linha de comando (`inventory`, `scan`, `backup`, `update`, `install`, `rollback`, `history`, `ignore`) |
+| `src/DriverManager.Cli` | Interface de linha de comando (`inventory`, `scan`, `backup`, `update`, `install`, `rollback`, `history`, `ignore`, `privacy`) |
 | `src/DriverManager.Desktop` | App WPF (MVVM) com Scanner, Inventário, Backup/Histórico, tema Dark/Light e elevação por operação |
 | `tests/DriverManager.Tests` | xUnit: core, segurança, persistência, CLI, ViewModels e paridade de tokens/strings |
 
@@ -40,7 +40,7 @@ Ações de escrita — instalar, atualizar, backup, rollback e ponto de restaura
 - **Scanner**: consulta WUA (offline ou online), Microsoft Update Catalog e Winget; filtros (Todos/Drivers/Jogos/Essenciais/Opcionais), empty states e skeleton de progresso; `Ctrl+R` verifica e `Esc` cancela.
 - **Inventário**: busca por nome/classe/DeviceId/Hardware ID, filtro de falhas e detalhe do dispositivo.
 - **Backup & Histórico**: exportação de drivers, ponto de restauração e rollback por registro.
-- **Configurações**: tema Dark/Light, iniciar com Windows, verificação inicial, backup automático, inclusão de opcionais, WUA online e Update Catalog.
+- **Configurações**: tema Dark/Light, iniciar com Windows, verificação inicial, backup automático, inclusão de opcionais, WUA online, Update Catalog e privacidade LGPD (exportar/apagar dados pessoais).
 - **Acessibilidade**: navegação por teclado com foco visível e nomes UIA.
 
 ## Dados e diagnóstico
@@ -64,6 +64,11 @@ dotnet run --project src/DriverManager.Cli -- scan --online --include-catalog --
 dotnet run --project src/DriverManager.Cli -- backup --device Display --dry-run
 dotnet run --project src/DriverManager.Cli -- update --all --dry-run
 dotnet run --project src/DriverManager.Cli -- rollback 1 --dry-run
+
+# Privacidade (LGPD): exportar dados pessoais ou apagar dados locais
+dotnet run --project src/DriverManager.Cli -- privacy export --out C:\temp\dados.json
+dotnet run --project src/DriverManager.Cli -- privacy erase
+dotnet run --project src/DriverManager.Cli -- privacy erase --include-backups
 ```
 
 ## Documentação

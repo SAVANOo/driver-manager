@@ -43,6 +43,15 @@ public sealed class SqliteStateRepository : IStateRepository
         return Path.Combine(localAppData, "DriverManager", "state.db");
     }
 
+    /// <summary>
+    /// Descarta conexões em pool e permite reinicializar o schema após a exclusão do arquivo do banco.
+    /// </summary>
+    public void ResetAfterErase()
+    {
+        SqliteConnection.ClearAllPools();
+        _initialized = false;
+    }
+
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         if (_initialized)

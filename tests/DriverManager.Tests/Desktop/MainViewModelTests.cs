@@ -2,6 +2,7 @@
 using DriverManager.Core.Hardware;
 using DriverManager.Core.Models;
 using DriverManager.Core.Presentation;
+using DriverManager.Core.Privacy;
 using DriverManager.Core.Settings;
 using DriverManager.Core.System;
 using DriverManager.Desktop.ViewModels;
@@ -163,6 +164,46 @@ public sealed class MainViewModelTests : IDisposable
         Assert.False(vm.IsScanSkeletonVisible);
     }
 
+    [Fact]
+    public async Task ExportPrivacyDataAsync_UpdatesStatusWithReturnedPath()
+    {
+        using AppServiceGraph services = AppServiceGraph.Create();
+        var privacy = new FakePrivacyService();
+        MainViewModel vm = new(
+            services,
+            new JsonSettingsStore(Path.Combine(_tempDir, "settings.json")),
+            new FakeStartupManager(),
+            new AppSettings(),
+            action => action(),
+            privacy);
+
+        string? path = await vm.ExportPrivacyDataAsync();
+
+        Assert.Equal("C:\\exports\\privacy.json", path);
+        Assert.False(string.IsNullOrWhiteSpace(vm.StatusText));
+    }
+
+    [Fact]
+    public async Task ErasePrivacyDataAsync_ForwardsIncludeBackupsAndUpdatesStatus()
+    {
+        using AppServiceGraph services = AppServiceGraph.Create();
+        var privacy = new FakePrivacyService();
+        MainViewModel vm = new(
+            services,
+            new JsonSettingsStore(Path.Combine(_tempDir, "settings.json")),
+            new FakeStartupManager(),
+            new AppSettings(),
+            action => action(),
+            privacy);
+
+        bool erased = await vm.ErasePrivacyDataAsync(includeBackups: true);
+
+        Assert.True(erased);
+        Assert.True(privacy.IncludeBackups);
+        Assert.Equal(1, privacy.EraseCalls);
+        Assert.NotEqual(string.Empty, vm.StatusText);
+    }
+
     private MainViewModel CreateViewModel(AppServiceGraph services) =>
         new(
             services,
@@ -215,6 +256,23 @@ public sealed class MainViewModelTests : IDisposable
         {
             Calls++;
             return Task.FromResult<IReadOnlyList<DeviceInventoryItem>>(Inventory);
+        }
+    }
+
+    private sealed class FakePrivacyService : IPrivacyService
+    {
+        public bool IncludeBackups { get; private set; }
+
+        public int EraseCalls { get; private set; }
+
+        public Task<string> ExportAsync(string? outputPath = null, CancellationToken cancellationToken = default) =>
+            Task.FromResult(outputPath ?? "C:\\exports\\privacy.json");
+
+        public Task<PrivacyEraseResult> EraseAsync(bool includeBackups, CancellationToken cancellationToken = default)
+        {
+            EraseCalls++;
+            IncludeBackups = includeBackups;
+            return Task.FromResult(new PrivacyEraseResult(true, 1, 1, includeBackups ? 1 : 0, []));
         }
     }
 

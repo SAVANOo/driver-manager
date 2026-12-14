@@ -57,4 +57,12 @@
 
     <sys:String x:Key="LogElevationRestartFailed">Falha ao reiniciar como administrador.</sys:String>
     <sys:String x:Key="OpRestartAsAdmin">Reiniciar como Administrador</sys:String>
+
+    <sys:String x:Key="PrivacyExporting">Exportando dados pessoais...</sys:String>
+    <sys:String x:Key="PrivacyExported">Dados pessoais exportados para: {0}</sys:String>
+    <sys:String x:Key="PrivacyErasing">Apagando dados pessoais...</sys:String>
+    <sys:String x:Key="PrivacyErased">Dados pessoais apagados (histórico, ignorados, cache e logs).</sys:String>
+    <sys:String x:Key="PrivacyEraseFailed">Falha ao apagar dados pessoais: {0} erro(s).</sys:String>
+    <sys:String x:Key="LogPrivacyFailed">Falha na operação de privacidade.</sys:String>
+    <sys:String x:Key="OpPrivacy">Operação de privacidade</sys:String>
 </ResourceDictionary>
