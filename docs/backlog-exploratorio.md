@@ -313,7 +313,7 @@ Esta rodada amplia o objetivo para **qualidade de produto**, não só funcionali
 | Scan completo (WUA + Winget) | `hardware=236ms wua=3874ms winget=1944ms total=6115ms` (CLI `scan --include-games --timings`, 2026-06) | medido e exibido; regressão barrada em CI (alvo ≤ 5s) | `PERF-02` |
 | Operação SQLite (leitura) | conexão nova por operação | `> 5x` mais rápida (WAL + pooling) | `PERF-03` |
 | Cancelamento de scan | implementado (`Esc`) | `< 500ms` | `PERF-05` (concluído) |
-| Cold start do Desktop | não medido | `< 1.5s` até janela interativa | `PERF-08`/`DIST-03` |
+| Cold start do Desktop | `1013–1149ms` interno (`desktop.ready windowShownMs`); mediana `1277ms` processo→janela responsiva (`docs/performance.md`) | `< 1.5s` até janela interativa | `PERF-08`/`DIST-03` |
 | Download retomável | sequencial, sem progresso | paralelo limitado + progresso por item | `PERF-06` |
 
 ## 8. Definition of Done Global (aplicada a todo cartão)

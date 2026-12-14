@@ -47,7 +47,7 @@
 
 ## 4. Motion & Loading (`UI-06`, `UI-07`)
 - **Assinatura de loading:** Silicon Core animada por `stroke-dashoffset` (die externo, núcleo e trilhas PnP), ciclo de **1.1s** (limite **≤ 1.2s**), usada no Scanner e no splash.
-- **Splash de cold start (`UI-08`):** logo Silicon Core + tema aplicado antes da janela (sem flash de paleta), exibido por **300–750ms** (**< 800ms**), sem esperar o scan assíncrono; `MainWindow` assume em seguida e o scan continua em background.
+- **Splash de cold start (`UI-08`/`PERF-08`):** logo Silicon Core + tema aplicado antes da janela (sem flash de paleta), exibido como overlay da própria `MainWindow` por **300–750ms** (**< 800ms**), sem criar uma segunda janela WPF e sem esperar o scan assíncrono; a janela fica interativa em **< 1.5s** (`docs/performance.md`) e o scan continua em background.
 - **Skeleton loaders (`UI-07`):** `Themes/SkeletonList` exibe placeholders antes do primeiro dado em Scanner, Inventário e Histórico, com altura idêntica à linha real (**64px**, **46px** e **60px** respectivamente) para zero salto de layout; pulso de **0.9s**.
 - **Acessibilidade:** quando `SystemParameters.ClientAreaAnimation` está desativado no Windows (ou `prefers-reduced-motion: reduce` no preview), ícone e skeletons ficam estáticos e completos.
 - **Aprovação visual:** `docs/design-preview.html` (painel de scan, seção Splash/Loading e seção Skeleton Loaders).

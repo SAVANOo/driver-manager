@@ -1,4 +1,5 @@
-﻿using System.Windows;
+﻿using System.Diagnostics;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -33,6 +34,7 @@ public partial class MainWindow : Window
         _vm = vm ?? throw new ArgumentNullException(nameof(vm));
         _startupManager = startupManager ?? throw new ArgumentNullException(nameof(startupManager));
         InitializeComponent();
+        SplashLoadingText.Text = Strings.Get("SplashLoading");
         FitInitialSizeToWorkArea();
         DataContext = _vm;
         InitializeControlsFromSettings();
@@ -57,7 +59,47 @@ public partial class MainWindow : Window
         };
         _vm.InitializeUiState();
         SourceInitialized += OnSourceInitialized;
-        Loaded += async (_, _) => await _vm.InitializeAsync();
+        Loaded += (_, _) => _ = StartStartupAsync();
+    }
+
+    private async Task StartStartupAsync()
+    {
+        var splashClock = Stopwatch.StartNew();
+        SplashLoader.Start();
+
+        // SQLite/histórico/ignorados carregam em background enquanto o splash fica visível.
+        Task dataTask = _vm.InitializeDataAsync();
+        await Dispatcher.Yield(DispatcherPriority.Render);
+
+        TimeSpan closeDelay = SplashSchedule.CloseDelayAfter(splashClock.Elapsed);
+        if (closeDelay > TimeSpan.Zero)
+        {
+            await Task.Delay(closeDelay);
+        }
+
+        SplashLoader.Stop();
+        SplashOverlay.Visibility = Visibility.Collapsed;
+        splashClock.Stop();
+        AppLog.Info(
+            "desktop.splash",
+            "Splash exibido.",
+            new Dictionary<string, object?>
+            {
+                ["visibleMs"] = (int)splashClock.Elapsed.TotalMilliseconds,
+                ["withinBudget"] = SplashSchedule.IsWithinBudget(splashClock.Elapsed)
+            });
+
+        try
+        {
+            await dataTask;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("ui.init", Strings.Get("LogInitFailed"), ex);
+        }
+
+        // Só depois do splash o scan começa, em background e sem bloquear a UI.
+        _vm.StartBackgroundScan();
     }
     // TYPE-05: em 150% num monitor 1080p o tamanho padrão (740 DIP) excede a área útil.
     // Ajusta apenas o tamanho inicial, respeitando os mínimos usados nos testes de layout.

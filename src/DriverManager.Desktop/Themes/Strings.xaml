@@ -10,6 +10,7 @@
     <sys:String x:Key="InventoryLoaded">Inventário carregado ({0} dispositivos).</sys:String>
     <sys:String x:Key="InventorySubtitle">{0} dispositivos PnP · {1} com pendência/erro</sys:String>
     <sys:String x:Key="LogInventoryFailed">Falha ao carregar inventário.</sys:String>
+    <sys:String x:Key="LogInitFailed">Falha na inicialização assíncrona.</sys:String>
     <sys:String x:Key="OpLoadInventory">Carregar inventário</sys:String>
 
     <sys:String x:Key="ScanProgressWithDevices">{0}% · {1} dispositivos</sys:String>

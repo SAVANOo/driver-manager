@@ -32,14 +32,11 @@ public sealed class SiliconCoreAnimationTests
     {
         string mainWindow = File.ReadAllText(DesktopFile("MainWindow.xaml"));
         string mainCodeBehind = File.ReadAllText(DesktopFile("MainWindow.xaml.cs"));
-        string splash = File.ReadAllText(DesktopFile("SplashWindow.xaml"));
-        string splashCodeBehind = File.ReadAllText(DesktopFile("SplashWindow.xaml.cs"));
-
         Assert.Contains("<themes:SiliconCoreMark x:Name=\"ScanLoader\"", mainWindow, StringComparison.Ordinal);
         Assert.Contains("ScanLoader.Start()", mainCodeBehind, StringComparison.Ordinal);
         Assert.DoesNotContain("RadarRotate", mainWindow, StringComparison.Ordinal);
-        Assert.Contains("<themes:SiliconCoreMark x:Name=\"SplashLoader\"", splash, StringComparison.Ordinal);
-        Assert.Contains("SplashLoader.Start()", splashCodeBehind, StringComparison.Ordinal);
+        Assert.Contains("<themes:SiliconCoreMark x:Name=\"SplashLoader\"", mainWindow, StringComparison.Ordinal);
+        Assert.Contains("SplashLoader.Start()", mainCodeBehind, StringComparison.Ordinal);
     }
 
     [Fact]
