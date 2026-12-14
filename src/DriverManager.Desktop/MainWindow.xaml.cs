@@ -9,6 +9,7 @@ using DriverManager.Core.Observability;
 using DriverManager.Core.Presentation;
 using DriverManager.Core.Settings;
 using DriverManager.Core.System;
+using DriverManager.Desktop.Accessibility;
 using DriverManager.Desktop.Infrastructure;
 using DriverManager.Desktop.Themes;
 using DriverManager.Desktop.ViewModels;
@@ -33,6 +34,7 @@ public partial class MainWindow : Window
         CommandBindings.Add(new CommandBinding(ScanNowCommand, (_, _) => _ = ExecuteScanAsync()));
         CommandBindings.Add(new CommandBinding(CancelScanCommand, (_, _) => _vm.CancelScan()));
         _vm.PropertyChanged += OnViewModelPropertyChanged;
+        _vm.StatusAnnouncementRequested += OnStatusAnnouncementRequested;
         _vm.InitializeUiState();
         SourceInitialized += OnSourceInitialized;
         Loaded += async (_, _) => await _vm.InitializeAsync();
@@ -77,6 +79,18 @@ public partial class MainWindow : Window
                 break;
         }
     }
+    private void OnStatusAnnouncementRequested(object? sender, StatusAnnouncement announcement)
+    {
+        if (Dispatcher.CheckAccess())
+        {
+            StatusAnnouncer.Announce(announcement);
+        }
+        else
+        {
+            Dispatcher.Invoke(() => StatusAnnouncer.Announce(announcement));
+        }
+    }
+
     private async Task ExecuteScanAsync()
     {
         if (_vm.IsScanning)
