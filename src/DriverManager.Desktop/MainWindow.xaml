@@ -61,7 +61,7 @@
                         </Viewbox>
 
                         <TextBlock Text="Driver Manager"
-                                   FontSize="13" FontWeight="SemiBold"
+                                   FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold"
                                    VerticalAlignment="Center" />
 
                         <Border Background="{DynamicResource SurfaceBrush}"
@@ -73,7 +73,7 @@
                                 VerticalAlignment="Center">
                             <TextBlock Text="v0.4.0 · Desktop"
                                        FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular"
-                                       FontSize="11"
+                                       FontSize="{StaticResource FontSizeCaption}"
                                        Foreground="{DynamicResource MutedBrush}" />
                         </Border>
                     </StackPanel>
@@ -88,7 +88,7 @@
                                 VerticalAlignment="Center">
                             <TextBlock x:Name="PrivilegeBadgeText"
                                        Text="{Binding PrivilegeText}"
-                                       FontSize="11.5" FontWeight="SemiBold"
+                                       FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold"
                                        Foreground="{DynamicResource OkBrush}" />
                         </Border>
 
@@ -135,7 +135,7 @@
                                     </StackPanel>
                                     <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                                             CornerRadius="5" Padding="6,1" HorizontalAlignment="Right">
-                                        <TextBlock x:Name="NavScannerCount" Text="{Binding ScanRowCount}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="11" />
+                                        <TextBlock x:Name="NavScannerCount" Text="{Binding ScanRowCount}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeCaption}" />
                                     </Border>
                                 </Grid>
                             </RadioButton>
@@ -152,7 +152,7 @@
                                     </StackPanel>
                                     <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                                             CornerRadius="5" Padding="6,1" HorizontalAlignment="Right">
-                                        <TextBlock x:Name="NavInventoryCount" Text="{Binding InventoryRowCount}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="11" />
+                                        <TextBlock x:Name="NavInventoryCount" Text="{Binding InventoryRowCount}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeCaption}" />
                                     </Border>
                                 </Grid>
                             </RadioButton>
@@ -187,9 +187,9 @@
                                 CornerRadius="8"
                                 Padding="10">
                             <StackPanel>
-                                <TextBlock Text="Proteção Ativa" FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock Text="Proteção Ativa" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold" />
                                 <TextBlock Text="Backup + Ponto de Restauração automáticos antes de instalar."
-                                           FontSize="11.5" Foreground="{DynamicResource MutedBrush}"
+                                           FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource MutedBrush}"
                                            TextWrapping="Wrap" Margin="0,3,0,0" />
                             </StackPanel>
                         </Border>
@@ -216,10 +216,10 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center">
-                                <TextBlock Text="Scanner de Drivers &amp; Componentes de Jogos" FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="Scanner de Drivers &amp; Componentes de Jogos" FontSize="{StaticResource FontSizeDisplay}" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
                                 <TextBlock x:Name="ScanSubtitleText"
                                            Text="{Binding ScanSubtitle}"
-                                           FontSize="12.5" Foreground="{DynamicResource MutedBrush}"
+                                           FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}"
                                            TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                             </StackPanel>
 
@@ -262,9 +262,9 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
                                     <TextBlock Text="Modo Leitura Ativo — Sem Privilégios de Administrador"
-                                               FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource WarnBrush}" />
+                                               FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold" Foreground="{DynamicResource WarnBrush}" />
                                     <TextBlock Text="Escanear e inspecionar funcionam normalmente. Instalar, atualizar ou fazer backup solicita elevação (UAC) apenas no momento da operação."
-                                               FontSize="12" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                               FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
                                 </StackPanel>
                                 <Button Grid.Column="1" Content="Reiniciar como Administrador"
                                         Style="{StaticResource PrimaryButtonStyle}"
@@ -305,10 +305,10 @@
 
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
                                     <Grid Margin="0,0,0,7">
-                                        <TextBlock x:Name="ScanStageText" Text="{Binding ScanStage}" FontSize="13" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="ScanStageText" Text="{Binding ScanStage}" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold" />
                                         <TextBlock x:Name="ScanDevicesProgressText" Text="{Binding ScanDevicesText}"
                                                    HorizontalAlignment="Right"
-                                                   FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="12"
+                                                   FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeBody}"
                                                    Foreground="{DynamicResource MutedBrush}" />
                                     </Grid>
                                     <ProgressBar x:Name="ScanProgressBar" Height="6" Minimum="0" Maximum="100" Value="{Binding ScanPercent}"
@@ -336,7 +336,7 @@
                                 </StackPanel>
 
                                 <Border Background="{DynamicResource OkSoftBrush}" CornerRadius="6" Padding="8,3" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <TextBlock Text="Authenticode Obrigatório" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource OkBrush}" />
+                                    <TextBlock Text="Authenticode Obrigatório" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{DynamicResource OkBrush}" />
                                 </Border>
                             </Grid>
                         </Border>
@@ -361,30 +361,30 @@
                                                     </Grid.ColumnDefinitions>
 
                                                     <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                                                        <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                                            <TextBlock Text="{Binding SourceLabel}" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                            <TextBlock Text="{Binding SourceLabel}" FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                                             <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                                                                     CornerRadius="5" Padding="7,1" Margin="0,0,6,0">
-                                                                <TextBlock Text="{Binding PriorityLabel}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" />
+                                                                <TextBlock Text="{Binding PriorityLabel}" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" />
                                                             </Border>
                                                             <Border Visibility="{Binding IsWhql, Converter={StaticResource BoolToVis}}"
                                                                     Background="{DynamicResource OkSoftBrush}" CornerRadius="5" Padding="7,1">
-                                                                <TextBlock Text="WHQL" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource OkBrush}" />
+                                                                <TextBlock Text="WHQL" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{DynamicResource OkBrush}" />
                                                             </Border>
                                                         </StackPanel>
                                                     </StackPanel>
 
                                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding CurrentVersion}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
-                                                        <TextBlock Text=" → " FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
-                                                        <TextBlock Text="{Binding TargetVersion}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OkBrush}" />
+                                                        <TextBlock Text="{Binding CurrentVersion}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" />
+                                                        <TextBlock Text=" → " FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" />
+                                                        <TextBlock Text="{Binding TargetVersion}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold" Foreground="{DynamicResource OkBrush}" />
                                                     </StackPanel>
 
                                                     <Button Grid.Column="2" Content="{Binding ActionLabel}"
                                                             Style="{StaticResource PrimaryButtonStyle}"
                                                             ToolTipService.ShowOnDisabled="True"
-                                                            Padding="12,6" FontSize="12"
+                                                            Padding="12,6" FontSize="{StaticResource FontSizeBody}"
                                                             Tag="{Binding}" Click="OnApplySingleClick" />
                                                 </Grid>
                                             </Border>
@@ -409,11 +409,11 @@
                                           HorizontalAlignment="Center" Margin="0,0,0,10" />
                                     <TextBlock x:Name="ScanEmptyTitle"
                                                Text="{Binding EmptyState.Title}"
-                                               FontSize="14.5" FontWeight="SemiBold"
+                                               FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold"
                                                HorizontalAlignment="Center" TextAlignment="Center" />
                                     <TextBlock x:Name="ScanEmptyDescription"
                                                Text="{Binding EmptyState.Description}"
-                                               FontSize="12.5" Foreground="{DynamicResource MutedBrush}"
+                                               FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}"
                                                TextWrapping="Wrap" HorizontalAlignment="Center" TextAlignment="Center"
                                                Margin="0,4,0,0" />
                                 </StackPanel>
@@ -434,9 +434,9 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="Inventário de Hardware PnP" FontSize="18" FontWeight="Bold" />
+                                <TextBlock Text="Inventário de Hardware PnP" FontSize="{StaticResource FontSizeDisplay}" FontWeight="Bold" />
                                 <TextBlock x:Name="InventorySubtitleText" Text="{Binding InventorySubtitle}"
-                                           FontSize="12.5" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+                                           FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
                             </StackPanel>
 
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -471,12 +471,12 @@
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
                                                 <StackPanel Grid.Column="0">
-                                                    <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{Binding Subtitle}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+                                                    <TextBlock Text="{Binding Name}" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Subtitle}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
                                                 </StackPanel>
                                                 <Border Grid.Column="1" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                                                         CornerRadius="5" Padding="7,2" VerticalAlignment="Center" Margin="8,0,0,0">
-                                                    <TextBlock Text="{Binding StatusText}" FontSize="11" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{Binding StatusText}" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" />
                                                 </Border>
                                             </Grid>
                                         </DataTemplate>
@@ -493,13 +493,13 @@
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
 
-                                    <TextBlock x:Name="DetailDeviceName" Text="{Binding SelectedDetail.Name, FallbackValue=Selecione um dispositivo}" FontSize="15" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,12" />
+                                    <TextBlock x:Name="DetailDeviceName" Text="{Binding SelectedDetail.Name, FallbackValue=Selecione um dispositivo}" FontSize="{StaticResource FontSizeTitle}" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,12" />
 
                                     <StackPanel Grid.Row="1" Margin="0,0,0,12">
-                                        <TextBlock x:Name="DetailManufacturer" Text="{Binding SelectedDetail.Manufacturer, FallbackValue=Fabricante: -}" FontSize="12.5" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,4" />
-                                        <TextBlock x:Name="DetailVersion" Text="{Binding SelectedDetail.Version, FallbackValue=Versão: -}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="12" Margin="0,0,0,4" />
-                                        <TextBlock x:Name="DetailDate" Text="{Binding SelectedDetail.Date, FallbackValue=Data: -}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="12" Margin="0,0,0,4" />
-                                        <TextBlock x:Name="DetailInf" Text="{Binding SelectedDetail.Inf, FallbackValue=INF: -}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="12" />
+                                        <TextBlock x:Name="DetailManufacturer" Text="{Binding SelectedDetail.Manufacturer, FallbackValue=Fabricante: -}" FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,4" />
+                                        <TextBlock x:Name="DetailVersion" Text="{Binding SelectedDetail.Version, FallbackValue=Versão: -}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeBody}" Margin="0,0,0,4" />
+                                        <TextBlock x:Name="DetailDate" Text="{Binding SelectedDetail.Date, FallbackValue=Data: -}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeBody}" Margin="0,0,0,4" />
+                                        <TextBlock x:Name="DetailInf" Text="{Binding SelectedDetail.Inf, FallbackValue=INF: -}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeBody}" />
                                     </StackPanel>
 
                                     <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10">
@@ -507,7 +507,7 @@
                                                  IsReadOnly="True" TextWrapping="Wrap"
                                                  Background="Transparent" BorderThickness="0"
                                                  Foreground="{DynamicResource TextBrush}"
-                                                 FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="11.5"
+                                                 FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeCaption}"
                                                  VerticalScrollBarVisibility="Auto" />
                                     </Border>
 
@@ -534,9 +534,9 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="Backup &amp; Histórico de Rollback" FontSize="18" FontWeight="Bold" />
+                                <TextBlock Text="Backup &amp; Histórico de Rollback" FontSize="{StaticResource FontSizeDisplay}" FontWeight="Bold" />
                                 <TextBlock Text="Exportações via pnputil + Pontos de Restauração salvos em SQLite"
-                                           FontSize="12.5" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+                                           FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button Content="Exportar Todos os Drivers" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="OnBackupAllClick" />
@@ -556,17 +556,17 @@
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
                                                 <StackPanel Grid.Column="0">
-                                                    <TextBlock Text="{Binding Entry.DeviceName}" FontSize="13.5" FontWeight="SemiBold" />
-                                                    <TextBlock FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0">
+                                                    <TextBlock Text="{Binding Entry.DeviceName}" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
+                                                    <TextBlock FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0">
                                                         <Run Text="{Binding DateText, Mode=OneWay}" />
                                                         <Run Text=" · " />
                                                         <Run Text="{Binding Entry.Status, Mode=OneWay}" />
                                                     </TextBlock>
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding PreviousVersionText}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
-                                                    <TextBlock Text=" → " FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
-                                                    <TextBlock Text="{Binding NewVersionText}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="12" />
+                                                    <TextBlock Text="{Binding PreviousVersionText}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" />
+                                                    <TextBlock Text=" → " FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" />
+                                                    <TextBlock Text="{Binding NewVersionText}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeBody}" />
                                                 </StackPanel>
                                                 <Button Grid.Column="2" Content="Restaurar Anterior"
                                                         Style="{StaticResource SecondaryButtonStyle}"
@@ -583,15 +583,15 @@
                     <!-- 4. SETTINGS VIEW -->
                     <Grid x:Name="ViewSettings" Visibility="Collapsed" Margin="22,20">
                         <StackPanel>
-                            <TextBlock Text="Configurações &amp; Inicialização" FontSize="18" FontWeight="Bold" />
+                            <TextBlock Text="Configurações &amp; Inicialização" FontSize="{StaticResource FontSizeDisplay}" FontWeight="Bold" />
                             <TextBlock Text="Tema visual, inicialização automática com o Windows e políticas de proteção"
-                                       FontSize="12.5" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,16" />
+                                       FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,16" />
 
                             <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
                                 <Grid>
                                     <StackPanel>
-                                        <TextBlock Text="Tema da Interface" FontSize="13.5" FontWeight="SemiBold" />
-                                        <TextBlock Text="Alterne instantaneamente entre Obsidian Crimson (Escuro) e Claro." FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+                                        <TextBlock Text="Tema da Interface" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
+                                        <TextBlock Text="Alterne instantaneamente entre Obsidian Crimson (Escuro) e Claro." FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
                                     </StackPanel>
                                     <ComboBox x:Name="ThemeCombo" Width="210" Height="34" HorizontalAlignment="Right"
                                               AutomationProperties.Name="Tema do aplicativo" AutomationProperties.HelpText="Alterna entre tema escuro e claro"
@@ -606,8 +606,8 @@
                             <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
                                 <Grid>
                                     <StackPanel>
-                                        <TextBlock Text="Iniciar automaticamente com o Windows" FontSize="13.5" FontWeight="SemiBold" />
-                                        <TextBlock Text="Registra o aplicativo na inicialização do usuário (HKCU\...\Run) em modo minimizado." FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+                                        <TextBlock Text="Iniciar automaticamente com o Windows" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
+                                        <TextBlock Text="Registra o aplicativo na inicialização do usuário (HKCU\...\Run) em modo minimizado." FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
                                     </StackPanel>
                                     <CheckBox x:Name="SwitchStartWithWindows" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right"
                                               AutomationProperties.Name="Iniciar com o Windows"
@@ -618,8 +618,8 @@
                             <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
                                 <Grid>
                                     <StackPanel>
-                                        <TextBlock Text="Executar verificação inicial ao abrir" FontSize="13.5" FontWeight="SemiBold" />
-                                        <TextBlock Text="Inicia automaticamente o scanner de drivers e componentes de jogos ao abrir o app." FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+                                        <TextBlock Text="Executar verificação inicial ao abrir" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
+                                        <TextBlock Text="Inicia automaticamente o scanner de drivers e componentes de jogos ao abrir o app." FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
                                     </StackPanel>
                                     <CheckBox x:Name="SwitchAutoScan" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right"
                                               AutomationProperties.Name="Verificar drivers ao iniciar"
@@ -630,8 +630,8 @@
                             <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
                                 <Grid>
                                     <StackPanel>
-                                        <TextBlock Text="Backup e Ponto de Restauração automáticos" FontSize="13.5" FontWeight="SemiBold" />
-                                        <TextBlock Text="Exporta o driver anterior via pnputil e cria Ponto de Restauração antes de instalar." FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+                                        <TextBlock Text="Backup e Ponto de Restauração automáticos" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
+                                        <TextBlock Text="Exporta o driver anterior via pnputil e cria Ponto de Restauração antes de instalar." FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
                                     </StackPanel>
                                     <CheckBox x:Name="SwitchAutoBackup" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right"
                                               AutomationProperties.Name="Backup automatico antes de atualizar"
@@ -642,8 +642,8 @@
                             <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
                                 <Grid>
                                     <StackPanel>
-                                        <TextBlock Text="Consultar Windows Update online" FontSize="13.5" FontWeight="SemiBold" />
-                                        <TextBlock Text="Além do índice local do WUA, consulta o Windows Update pela rede (mais lento, mais completo)." FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+                                        <TextBlock Text="Consultar Windows Update online" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
+                                        <TextBlock Text="Além do índice local do WUA, consulta o Windows Update pela rede (mais lento, mais completo)." FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
                                     </StackPanel>
                                     <CheckBox x:Name="SwitchOnlineWua" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right"
                                               AutomationProperties.Name="Consultar Windows Update online"
@@ -654,8 +654,8 @@
                             <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
                                 <Grid>
                                     <StackPanel>
-                                        <TextBlock Text="Incluir Microsoft Update Catalog" FontSize="13.5" FontWeight="SemiBold" />
-                                        <TextBlock Text="Consulta pacotes oficiais por Hardware ID no catálogo da Microsoft (usa cache local)." FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+                                        <TextBlock Text="Incluir Microsoft Update Catalog" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
+                                        <TextBlock Text="Consulta pacotes oficiais por Hardware ID no catálogo da Microsoft (usa cache local)." FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
                                     </StackPanel>
                                     <CheckBox x:Name="SwitchIncludeCatalog" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right"
                                               AutomationProperties.Name="Incluir Microsoft Update Catalog"
@@ -666,8 +666,8 @@
                             <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14">
                                 <Grid>
                                     <StackPanel>
-                                        <TextBlock Text="Incluir componentes opcionais em 'Atualizar Todos'" FontSize="13.5" FontWeight="SemiBold" />
-                                        <TextBlock Text="Quando desativado, 'Atualizar Todos' instala apenas drivers e runtimes essenciais." FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+                                        <TextBlock Text="Incluir componentes opcionais em 'Atualizar Todos'" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
+                                        <TextBlock Text="Quando desativado, 'Atualizar Todos' instala apenas drivers e runtimes essenciais." FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
                                     </StackPanel>
                                     <CheckBox x:Name="SwitchIncludeOptional" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right"
                                               AutomationProperties.Name="Incluir opcionais em atualizar todos"
@@ -688,7 +688,7 @@
                     Padding="14,0">
                 <TextBlock x:Name="StatusFooterText"
                            Text="{Binding StatusText}"
-                           FontSize="11.5"
+                           FontSize="{StaticResource FontSizeCaption}"
                            Foreground="{DynamicResource MutedBrush}"
                            VerticalAlignment="Center" />
             </Border>
