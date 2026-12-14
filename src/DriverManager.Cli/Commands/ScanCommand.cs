@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using DriverManager.Core.Catalog;
 using DriverManager.Core.Hardware;
 using DriverManager.Core.Models;
+using DriverManager.Core.Observability;
 using DriverManager.Core.Persistence;
 
 namespace DriverManager.Cli.Commands;
@@ -34,7 +36,7 @@ internal static class ScanCommand
             return 0;
         }
 
-        IReadOnlyList<DriverCandidate> candidates = await ExecuteScanAsync(
+        ScanExecutionResult execution = await ExecuteScanWithTimingsAsync(
             options,
             scanner,
             repository,
@@ -42,11 +44,20 @@ internal static class ScanCommand
 
         if (options.AsJson)
         {
-            Console.WriteLine(JsonSerializer.Serialize(candidates, JsonOptions));
+            Console.WriteLine(JsonSerializer.Serialize(execution.Candidates, JsonOptions));
+            if (options.ShowTimings)
+            {
+                Console.Error.WriteLine(execution.Timings.FormatInline());
+            }
             return 0;
         }
 
-        PrintSummaryAndTable(candidates, options.Policy);
+        PrintSummaryAndTable(execution.Candidates, options.Policy);
+        if (options.ShowTimings)
+        {
+            Console.WriteLine();
+            Console.WriteLine(execution.Timings.FormatInline());
+        }
         return 0;
     }
 
@@ -57,7 +68,29 @@ internal static class ScanCommand
         IVersionRankingEngine rankingEngine,
         CancellationToken cancellationToken = default)
     {
+        ScanExecutionResult execution = await ExecuteScanWithTimingsAsync(
+            options,
+            scanner,
+            repository,
+            rankingEngine,
+            cancellationToken);
+        return execution.Candidates;
+    }
+
+    internal static async Task<ScanExecutionResult> ExecuteScanWithTimingsAsync(
+        ScanOptions options,
+        IHardwareScanner scanner,
+        IStateRepository repository,
+        IVersionRankingEngine rankingEngine,
+        CancellationToken cancellationToken = default)
+    {
+        var timings = new ScanTimingsCollector();
+
+        Stopwatch hardwareTimer = Stopwatch.StartNew();
         IReadOnlyList<DeviceInventoryItem> inventory = await scanner.ScanAsync(cancellationToken);
+        hardwareTimer.Stop();
+        timings.RecordHardware(hardwareTimer.Elapsed);
+
         IReadOnlyList<IgnoredUpdate> ignoredList = await repository.GetIgnoredAsync(cancellationToken);
         var ignoredKeys = ignoredList
             .Select(static i => i.TargetKey)
@@ -75,11 +108,42 @@ internal static class ScanCommand
         var allPackages = new List<DriverPackage>();
         foreach (IDriverCatalogProvider provider in providers)
         {
-            IReadOnlyList<DriverPackage> found = await provider.SearchAsync(inventory, cancellationToken);
-            allPackages.AddRange(found);
+            Stopwatch providerTimer = Stopwatch.StartNew();
+            bool succeeded = true;
+            try
+            {
+                IReadOnlyList<DriverPackage> found = await provider.SearchAsync(inventory, cancellationToken);
+                allPackages.AddRange(found);
+            }
+            catch (Exception)
+            {
+                succeeded = false;
+                throw;
+            }
+            finally
+            {
+                providerTimer.Stop();
+                timings.RecordProvider(provider.Source, providerTimer.Elapsed, succeeded);
+            }
         }
 
-        return rankingEngine.Evaluate(inventory, allPackages, ignoredKeys, options.Policy);
+        IReadOnlyList<DriverCandidate> candidates = rankingEngine.Evaluate(inventory, allPackages, ignoredKeys, options.Policy);
+        ScanTimings finalTimings = timings.Build();
+
+        var fields = new Dictionary<string, object?>
+        {
+            ["devices"] = inventory.Count,
+            ["candidates"] = candidates.Count,
+            ["providers"] = providers.Count
+        };
+        foreach (KeyValuePair<string, object?> field in finalTimings.ToLogFields())
+        {
+            fields[field.Key] = field.Value;
+        }
+
+        AppLog.Info("scan.complete", "Verificação de drivers concluída. " + finalTimings.FormatInline(), fields);
+
+        return new ScanExecutionResult(candidates, finalTimings);
     }
 
     private static void PrintSummaryAndTable(
@@ -125,7 +189,7 @@ internal static class ScanCommand
     {
         ParsedArgs parsed = ArgParser.Parse(
             args,
-            ["--json", "--include-games", "--online", "--include-catalog"],
+            ["--json", "--include-games", "--online", "--include-catalog", "--timings"],
             ["--policy"]);
 
         error = parsed.Error;
@@ -135,7 +199,8 @@ internal static class ScanCommand
             AsJson = parsed.HasFlag("--json"),
             IncludeGames = parsed.HasFlag("--include-games"),
             Online = parsed.HasFlag("--online"),
-            IncludeCatalog = parsed.HasFlag("--include-catalog")
+            IncludeCatalog = parsed.HasFlag("--include-catalog"),
+            ShowTimings = parsed.HasFlag("--timings")
         };
 
         if (!parsed.Succeeded)
@@ -174,6 +239,7 @@ internal static class ScanCommand
               --online                     Consulta Windows Update online (mais lento)
               --include-catalog            Consulta também Microsoft Update Catalog por Hardware ID
               --json                       Exibe a saída em formato JSON
+              --timings                    Exibe timings (hardware, provedores e total)
               -h, --help                   Exibe esta ajuda
             """);
     }
@@ -184,5 +250,10 @@ internal static class ScanCommand
         bool IncludeGames = false,
         bool Online = false,
         bool IncludeCatalog = false,
-        RankingPolicy Policy = RankingPolicy.StabilityFirst);
+        RankingPolicy Policy = RankingPolicy.StabilityFirst,
+        bool ShowTimings = false);
+
+    internal sealed record ScanExecutionResult(
+        IReadOnlyList<DriverCandidate> Candidates,
+        ScanTimings Timings);
 }

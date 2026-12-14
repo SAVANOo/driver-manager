@@ -14,7 +14,8 @@ public sealed record ScanProgress(
 
 public sealed record ScanCoordinatorResult(
     IReadOnlyList<DeviceInventoryItem> Inventory,
-    IReadOnlyList<DriverCandidate> Candidates);
+    IReadOnlyList<DriverCandidate> Candidates,
+    ScanTimings? Timings = null);
 
 /// <summary>
 /// Coordinates parallel hardware scanning and incremental catalog provider queries with live progress reporting.
@@ -47,10 +48,19 @@ public sealed class DriverScanCoordinator
     {
         progress?.Report(new ScanProgress("Enumerando barramento PnP e drivers instalados...", 12, 0, 0));
 
-        Stopwatch scanTimer = Stopwatch.StartNew();
-        Task<IReadOnlyList<DeviceInventoryItem>> inventoryTask = _scanner.ScanAsync(cancellationToken);
+        var timings = new ScanTimingsCollector();
+        Stopwatch hardwareTimer = Stopwatch.StartNew();
+        Task<IReadOnlyList<DeviceInventoryItem>> inventoryTask = MeasureHardwareAsync();
         Task<IReadOnlyList<IgnoredUpdate>> ignoredTask = _repository.GetIgnoredAsync(cancellationToken);
         await Task.WhenAll(inventoryTask, ignoredTask);
+        timings.RecordHardware(hardwareTimer.Elapsed);
+
+        async Task<IReadOnlyList<DeviceInventoryItem>> MeasureHardwareAsync()
+        {
+            IReadOnlyList<DeviceInventoryItem> items = await _scanner.ScanAsync(cancellationToken);
+            hardwareTimer.Stop();
+            return items;
+        }
 
         IReadOnlyList<DeviceInventoryItem> inventory = inventoryTask.Result;
         var ignoredKeys = ignoredTask.Result
@@ -62,7 +72,9 @@ public sealed class DriverScanCoordinator
         if (providers.Count == 0)
         {
             progress?.Report(new ScanProgress("Verificação concluída.", 100, inventory.Count, inventory.Count));
-            return new ScanCoordinatorResult(inventory, Array.Empty<DriverCandidate>());
+            ScanTimings emptyTimings = timings.Build();
+            LogTimings("scan.complete", emptyTimings, inventory.Count, 0, 0);
+            return new ScanCoordinatorResult(inventory, Array.Empty<DriverCandidate>(), emptyTimings);
         }
 
         progress?.Report(new ScanProgress(
@@ -82,12 +94,13 @@ public sealed class DriverScanCoordinator
 
         while (pendingTasks.Count > 0)
         {
-            Task<(ProviderSource Source, IReadOnlyList<DriverPackage> Packages, Exception? Error)> finished = await Task.WhenAny(pendingTasks);
+            Task<(ProviderSource Source, IReadOnlyList<DriverPackage> Packages, Exception? Error, TimeSpan Duration)> finished = await Task.WhenAny(pendingTasks);
             pendingTasks.Remove(finished);
 
-            (ProviderSource source, IReadOnlyList<DriverPackage> found, Exception? error) = await finished;
+            (ProviderSource source, IReadOnlyList<DriverPackage> found, Exception? error, TimeSpan duration) = await finished;
             allPackages.AddRange(found);
             completedCount++;
+            timings.RecordProvider(source, duration, error is null);
 
             if (error is not null)
             {
@@ -117,19 +130,37 @@ public sealed class DriverScanCoordinator
             inventory.Count,
             inventory.Count));
 
+        ScanTimings finalTimings = timings.Build();
+        LogTimings("scan.complete", finalTimings, inventory.Count, latestCandidates.Count, totalProviders);
+
+        return new ScanCoordinatorResult(inventory, latestCandidates, finalTimings);
+    }
+
+    private void LogTimings(
+        string operation,
+        ScanTimings timings,
+        int devices,
+        int candidates,
+        int providers)
+    {
+        var fields = new Dictionary<string, object?>
+        {
+            ["durationMs"] = timings.TotalMs,
+            ["devices"] = devices,
+            ["candidates"] = candidates,
+            ["providers"] = providers
+        };
+
+        foreach (KeyValuePair<string, object?> field in timings.ToLogFields())
+        {
+            fields[field.Key] = field.Value;
+        }
+
         _logger.Log(
             LogLevel.Information,
-            "scan.complete",
-            "Verificação de drivers concluída.",
-            new Dictionary<string, object?>
-            {
-                ["durationMs"] = scanTimer.ElapsedMilliseconds,
-                ["devices"] = inventory.Count,
-                ["candidates"] = latestCandidates.Count,
-                ["providers"] = totalProviders
-            });
-
-        return new ScanCoordinatorResult(inventory, latestCandidates);
+            operation,
+            "Verificação de drivers concluída. " + timings.FormatInline(),
+            fields);
     }
 
     private static string FormatSourceLabel(ProviderSource source) => source switch
@@ -140,15 +171,17 @@ public sealed class DriverScanCoordinator
         _ => source.ToString()
     };
 
-    private static async Task<(ProviderSource Source, IReadOnlyList<DriverPackage> Packages, Exception? Error)> NamedSearchAsync(
+    private static async Task<(ProviderSource Source, IReadOnlyList<DriverPackage> Packages, Exception? Error, TimeSpan Duration)> NamedSearchAsync(
         IDriverCatalogProvider provider,
         IReadOnlyList<DeviceInventoryItem> inventory,
         CancellationToken cancellationToken)
     {
+        Stopwatch timer = Stopwatch.StartNew();
         try
         {
             IReadOnlyList<DriverPackage> result = await provider.SearchAsync(inventory, cancellationToken);
-            return (provider.Source, result, null);
+            timer.Stop();
+            return (provider.Source, result, null, timer.Elapsed);
         }
         catch (OperationCanceledException)
         {
@@ -156,7 +189,8 @@ public sealed class DriverScanCoordinator
         }
         catch (Exception ex)
         {
-            return (provider.Source, Array.Empty<DriverPackage>(), ex);
+            timer.Stop();
+            return (provider.Source, Array.Empty<DriverPackage>(), ex, timer.Elapsed);
         }
     }
 }

@@ -310,7 +310,7 @@ Esta rodada amplia o objetivo para **qualidade de produto**, não só funcionali
 | Métrica | Baseline atual | Meta | Cartão |
 | --- | --- | --- | --- |
 | Enumeração PnP | ~7s (WMI, 2 queries) | `< 300ms` warm / `< 700ms` cold | `PERF-01` |
-| Scan completo (WUA + Winget) | não medido | medido e exibido; regressão barrada em CI (alvo ≤ 5s) | `PERF-02` |
+| Scan completo (WUA + Winget) | `hardware=236ms wua=3874ms winget=1944ms total=6115ms` (CLI `scan --include-games --timings`, 2026-06) | medido e exibido; regressão barrada em CI (alvo ≤ 5s) | `PERF-02` |
 | Operação SQLite (leitura) | conexão nova por operação | `> 5x` mais rápida (WAL + pooling) | `PERF-03` |
 | Cancelamento de scan | implementado (`Esc`) | `< 500ms` | `PERF-05` (concluído) |
 | Cold start do Desktop | não medido | `< 1.5s` até janela interativa | `PERF-08`/`DIST-03` |
