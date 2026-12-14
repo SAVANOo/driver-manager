@@ -476,7 +476,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public void CancelScan() => _scanCancellation?.Cancel();
 
-    public async Task RunScanAsync(string rankingPolicy)
+    public Task RunScanAsync(string rankingPolicy) => RunScanAsync(rankingPolicy, forceRefresh: false);
+
+    public async Task RunScanAsync(string rankingPolicy, bool forceRefresh)
     {
         IsScanning = true;
         StatusText = Strings.Get("InventoryLoading");
@@ -484,6 +486,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         try
         {
+            if (forceRefresh)
+            {
+                await Task.Run(() => _services.Repository.ClearCacheAsync());
+            }
+
             RankingPolicy policy = string.Equals(rankingPolicy, "LatestFirst", StringComparison.OrdinalIgnoreCase)
                 ? RankingPolicy.LatestFirst
                 : RankingPolicy.StabilityFirst;

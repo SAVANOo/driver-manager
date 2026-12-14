@@ -32,4 +32,5 @@ public interface IStateRepository
     Task SetCacheAsync(CatalogCacheEntry entry, CancellationToken cancellationToken = default);
     Task<CatalogCacheEntry?> GetValidCacheAsync(string cacheKey, DateTimeOffset now, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<string>> PruneCacheAsync(DateTimeOffset now, TimeSpan maxAge, CancellationToken cancellationToken = default);
+    Task ClearCacheAsync(CancellationToken cancellationToken = default);
 }

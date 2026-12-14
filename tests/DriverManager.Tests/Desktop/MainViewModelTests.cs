@@ -210,6 +210,25 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task RunScanAsync_WithForceRefresh_ClearsCatalogCacheBeforeScanning()
+    {
+        var repository = new SqliteStateRepository(Path.Combine(_tempDir, "force-refresh.db"));
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        await repository.SetCacheAsync(new CatalogCacheEntry(
+            CacheKey: "cache:manual-invalidation",
+            ProviderSource: "WindowsUpdate",
+            PayloadJson: "[]",
+            CachedAt: now,
+            ExpiresAt: now.AddHours(1)));
+        using AppServiceGraph services = AppServiceGraph.Create(new CountingScanner(), repository);
+        MainViewModel vm = CreateViewModel(services);
+
+        await vm.RunScanAsync("StabilityFirst", forceRefresh: true);
+
+        Assert.Null(await repository.GetValidCacheAsync("cache:manual-invalidation", now));
+    }
+
+    [Fact]
     public async Task ExportPrivacyDataAsync_UpdatesStatusWithReturnedPath()
     {
         using AppServiceGraph services = AppServiceGraph.Create();

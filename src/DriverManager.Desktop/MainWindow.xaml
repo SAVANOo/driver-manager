@@ -267,6 +267,12 @@
                                         ToolTipService.ShowOnDisabled="True"
                                         ToolTip="Executa uma nova verificação de drivers e componentes de jogos."
                                         Margin="0,0,8,0" Click="OnScanNowClick" />
+                                <Button x:Name="BtnForceRefresh" Content="Forçar atualização" IsEnabled="{Binding CanScan}"
+                                        AutomationProperties.Name="Forçar atualização" AutomationProperties.HelpText="Limpa o cache de catálogo e executa nova verificação completa"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        ToolTipService.ShowOnDisabled="True"
+                                        ToolTip="Limpa o cache de resultados WUA/Catálogo e força uma nova consulta às fontes."
+                                        Margin="0,0,8,0" Click="OnForceRefreshClick" />
                                 <Button x:Name="BtnUpdateAll" Content="{Binding UpdateAllLabel}" IsEnabled="{Binding CanUpdateAll}"
                                         AutomationProperties.Name="Atualizar todos" AutomationProperties.HelpText="Aplica as atualizacoes pendentes com elevacao"
                                         Style="{StaticResource PrimaryButtonStyle}"

@@ -114,6 +114,29 @@ public sealed class SqliteStateRepositoryTests : IDisposable
 
 
     [Fact]
+    public async Task ClearCache_RemovesAllCatalogCacheEntries()
+    {
+        var now = DateTimeOffset.UtcNow;
+        await _repository.SetCacheAsync(new CatalogCacheEntry(
+            CacheKey: "wua:pending:offline",
+            ProviderSource: "WindowsUpdate",
+            PayloadJson: "[]",
+            CachedAt: now,
+            ExpiresAt: now.AddHours(1)));
+        await _repository.SetCacheAsync(new CatalogCacheEntry(
+            CacheKey: "muc:PCI\\DEV1",
+            ProviderSource: "MicrosoftUpdateCatalog",
+            PayloadJson: "[]",
+            CachedAt: now,
+            ExpiresAt: now.AddHours(1)));
+
+        await _repository.ClearCacheAsync();
+
+        Assert.Null(await _repository.GetValidCacheAsync("wua:pending:offline", now));
+        Assert.Null(await _repository.GetValidCacheAsync("muc:PCI\\DEV1", now));
+    }
+
+    [Fact]
     public async Task Initialize_EnablesWalAndBusyTimeout()
     {
         await _repository.InitializeAsync();
