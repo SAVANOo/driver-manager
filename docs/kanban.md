@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 74 cartões concluídos (21 de 21 P0, 42 P1, 11 P2) · 18 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 75 cartões concluídos (21 de 21 P0, 42 P1, 12 P2) · 17 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -40,7 +40,6 @@
 
 | ID | Prioridade | Frente | Cartão | Critério de verificação |
 | --- | --- | --- | --- | --- |
-| `UI-12` | P2 | `UI` | Corrigir `WindowChrome`: maximização vs taskbar, snap layouts e duplo-clique no título | Maximizar em 1 e 2 monitores não cobre a taskbar; hover no botão maximizar mostra snap layouts; duplo-clique alterna estado |
 | `UI-13` | P2 | `UI` | Auditar raios concêntricos (12/10/8/6) e remover valores avulsos | `grep CornerRadius` usa apenas tokens; auditoria visual dark/light registrada no PR |
 | `UI-14` | P2 | `UI` | Unificar estados vazio/erro/loading em um controle reutilizável (`StateView`) | Os 3 estados do Scanner/Inventário/Histórico usam o mesmo controle; testes de ViewModel cobrem visibilidade e textos |
 | `SEC-09` | P2 | `SEC` | Publicar SHA-256 do executável e verificar assinatura do próprio binário no `doctor` | `doctor` reporta status Authenticode do exe e hash; release publica ambos; validação manual documentada |
@@ -160,3 +159,4 @@
 | `PERF-07` | P2 | `PERF` | Evitar rebind total do inventário a cada snapshot parcial (comparar hash/contagem + último item) | `MainViewModel.BindInventory` compara assinatura SHA-256 (contagem + todos os campos de cada item, incluindo o último) e retorna sem reatribuir `_allInventoryRows`/`VisibleInventoryRows` quando idêntico; `ApplyCoordinatorSnapshot` sempre delega ao `BindInventory` (sem gate só de contagem); `MainViewModelTests.BindInventory_WithIdenticalInventory_DoesNotReassignItemsSource` + `BindInventory_WithChangedInventory_ReassignsItemsSource`; `dotnet test` 355 verdes |
 | `PERF-08` | P2 | `PERF` | Reduzir cold start: inicialização assíncrona do SQLite/serviços e janela interativa antes do scan | SQLite/histórico/ignorados off-thread (`Task.Run`) em `MainViewModel.InitializeDataAsync`; `DriverScanCoordinator` isola `GetIgnoredAsync` e provedores em `Task.Run`; `MainWindow` mostra janela com splash overlay (`SplashOverlay` + `SiliconCoreMark`) sem segunda janela WPF, fecha no orçamento 300–750ms e só então chama `StartBackgroundScan`; `TrayController` adiado para `ApplicationIdle`; log `desktop.ready` com `windowShownMs` `1013–1149ms` (<1.5s) e medição processo→janela responsiva mediana `1277ms` em `docs/performance.md`; UI respondeu a 22–24 pings sem falhas durante o auto-scan; `StartupPerformanceTests` + `SplashStartupTests` + `DriverScanCoordinatorTests` (scan não bloqueia) + `dotnet build -c Release` 0 warnings + `dotnet test -c Release` 361 verdes |
 | `PERF-09` | P2 | `PERF` | Cachear resultados WUA no `catalog_cache` com TTL e invalidação manual | `WuaCatalogProvider` persiste resultados em `catalog_cache` (`wua:pending:online\|offline`, TTL 1h) e reutiliza payload sem chamar COM WUA dentro do TTL; `IStateRepository.ClearCacheAsync` limpa o cache; botão "Forçar atualização" no Scanner executa `RunScanAsync(..., forceRefresh: true)` limpando o cache antes do scan; `WuaCatalogProviderTests` (cache hit com contador=1, expiração de TTL, clear manual), `SqliteStateRepositoryTests.ClearCache_RemovesAllCatalogCacheEntries` e `MainViewModelTests.RunScanAsync_WithForceRefresh_ClearsCatalogCacheBeforeScanning`; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 366 verdes |
+| `UI-12` | P2 | `UI` | Corrigir `WindowChrome`: maximização vs taskbar, snap layouts e duplo-clique no título | `WindowChromeInterop` + `WM_GETMINMAXINFO` limita `ptMaxSize`/`ptMaxPosition` à área útil do monitor atual (1 ou 2 monitores, inclusive coordenadas negativas), `WM_NCHITTEST` devolve `HTMAXBUTTON` na região do `MaximizeRestoreButton` (Snap Layouts no hover) e `WM_NCLBUTTONDBLCLK` em `HTCAPTION` alterna maximizado/restaurado; `WindowChromeTests` (7: taskbar inferior/left em secundário/monitor abaixo, hit-test do botão, toggle, lParam negativo, wiring XAML/WndProc); `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 380 verdes |
