@@ -9,4 +9,5 @@ namespace DriverManager.Core.Catalog;
 /// <param name="Provider">The provider value.</param>
 /// <param name="DurationMs">The duration ms value.</param>
 /// <param name="Succeeded">The succeeded value.</param>
-public sealed record ProviderScanTiming(string Provider, long DurationMs, bool Succeeded);
+/// <param name="LastError">The last error message, when the provider failed.</param>
+public sealed record ProviderScanTiming(string Provider, long DurationMs, bool Succeeded, string? LastError = null);

@@ -12,7 +12,11 @@ public sealed class ScanTimingsCollectorTests
 
         collector.RecordHardware(TimeSpan.FromMilliseconds(120));
         collector.RecordProvider(ProviderSource.WindowsUpdate, TimeSpan.FromMilliseconds(45));
-        collector.RecordProvider(ProviderSource.MicrosoftUpdateCatalog, TimeSpan.FromMilliseconds(230), succeeded: false);
+        collector.RecordProvider(
+            ProviderSource.MicrosoftUpdateCatalog,
+            TimeSpan.FromMilliseconds(230),
+            succeeded: false,
+            lastError: "TimeoutException: catálogo indisponível");
         collector.RecordProvider(ProviderSource.GameRuntime, TimeSpan.FromMilliseconds(60));
 
         ScanTimings timings = collector.Build();
@@ -21,7 +25,9 @@ public sealed class ScanTimingsCollectorTests
         Assert.Equal(3, timings.Providers.Count);
         Assert.Equal(45, timings.FindProvider("wua")?.DurationMs);
         Assert.False(timings.FindProvider("catalog")?.Succeeded);
+        Assert.Equal("TimeoutException: catálogo indisponível", timings.FindProvider("catalog")?.LastError);
         Assert.Equal(60, timings.FindProvider("winget")?.DurationMs);
+        Assert.Null(timings.FindProvider("winget")?.LastError);
         Assert.True(timings.TotalMs >= 0);
     }
 

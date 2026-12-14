@@ -27,10 +27,14 @@ public sealed class ScanTimingsCollector
     /// <summary>
     /// Executes the record provider operation.
     /// </summary>
-    public void RecordProvider(ProviderSource source, TimeSpan duration, bool succeeded = true)
+    public void RecordProvider(ProviderSource source, TimeSpan duration, bool succeeded = true, string? lastError = null)
     {
         string key = ScanTimings.ProviderKey(source);
-        var timing = new ProviderScanTiming(key, (long)Math.Round(duration.TotalMilliseconds), succeeded);
+        var timing = new ProviderScanTiming(
+            key,
+            (long)Math.Round(duration.TotalMilliseconds),
+            succeeded,
+            succeeded ? null : lastError);
 
         lock (_gate)
         {

@@ -198,6 +198,17 @@
                                 </StackPanel>
                             </RadioButton>
 
+                            <RadioButton x:Name="NavDiagnostics" Style="{StaticResource SidebarNavStyle}" Checked="OnNavChecked"
+                                         AutomationProperties.Name="Navegação: Diagnóstico" AutomationProperties.HelpText="Abre os timings e falhas dos provedores do último scan">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="M2,12 L7,12 L9.5,5 L13,19 L15.5,12 L22,12"
+                                          Width="16" Height="16" Stretch="Uniform"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                          StrokeThickness="1.9" Margin="0,0,10,0" />
+                                    <TextBlock Text="Diagnóstico" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+
                             <RadioButton x:Name="NavSettings" Style="{StaticResource SidebarNavStyle}" Checked="OnNavChecked"
                                          AutomationProperties.Name="Navegação: Configurações" AutomationProperties.HelpText="Abre as configuracoes do aplicativo">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -707,7 +718,95 @@
                         </Grid>
                     </Grid>
 
-                    <!-- 4. SETTINGS VIEW -->
+                    <!-- 4. DIAGNOSTICS VIEW (OBS-04): timings e falhas por provedor do último scan (PERF-02) -->
+                    <Grid x:Name="ViewDiagnostics" Visibility="Collapsed" Margin="22,20"
+                          AutomationProperties.Name="Diagnóstico de provedores">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Margin="0,0,0,14">
+                            <TextBlock Text="Diagnóstico de Provedores" FontSize="{StaticResource FontSizeDisplay}" FontWeight="Bold" />
+                            <TextBlock Text="Tempos, status e último erro de cada provedor coletados no último scan"
+                                       FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+                        </StackPanel>
+
+                        <Border Grid.Row="1" Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}"
+                                BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="14,10" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock x:Name="DiagnosticsSummaryText" Text="{Binding DiagnosticsSummary}"
+                                           FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock x:Name="DiagnosticsFooterHint" Text="{Binding TimingsText}"
+                                           FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular"
+                                           FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource MutedBrush}"
+                                           TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Grid Grid.Row="2" Margin="8,0,8,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.1*" />
+                                <ColumnDefinition Width="110" />
+                                <ColumnDefinition Width="130" />
+                                <ColumnDefinition Width="1.6*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="PROVEDOR" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" />
+                            <TextBlock Grid.Column="1" Text="TEMPO" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" />
+                            <TextBlock Grid.Column="2" Text="STATUS" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" />
+                            <TextBlock Grid.Column="3" Text="ÚLTIMO ERRO" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" />
+                        </Grid>
+
+                        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="DiagnosticsItemsControl" ItemsSource="{Binding DiagnosticsRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}"
+                                                BorderThickness="1" CornerRadius="{StaticResource RadiusControl}" Padding="14,11" Margin="0,0,0,8">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="1.1*" />
+                                                    <ColumnDefinition Width="110" />
+                                                    <ColumnDefinition Width="130" />
+                                                    <ColumnDefinition Width="1.6*" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding ProviderLabel}" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Provider}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource MutedBrush}" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding DurationText}" VerticalAlignment="Center"
+                                                           FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular"
+                                                           FontSize="{StaticResource FontSizeBody}" />
+                                                <TextBlock Grid.Column="2" Text="{Binding StatusText}" VerticalAlignment="Center"
+                                                           FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Succeeded}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource OkBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Executed}" Value="False">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <TextBlock Grid.Column="3" Text="{Binding LastErrorText}" VerticalAlignment="Center"
+                                                           FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource TextBrush}"
+                                                           TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <!-- 5. SETTINGS VIEW -->
                     <Grid x:Name="ViewSettings" Visibility="Collapsed" Margin="22,20">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>

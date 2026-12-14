@@ -59,6 +59,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private int _lastAnnouncedItem;
     private string _statusText = string.Empty;
     private string _timingsText = string.Empty;
+    private IReadOnlyList<ProviderDiagnosticRow> _diagnosticsRows = ProviderDiagnosticRow.FromTimings(null);
+    private string _diagnosticsSummary = string.Empty;
     private string _scanStage = string.Empty;
     private int _scanPercent;
     private string _scanDevicesText = string.Empty;
@@ -218,6 +220,18 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         get => _timingsText;
         private set => Set(ref _timingsText, value);
+    }
+
+    public IReadOnlyList<ProviderDiagnosticRow> DiagnosticsRows
+    {
+        get => _diagnosticsRows;
+        private set => Set(ref _diagnosticsRows, value);
+    }
+
+    public string DiagnosticsSummary
+    {
+        get => _diagnosticsSummary;
+        private set => Set(ref _diagnosticsSummary, value);
     }
 
     public string ScanStage
@@ -401,6 +415,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Raise(nameof(IsAdministrator));
         Raise(nameof(IsNonAdmin));
         Raise(nameof(PrivilegeText));
+        if (DiagnosticsSummary.Length == 0)
+        {
+            DiagnosticsSummary = Strings.Get("DiagnosticsNoScan");
+        }
         if (!_hasInventoryLoaded)
         {
             IsInventorySkeletonVisible = true;
@@ -549,6 +567,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             ApplyCoordinatorSnapshot(result);
             stopwatch.Stop();
             TimingsText = result.Timings?.FormatInline() ?? string.Empty;
+            ApplyDiagnosticTimings(result.Timings);
 
             int essential = _allScanRows.Count(static r => !r.IsOptional);
             int optional = _allScanRows.Count(static r => r.IsOptional);
@@ -580,6 +599,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
             IsInventorySkeletonVisible = false;
             RefreshScanPresentation();
         }
+    }
+
+    internal void ApplyDiagnosticTimings(ScanTimings? timings)
+    {
+        DiagnosticsRows = ProviderDiagnosticRow.FromTimings(timings);
+        DiagnosticsSummary = timings is null
+            ? Strings.Get("DiagnosticsNoScan")
+            : Strings.Format("DiagnosticsSummary", timings.HardwareMs, timings.TotalMs);
     }
 
     private void AnnounceStatus(string message, StatusAnnouncementKind kind, string activityId) =>
