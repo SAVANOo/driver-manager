@@ -36,6 +36,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private readonly AppServiceGraph _services;
     private readonly JsonSettingsStore _settingsStore;
     private readonly IStartupManager _startupManager;
+    private readonly IScheduledScanManager _scheduledScanManager;
     private readonly IPrivilegeChecker _privilegeChecker;
     private readonly ElevatedOperationRunner _elevation;
     private readonly IPrivacyService _privacyService;
@@ -114,11 +115,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Action<Action>? dispatch = null,
         IPrivacyService? privacyService = null,
         IExportService? exportService = null,
-        ElevatedOperationRunner? elevationRunner = null)
+        ElevatedOperationRunner? elevationRunner = null,
+        IScheduledScanManager? scheduledScanManager = null)
     {
         _services = services ?? throw new ArgumentNullException(nameof(services));
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         _startupManager = startupManager ?? throw new ArgumentNullException(nameof(startupManager));
+        _scheduledScanManager = scheduledScanManager
+            ?? new WindowsTaskSchedulerScanManager(new SystemProcessRunner());
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _dispatch = dispatch ?? (static action => action());
         _privacyService = privacyService ?? services.PrivacyService;
@@ -958,7 +962,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         bool autoBackup,
         bool includeOptional,
         bool onlineWua,
-        bool includeCatalog) =>
+        bool includeCatalog,
+        bool scheduledScan = false) =>
         SaveSettingsAsync(_settings with
         {
             StartWithWindows = startWithWindows,
@@ -967,11 +972,18 @@ public sealed class MainViewModel : INotifyPropertyChanged
             CreateRestorePoint = autoBackup,
             IncludeOptionalInUpdateAll = includeOptional,
             OnlineWua = onlineWua,
-            IncludeCatalog = includeCatalog
+            IncludeCatalog = includeCatalog,
+            ScheduledScanEnabled = scheduledScan
         });
 
     public async Task SaveSettingsAsync(AppSettings settings)
     {
+        bool scheduleChanged = settings.ScheduledScanEnabled != _settings.ScheduledScanEnabled;
+        if (scheduleChanged)
+        {
+            await _scheduledScanManager.SetEnabledAsync(settings.ScheduledScanEnabled);
+        }
+
         _settings = settings;
         _startupManager.SetEnabled(settings.StartWithWindows);
         await _settingsStore.SaveAsync(_settings);

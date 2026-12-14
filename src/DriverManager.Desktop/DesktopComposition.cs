@@ -24,13 +24,16 @@ internal static class DesktopComposition
         services.AddSingleton(settingsStore);
         services.AddSingleton(settings);
         services.AddSingleton<IStartupManager, WindowsRegistryStartupManager>();
+        services.AddSingleton<IScheduledScanManager>(_ =>
+            new WindowsTaskSchedulerScanManager(new SystemProcessRunner()));
         services.AddSingleton(_ => AppServiceGraph.Create());
         services.AddSingleton(sp => new MainViewModel(
             sp.GetRequiredService<AppServiceGraph>(),
             sp.GetRequiredService<JsonSettingsStore>(),
             sp.GetRequiredService<IStartupManager>(),
             sp.GetRequiredService<AppSettings>(),
-            dispatch));
+            dispatch,
+            scheduledScanManager: sp.GetRequiredService<IScheduledScanManager>()));
         services.AddSingleton<MainWindow>();
         return services;
     }

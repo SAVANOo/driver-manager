@@ -15,6 +15,7 @@ namespace DriverManager.Core.Settings;
 /// <param name="CacheRetentionDays">The cache retention days value.</param>
 /// <param name="TemporaryDownloadRetentionDays">The temporary download retention days value.</param>
 /// <param name="MaxBackups">The max backups value.</param>
+/// <param name="ScheduledScanEnabled">Whether the opt-in periodic scan task is enabled.</param>
 /// <summary>
 /// Represents the app settings record.
 /// </summary>
@@ -30,4 +31,5 @@ public sealed record AppSettings(
     bool IncludeCatalog = false,
     int CacheRetentionDays = 30,
     int TemporaryDownloadRetentionDays = 30,
-    int MaxBackups = 200);
+    int MaxBackups = 200,
+    bool ScheduledScanEnabled = false);

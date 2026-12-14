@@ -858,6 +858,19 @@
                             <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="14" Margin="0,0,0,10">
                                 <Grid>
                                     <StackPanel>
+                                        <TextBlock Text="Verificação periódica (Task Scheduler)" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
+                                        <TextBlock Text="Opcional e desligado por padrão. Cria uma tarefa semanal (domingo, 10:00) no Windows Task Scheduler para rodar uma verificação silenciosa; desligar remove a tarefa." FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <CheckBox x:Name="SwitchScheduledScan" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right"
+                                              AutomationProperties.Name="Ativar verificação periódica agendada"
+                                              AutomationProperties.HelpText="Cria ou remove a tarefa semanal de verificação no Windows Task Scheduler"
+                                              Checked="OnSettingsToggleChanged" Unchecked="OnSettingsToggleChanged" />
+                                </Grid>
+                            </Border>
+
+                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="14" Margin="0,0,0,10">
+                                <Grid>
+                                    <StackPanel>
                                         <TextBlock Text="Backup e Ponto de Restauração automáticos" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
                                         <TextBlock Text="Exporta o driver anterior via pnputil e cria Ponto de Restauração antes de instalar." FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
                                     </StackPanel>
