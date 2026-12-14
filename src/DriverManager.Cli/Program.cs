@@ -43,13 +43,20 @@ try
         "rollback" => await RollbackCommand.RunAsync(commandArgs, services.Orchestrator),
         "history" => await HistoryCommand.RunAsync(commandArgs, services.Repository),
         "ignore" => await IgnoreCommand.RunAsync(commandArgs, services.Repository),
+        "privacy" => await PrivacyCommand.RunAsync(commandArgs, services.PrivacyService),
         _ => HandleUnknownCommand(args[0])
     };
 
-    AppLog.Info(
-        "cli.complete",
-        "Comando da CLI concluido.",
-        new Dictionary<string, object?> { ["command"] = command, ["exitCode"] = exitCode });
+    bool isPrivacyErase = command == "privacy" &&
+        commandArgs.Length > 0 &&
+        string.Equals(commandArgs[0], "erase", StringComparison.OrdinalIgnoreCase);
+    if (!isPrivacyErase)
+    {
+        AppLog.Info(
+            "cli.complete",
+            "Comando da CLI concluido.",
+            new Dictionary<string, object?> { ["command"] = command, ["exitCode"] = exitCode });
+    }
 }
 catch (Exception ex)
 {
@@ -87,6 +94,7 @@ static void PrintHelp()
           rollback    Restaura driver anterior a partir de um backup do histórico [Admin]
           history     Exibe histórico de instalações e rollbacks
           ignore      Gerencia dispositivos/pacotes ignorados
+          privacy     Exporta ou apaga dados pessoais locais (LGPD)
 
         Opções globais:
           -h, --help      Exibe esta ajuda

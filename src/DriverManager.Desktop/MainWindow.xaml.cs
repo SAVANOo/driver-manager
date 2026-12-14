@@ -142,6 +142,9 @@ public partial class MainWindow : Window
             await _vm.RollbackAsync(historyId);
         }
     }
+    private async void OnExportPrivacyClick(object sender, RoutedEventArgs e) => await _vm.ExportPrivacyDataAsync();
+    private async void OnErasePrivacyClick(object sender, RoutedEventArgs e) =>
+        await _vm.ErasePrivacyDataAsync(SwitchEraseBackups.IsChecked == true);
     private void OnRestartAsAdminClick(object sender, RoutedEventArgs e)
     {
         if (!AdminRelauncher.TryRestartElevated(out Exception? error) && error is not null)

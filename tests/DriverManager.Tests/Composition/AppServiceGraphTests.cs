@@ -21,6 +21,7 @@ public sealed class AppServiceGraphTests
         Assert.NotNull(graph.Installer);
         Assert.NotNull(graph.SignatureValidator);
         Assert.NotNull(graph.Orchestrator);
+        Assert.NotNull(graph.PrivacyService);
         Assert.NotNull(graph.HttpClient);
     }
 

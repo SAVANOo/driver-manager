@@ -12,6 +12,7 @@ using DriverManager.Core.Models;
 using DriverManager.Core.Observability;
 using DriverManager.Core.Persistence;
 using DriverManager.Core.Presentation;
+using DriverManager.Core.Privacy;
 using DriverManager.Core.Security;
 using DriverManager.Core.Settings;
 using DriverManager.Core.System;
@@ -40,6 +41,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private readonly IStartupManager _startupManager;
     private readonly IPrivilegeChecker _privilegeChecker;
     private readonly ElevatedOperationRunner _elevation;
+    private readonly IPrivacyService _privacyService;
     private readonly Action<Action> _dispatch;
     private readonly ScanFilterState _filters = new(ResourceStringProvider.Instance);
 
@@ -76,13 +78,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
         JsonSettingsStore settingsStore,
         IStartupManager startupManager,
         AppSettings settings,
-        Action<Action>? dispatch = null)
+        Action<Action>? dispatch = null,
+        IPrivacyService? privacyService = null)
     {
         _services = services ?? throw new ArgumentNullException(nameof(services));
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         _startupManager = startupManager ?? throw new ArgumentNullException(nameof(startupManager));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _dispatch = dispatch ?? (static action => action());
+        _privacyService = privacyService ?? services.PrivacyService;
         _privilegeChecker = services.PrivilegeChecker;
         _elevation = new ElevatedOperationRunner(
             new ElevatedOperationExecutor(services),
@@ -568,6 +572,54 @@ public sealed class MainViewModel : INotifyPropertyChanged
         await _settingsStore.SaveAsync(_settings);
         RefreshScanPresentation();
         StatusText = Strings.Get("SettingsSaved");
+    }
+
+    public async Task<string?> ExportPrivacyDataAsync()
+    {
+        StatusText = Strings.Get("PrivacyExporting");
+        try
+        {
+            string path = await _privacyService.ExportAsync();
+            StatusText = Strings.Format("PrivacyExported", path);
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Completed, "privacy.export");
+            return path;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("privacy.export", Strings.Get("LogPrivacyFailed"), ex);
+            StatusText = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpPrivacy"));
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Error, "privacy.export.failed");
+            return null;
+        }
+    }
+
+    public async Task<bool> ErasePrivacyDataAsync(bool includeBackups)
+    {
+        StatusText = Strings.Get("PrivacyErasing");
+        try
+        {
+            PrivacyEraseResult result = await _privacyService.EraseAsync(includeBackups);
+            if (!result.Succeeded)
+            {
+                StatusText = Strings.Format("PrivacyEraseFailed", result.Errors.Count);
+                AnnounceStatus(StatusText, StatusAnnouncementKind.Error, "privacy.erase.failed");
+                return false;
+            }
+
+            HistoryRows = [];
+            IsHistorySkeletonVisible = false;
+            _hasHistoryLoaded = true;
+            StatusText = Strings.Get("PrivacyErased");
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Completed, "privacy.erase");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("privacy.erase", Strings.Get("LogPrivacyFailed"), ex);
+            StatusText = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpPrivacy"));
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Error, "privacy.erase.failed");
+            return false;
+        }
     }
 
     public async Task LoadHistoryAsync()
