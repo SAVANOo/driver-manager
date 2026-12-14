@@ -48,6 +48,7 @@ Ações de escrita — instalar, atualizar, backup, rollback e ponto de restaura
 - Estado local: `%LOCALAPPDATA%\DriverManager\state.db` (SQLite com migrações versionadas e backup `.bak` antes de upgrade).
 - Preferências: `%LOCALAPPDATA%\DriverManager\settings.json`.
 - Logs: `%LOCALAPPDATA%\DriverManager\logs\driver-manager-AAAAMMDD.log` (JSON Lines, rotação diária, retenção de 14 dias).
+- Diagnóstico somente leitura: `driver-manager doctor [--json]` verifica versão, privilégio de admin, enumeração PnP, banco local (schema/integridade), fontes de interface, conectividade com o Update Catalog e autostart, sem criar logs, backups ou alterar o banco.
 
 ## Comandos CLI
 
@@ -69,6 +70,10 @@ dotnet run --project src/DriverManager.Cli -- rollback 1 --dry-run
 dotnet run --project src/DriverManager.Cli -- privacy export --out C:\temp\dados.json
 dotnet run --project src/DriverManager.Cli -- privacy erase
 dotnet run --project src/DriverManager.Cli -- privacy erase --include-backups
+
+# Diagnóstico somente leitura (versão, admin, PnP, banco, fontes, rede, autostart)
+dotnet run --project src/DriverManager.Cli -- doctor
+dotnet run --project src/DriverManager.Cli -- doctor --json
 ```
 
 ## Documentação
