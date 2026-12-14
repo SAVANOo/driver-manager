@@ -40,7 +40,7 @@ public partial class MainWindow : Window
         FitInitialSizeToWorkArea();
         DataContext = _vm;
         InitializeControlsFromSettings();
-        CommandBindings.Add(new CommandBinding(ScanNowCommand, (_, _) => _ = ExecuteScanAsync()));
+        CommandBindings.Add(new CommandBinding(ScanNowCommand, (_, _) => _ = RunSafeAsync(() => ExecuteScanAsync(), "ui.scan")));
         CommandBindings.Add(new CommandBinding(CancelScanCommand, (_, _) =>
         {
             if (_vm.IsUpdatePlanVisible)
@@ -61,8 +61,25 @@ public partial class MainWindow : Window
         };
         _vm.InitializeUiState();
         SourceInitialized += OnSourceInitialized;
-        Loaded += (_, _) => _ = StartStartupAsync();
+        Loaded += (_, _) => _ = RunSafeAsync(StartStartupAsync, "ui.startup");
     }
+
+    private Task RunSafeAsync(Func<Task> action, string operation) =>
+        SafeExecute.RunAsync(
+            action,
+            AppLog.Current,
+            operation,
+            message =>
+            {
+                if (Dispatcher.CheckAccess())
+                {
+                    MessageDialog.ShowError(this, message);
+                }
+                else
+                {
+                    Dispatcher.Invoke(() => MessageDialog.ShowError(this, message));
+                }
+            });
 
     private async Task StartStartupAsync()
     {
@@ -269,8 +286,10 @@ public partial class MainWindow : Window
         string policy = PolicyCombo.SelectedItem is ComboBoxItem { Tag: string tag } ? tag : "StabilityFirst";
         await _vm.RunScanAsync(policy, forceRefresh);
     }
-    private void OnScanNowClick(object sender, RoutedEventArgs e) => _ = ExecuteScanAsync();
-    private void OnForceRefreshClick(object sender, RoutedEventArgs e) => _ = ExecuteScanAsync(forceRefresh: true);
+    private void OnScanNowClick(object sender, RoutedEventArgs e) =>
+        _ = RunSafeAsync(() => ExecuteScanAsync(), "ui.scan");
+    private void OnForceRefreshClick(object sender, RoutedEventArgs e) =>
+        _ = RunSafeAsync(() => ExecuteScanAsync(forceRefresh: true), "ui.scan");
     private void OnScanFilterChanged(object sender, RoutedEventArgs e)
     {
         if (!_isInitializingControls)
@@ -285,72 +304,85 @@ public partial class MainWindow : Window
     private void OnInventoryFilterChanged(object sender, RoutedEventArgs e) =>
         _vm.SetInventoryFilter(InventorySearchBox.Text, InventoryFaultyCheck.IsChecked == true);
     private void OnRefreshInventoryClick(object sender, RoutedEventArgs e) =>
-        _ = _vm.RefreshInventoryAsync();
+        _ = RunSafeAsync(() => _vm.RefreshInventoryAsync(), "ui.inventory");
     private void OnInventorySelectionChanged(object sender, SelectionChangedEventArgs e) =>
         _vm.SelectInventory(InventoryListBox.SelectedItem as InventoryRow);
-    private async void OnApplySingleClick(object sender, RoutedEventArgs e)
+    private void OnApplySingleClick(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: ScanCandidateRow row })
         {
-            await _vm.ApplyCandidateAsync(row);
+            _ = RunSafeAsync(() => _vm.ApplyCandidateAsync(row), "ui.apply");
         }
     }
     private void OnUpdateAllClick(object sender, RoutedEventArgs e) => _vm.OpenUpdateAllPlan();
     private void OnCancelUpdatePlanClick(object sender, RoutedEventArgs e) => _vm.CancelUpdatePlan();
-    private async void OnConfirmUpdatePlanClick(object sender, RoutedEventArgs e) => await _vm.ConfirmUpdateAllAsync();
+    private void OnConfirmUpdatePlanClick(object sender, RoutedEventArgs e) =>
+        _ = RunSafeAsync(() => _vm.ConfirmUpdateAllAsync(), "ui.update");
     private void OnCancelUpdateClick(object sender, RoutedEventArgs e) => _vm.CancelUpdate();
-    private async void OnExportSelectedBackupClick(object sender, RoutedEventArgs e)
+    private void OnExportSelectedBackupClick(object sender, RoutedEventArgs e)
     {
         if (InventoryListBox.SelectedItem is InventoryRow row)
         {
-            await _vm.BackupDeviceAsync(row);
+            _ = RunSafeAsync(() => _vm.BackupDeviceAsync(row), "ui.backup");
         }
     }
-    private async void OnBackupAllClick(object sender, RoutedEventArgs e) => await _vm.BackupAllAsync();
-    private async void OnCreateRestorePointClick(object sender, RoutedEventArgs e) => await _vm.CreateRestorePointAsync();
-    private async void OnRollbackClick(object sender, RoutedEventArgs e)
+    private void OnBackupAllClick(object sender, RoutedEventArgs e) =>
+        _ = RunSafeAsync(() => _vm.BackupAllAsync(), "ui.backup");
+    private void OnCreateRestorePointClick(object sender, RoutedEventArgs e) =>
+        _ = RunSafeAsync(() => _vm.CreateRestorePointAsync(), "ui.restorepoint");
+    private void OnRollbackClick(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: long historyId })
         {
-            await _vm.RollbackAsync(historyId);
+            _ = RunSafeAsync(() => _vm.RollbackAsync(historyId), "ui.rollback");
         }
     }
-    private async void OnExportPrivacyClick(object sender, RoutedEventArgs e) => await _vm.ExportPrivacyDataAsync();
-    private async void OnCleanupRetentionClick(object sender, RoutedEventArgs e)
+    private void OnExportPrivacyClick(object sender, RoutedEventArgs e) =>
+        _ = RunSafeAsync(() => _vm.ExportPrivacyDataAsync(), "ui.privacy");
+    private void OnCleanupRetentionClick(object sender, RoutedEventArgs e)
     {
         AppSettings settings = _vm.Settings;
-        await _vm.CleanupRetentionAsync(
-            ParsePositiveInt(RetentionCacheDaysBox.Text, settings.CacheRetentionDays),
-            ParsePositiveInt(RetentionDownloadDaysBox.Text, settings.TemporaryDownloadRetentionDays),
-            ParsePositiveInt(RetentionMaxBackupsBox.Text, settings.MaxBackups));
+        int cacheDays = ParsePositiveInt(RetentionCacheDaysBox.Text, settings.CacheRetentionDays);
+        int downloadDays = ParsePositiveInt(RetentionDownloadDaysBox.Text, settings.TemporaryDownloadRetentionDays);
+        int maxBackups = ParsePositiveInt(RetentionMaxBackupsBox.Text, settings.MaxBackups);
+        _ = RunSafeAsync(
+            () => _vm.CleanupRetentionAsync(cacheDays, downloadDays, maxBackups),
+            "ui.retention");
     }
-    private async void OnExportInventoryCsvClick(object sender, RoutedEventArgs e) =>
-        await _vm.ExportInventoryDataAsync(ExportFormat.Csv);
-    private async void OnExportInventoryJsonClick(object sender, RoutedEventArgs e) =>
-        await _vm.ExportInventoryDataAsync(ExportFormat.Json);
-    private async void OnExportHistoryCsvClick(object sender, RoutedEventArgs e) =>
-        await _vm.ExportHistoryDataAsync(ExportFormat.Csv);
-    private async void OnExportHistoryJsonClick(object sender, RoutedEventArgs e) =>
-        await _vm.ExportHistoryDataAsync(ExportFormat.Json);
-    private async void OnErasePrivacyClick(object sender, RoutedEventArgs e) =>
-        await _vm.ErasePrivacyDataAsync(SwitchEraseBackups.IsChecked == true);
-    private async void OnAddIgnoreClick(object sender, RoutedEventArgs e)
+    private void OnExportInventoryCsvClick(object sender, RoutedEventArgs e) =>
+        _ = RunSafeAsync(() => _vm.ExportInventoryDataAsync(ExportFormat.Csv), "ui.export");
+    private void OnExportInventoryJsonClick(object sender, RoutedEventArgs e) =>
+        _ = RunSafeAsync(() => _vm.ExportInventoryDataAsync(ExportFormat.Json), "ui.export");
+    private void OnExportHistoryCsvClick(object sender, RoutedEventArgs e) =>
+        _ = RunSafeAsync(() => _vm.ExportHistoryDataAsync(ExportFormat.Csv), "ui.export");
+    private void OnExportHistoryJsonClick(object sender, RoutedEventArgs e) =>
+        _ = RunSafeAsync(() => _vm.ExportHistoryDataAsync(ExportFormat.Json), "ui.export");
+    private void OnErasePrivacyClick(object sender, RoutedEventArgs e) =>
+        _ = RunSafeAsync(() => _vm.ErasePrivacyDataAsync(SwitchEraseBackups.IsChecked == true), "ui.privacy");
+    private void OnAddIgnoreClick(object sender, RoutedEventArgs e)
     {
         string? reason = string.IsNullOrWhiteSpace(IgnoreReasonBox.Text) ? null : IgnoreReasonBox.Text;
-        if (await _vm.AddIgnoredAsync(IgnoreKeyBox.Text, reason))
-        {
-            IgnoreKeyBox.Text = string.Empty;
-            IgnoreReasonBox.Text = string.Empty;
-        }
+        string key = IgnoreKeyBox.Text;
+        _ = RunSafeAsync(
+            async () =>
+            {
+                if (await _vm.AddIgnoredAsync(key, reason))
+                {
+                    IgnoreKeyBox.Text = string.Empty;
+                    IgnoreReasonBox.Text = string.Empty;
+                }
+            },
+            "ui.ignore");
     }
-    private async void OnRemoveIgnoreClick(object sender, RoutedEventArgs e)
+    private void OnRemoveIgnoreClick(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: string key })
         {
-            await _vm.RemoveIgnoredAsync(key);
+            _ = RunSafeAsync(() => _vm.RemoveIgnoredAsync(key), "ui.ignore");
         }
     }
-    private async void OnUndoIgnoreClick(object sender, RoutedEventArgs e) => await _vm.UndoLastIgnoreAsync();
+    private void OnUndoIgnoreClick(object sender, RoutedEventArgs e) =>
+        _ = RunSafeAsync(() => _vm.UndoLastIgnoreAsync(), "ui.ignore");
     private void OnScanRowOverflowClick(object sender, RoutedEventArgs e)
     {
         if (sender is Button { ContextMenu: { } menu } button)
@@ -360,14 +392,15 @@ public partial class MainWindow : Window
             menu.IsOpen = true;
         }
     }
-    private async void OnIgnoreScanRowClick(object sender, RoutedEventArgs e)
+    private void OnIgnoreScanRowClick(object sender, RoutedEventArgs e)
     {
         if (sender is MenuItem { DataContext: ScanCandidateRow row })
         {
-            await _vm.IgnoreScanRowAsync(row);
+            _ = RunSafeAsync(() => _vm.IgnoreScanRowAsync(row), "ui.ignore");
         }
     }
-    private async void OnUndoToastClick(object sender, RoutedEventArgs e) => await _vm.UndoLastIgnoreAsync();
+    private void OnUndoToastClick(object sender, RoutedEventArgs e) =>
+        _ = RunSafeAsync(() => _vm.UndoLastIgnoreAsync(), "ui.ignore");
     private void OnRestartAsAdminClick(object sender, RoutedEventArgs e)
     {
         if (!AdminRelauncher.TryRestartElevated(out Exception? error) && error is not null)

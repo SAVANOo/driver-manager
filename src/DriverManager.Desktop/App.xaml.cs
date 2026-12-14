@@ -24,10 +24,27 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        var startupClock = Stopwatch.StartNew();
-
         _logger = new FileAppLogger();
         AppLog.Current = _logger;
+
+        string? errorMessage = null;
+        await SafeExecute.RunAsync(
+            () => RunStartupAsync(e),
+            _logger,
+            "app.startup",
+            message => errorMessage = message);
+
+        if (errorMessage is not null)
+        {
+            MessageDialog.ShowError(MainWindow, errorMessage);
+            Shutdown();
+        }
+    }
+
+    private async Task RunStartupAsync(StartupEventArgs e)
+    {
+        var startupClock = Stopwatch.StartNew();
+
         _audit = new FileOperationAuditLogger();
         OperationAudit.Current = _audit;
         OperationAudit.BeginCorrelation();
