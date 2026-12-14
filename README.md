@@ -1,4 +1,4 @@
-# driver-manager
+﻿# driver-manager
 
 Gerenciador pessoal de drivers nativo para Windows (**C# / .NET 9**), com transparência, segurança e controle total — sem propagandas, telemetria ou bloqueio de recursos.
 
@@ -109,6 +109,12 @@ dotnet run --project src/DriverManager.Cli -- cleanup --cache-days 7 --download-
 dotnet run --project src/DriverManager.Cli -- doctor
 dotnet run --project src/DriverManager.Cli -- doctor --json
 ```
+
+## Distribuição
+
+- **Instalador (Inno Setup):** `scripts/build-installer.ps1` → `dist/installer/DriverManager-Setup-<versao>.exe`.
+- **Pacote portátil (Savano Store):** zip com `DriverManager.exe` na raiz gerado a partir de `dist/win-x64` e publicado no GitHub Releases + catálogo da loja.
+- **Self-contained + assinatura:** `scripts/publish.ps1` gera os `.exe` single-file (win-x64, ReadyToRun), assina com Authenticode e roda smoke test. Detalhes e hashes em `docs/distribution.md`.
 
 ## Documentação
 
