@@ -4,26 +4,6 @@ using System.Windows;
 namespace DriverManager.Desktop.Infrastructure;
 
 /// <summary>
-/// Retângulo em pixels físicos de tela usado no hit-test não-cliente (HTMAXBUTTON).
-/// </summary>
-internal readonly record struct ScreenRect(int Left, int Top, int Right, int Bottom)
-{
-    public bool Contains(int x, int y) => x >= Left && x < Right && y >= Top && y < Bottom;
-
-    public static ScreenRect FromPoints(Point topLeft, Point bottomRight) => new(
-        (int)Math.Round(topLeft.X),
-        (int)Math.Round(topLeft.Y),
-        (int)Math.Round(bottomRight.X),
-        (int)Math.Round(bottomRight.Y));
-}
-
-/// <summary>
-/// Retângulo maximizado relativo à origem do monitor, já respeitando a área útil
-/// (ou seja, excluindo a taskbar em qualquer monitor e posição).
-/// </summary>
-internal readonly record struct MaximizePlacement(int X, int Y, int Width, int Height);
-
-/// <summary>
 /// Interop e geometria pura do WindowChrome (UI-12):
 /// - WM_GETMINMAXINFO limitado à área útil do monitor atual (1 ou 2 monitores);
 /// - WM_NCHITTEST devolvendo HTMAXBUTTON para habilitar Snap Layouts no hover;

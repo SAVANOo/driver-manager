@@ -1,4 +1,4 @@
-﻿# Kanban — driver-manager
+# Kanban — driver-manager
 
 > **Rule 3.2:** cada cartão tem ID, prioridade (`P0`/`P1`/`P2`), descrição acionável e critério de verificação objetivo.
 > **Regra de fluxo:** um cartão por commit/PR (`Rule 3.3`, `Rule 3.7`). Só vai para **Concluído** com evidência do critério + `dotnet build`/`dotnet test` verdes (`Rule 5.6`).
@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 82 cartões concluídos (21 de 21 P0, 42 P1, 19 P2) · 11 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 83 cartões concluídos (21 de 21 P0, 42 P1, 20 P2) · 10 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -40,7 +40,6 @@
 
 | ID | Prioridade | Frente | Cartão | Critério de verificação |
 | --- | --- | --- | --- | --- |
-| `ARCH-11` | P2 | `ARCH` | Padronizar nomenclatura/arquivos (1 tipo por arquivo, nomes de interface/implementação consistentes) | Auditoria lista arquivos com múltiplos tipos; correção mecânica com build/testes verdes |
 | `TEST-06` | P2 | `TEST` | Fixtures versionadas reais do Update Catalog (5+ snapshots) e teste offline do parser | Parser testado contra fixtures em `tests/Fixtures/catalog/`; nenhum teste acessa a rede |
 | `OBS-04` | P2 | `OBS` | Exibir timings/falhas de provedor em uma tela "Diagnóstico" no Desktop | Tela lista provedor, tempo, status e último erro; dados vêm de `PERF-02`; screenshot/login documentado |
 | `PROD-08` | P2 | `PROD` | Agendamento de verificação periódica via Task Scheduler (opt-in) | Criar/remover tarefa pelo app; documentado no README; teste da geração do comando agendado |
@@ -65,6 +64,7 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
+| ARCH-11 | P2 | Padronizar nomenclatura/arquivos (1 tipo por arquivo, nomes de interface/implementação consistentes) | Auditoria em `docs/architecture-naming-audit.md` (31 arquivos com múltiplos tipos, `multi_type_files=0` após split); `dotnet build -c Release` 0 warnings/0 erros; `dotnet test -c Release` 404 verdes |
 | INIT-01 | P0 | Definir escopo inicial e arquitetura | Backlog exploratório, roadmap e decisões validados |
 | MVP-01 | P0 | Scaffold da solução .NET 9 (`Core`, `Cli`, `Tests`) e pipeline de build/testes | `dotnet build` e `dotnet test` executam sem erros |
 | MVP-02 | P0 | Inventário de hardware PnP e drivers instalados (`inventory`) | CLI lista dispositivos reais sem Admin; testes unitários de parsing passam |
