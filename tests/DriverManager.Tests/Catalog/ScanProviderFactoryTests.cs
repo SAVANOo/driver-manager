@@ -5,7 +5,6 @@ namespace DriverManager.Tests.Catalog;
 
 public sealed class ScanProviderFactoryTests : IDisposable
 {
-    private readonly HttpClient _httpClient = new();
     private readonly SqliteStateRepository _repository =
         new(Path.Combine(Path.GetTempPath(), $"dm-scan-{Guid.NewGuid():N}.db"));
 
@@ -14,7 +13,6 @@ public sealed class ScanProviderFactoryTests : IDisposable
     {
         IReadOnlyList<IDriverCatalogProvider> providers = ScanProviderFactory.Create(
             new ScanSourceOptions(),
-            _httpClient,
             _repository);
 
         Assert.Equal(2, providers.Count);
@@ -30,7 +28,6 @@ public sealed class ScanProviderFactoryTests : IDisposable
     {
         IReadOnlyList<IDriverCatalogProvider> providers = ScanProviderFactory.Create(
             new ScanSourceOptions(OnlineWua: true),
-            _httpClient,
             _repository);
 
         var wua = Assert.IsType<WuaCatalogProvider>(providers[0]);
@@ -42,7 +39,6 @@ public sealed class ScanProviderFactoryTests : IDisposable
     {
         IReadOnlyList<IDriverCatalogProvider> providers = ScanProviderFactory.Create(
             new ScanSourceOptions(IncludeCatalog: true),
-            _httpClient,
             _repository);
 
         Assert.Equal(3, providers.Count);
@@ -56,7 +52,6 @@ public sealed class ScanProviderFactoryTests : IDisposable
     {
         IReadOnlyList<IDriverCatalogProvider> providers = ScanProviderFactory.Create(
             new ScanSourceOptions(IncludeGames: false),
-            _httpClient,
             _repository);
 
         Assert.Single(providers);
@@ -68,7 +63,6 @@ public sealed class ScanProviderFactoryTests : IDisposable
     {
         IReadOnlyList<IDriverCatalogProvider> providers = ScanProviderFactory.Create(
             new ScanSourceOptions(OnlineWua: true, IncludeCatalog: true, IncludeGames: true),
-            _httpClient,
             _repository);
 
         Assert.Equal(3, providers.Count);
@@ -79,7 +73,6 @@ public sealed class ScanProviderFactoryTests : IDisposable
 
     public void Dispose()
     {
-        _httpClient.Dispose();
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         string dbPath = _repository.DatabasePath;
         if (File.Exists(dbPath))

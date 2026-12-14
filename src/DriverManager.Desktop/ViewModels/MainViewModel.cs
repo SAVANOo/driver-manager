@@ -350,7 +350,6 @@ public sealed class MainViewModel : INotifyPropertyChanged
                     OnlineWua: _settings.OnlineWua,
                     IncludeCatalog: _settings.IncludeCatalog,
                     IncludeGames: true),
-                _services.HttpClient,
                 _services.Repository);
 
             _scanCancellation?.Dispose();

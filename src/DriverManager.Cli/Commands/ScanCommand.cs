@@ -96,13 +96,8 @@ internal static class ScanCommand
             .Select(static i => i.TargetKey)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        using var httpClient = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
-        {
-            Timeout = TimeSpan.FromSeconds(15)
-        };
         IReadOnlyList<IDriverCatalogProvider> providers = ScanProviderFactory.Create(
             new ScanSourceOptions(options.Online, options.IncludeCatalog, options.IncludeGames),
-            httpClient,
             repository);
 
         var allPackages = new List<DriverPackage>();
