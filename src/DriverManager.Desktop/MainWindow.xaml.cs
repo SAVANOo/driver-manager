@@ -33,6 +33,7 @@ public partial class MainWindow : Window
         _vm = vm ?? throw new ArgumentNullException(nameof(vm));
         _startupManager = startupManager ?? throw new ArgumentNullException(nameof(startupManager));
         InitializeComponent();
+        FitInitialSizeToWorkArea();
         DataContext = _vm;
         InitializeControlsFromSettings();
         CommandBindings.Add(new CommandBinding(ScanNowCommand, (_, _) => _ = ExecuteScanAsync()));
@@ -58,6 +59,20 @@ public partial class MainWindow : Window
         SourceInitialized += OnSourceInitialized;
         Loaded += async (_, _) => await _vm.InitializeAsync();
     }
+    // TYPE-05: em 150% num monitor 1080p o tamanho padrão (740 DIP) excede a área útil.
+    // Ajusta apenas o tamanho inicial, respeitando os mínimos usados nos testes de layout.
+    private void FitInitialSizeToWorkArea()
+    {
+        Rect area = SystemParameters.WorkArea;
+        if (area.Width <= 0 || area.Height <= 0)
+        {
+            return;
+        }
+
+        Width = Math.Min(Width, Math.Max(MinWidth, area.Width));
+        Height = Math.Min(Height, Math.Max(MinHeight, area.Height));
+    }
+
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
         if (PresentationSource.FromVisual(this) is HwndSource source)

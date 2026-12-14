@@ -3,8 +3,8 @@
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
 
     <!-- Typography -->
-    <FontFamily x:Key="UiFont">pack://application:,,,/Assets/Fonts/#Geist</FontFamily>
-    <FontFamily x:Key="MonoFont">pack://application:,,,/Assets/Fonts/#Geist Mono</FontFamily>
+    <FontFamily x:Key="UiFont">pack://application:,,,/Assets/Fonts/#Geist, Segoe UI Variable, Segoe UI</FontFamily>
+    <FontFamily x:Key="MonoFont">pack://application:,,,/Assets/Fonts/#Geist Mono, Cascadia Mono, Consolas</FontFamily>
 
     <!-- Escala tipográfica (Rule 3.12/8.0): únicos tamanhos permitidos no XAML -->
     <sys:Double x:Key="FontSizeCaption">11</sys:Double>
