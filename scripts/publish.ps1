@@ -4,7 +4,11 @@ param(
     [string]$Configuration = 'Release',
     [string]$Runtime = 'win-x64',
     [string]$OutputRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\dist')),
-    [switch]$SkipSmoke
+    [switch]$SkipSmoke,
+    [switch]$SkipSign,
+    [string]$CertificateThumbprint,
+    [string]$PfxPath,
+    [string]$TimestampServer
 )
 
 $ErrorActionPreference = 'Stop'
@@ -63,9 +67,30 @@ foreach ($exe in @($desktopExe, $cliExe)) {
     }
 }
 
+$signatureByPath = @{}
+if (-not $SkipSign) {
+    Write-Host 'Assinando executaveis com Authenticode...'
+    $signScript = Join-Path $PSScriptRoot 'sign-artifacts.ps1'
+    $signArgs = @{
+        Path = @($desktopExe, $cliExe)
+        CertificateThumbprint = $CertificateThumbprint
+        PfxPath = $PfxPath
+        TimestampServer = $TimestampServer
+    }
+    & $signScript @signArgs
+    if ($LASTEXITCODE -ne 0) {
+        exit $LASTEXITCODE
+    }
+}
+
+foreach ($exe in @($desktopExe, $cliExe)) {
+    $signatureByPath[$exe] = Get-AuthenticodeSignature -FilePath $exe
+}
+
 $records = foreach ($exe in @($desktopExe, $cliExe)) {
     $hash = (Get-FileHash -Algorithm SHA256 -Path $exe).Hash.ToLowerInvariant()
     $size = (Get-Item $exe).Length
+    $sig = $signatureByPath[$exe]
     [pscustomobject]@{
         File = Split-Path -Leaf $exe
         RelativePath = $exe.Substring($outDir.Length + 1).Replace('\', '/')
@@ -73,6 +98,9 @@ $records = foreach ($exe in @($desktopExe, $cliExe)) {
         Bytes = $size
         SizeMB = [math]::Round($size / 1MB, 2)
         Sha256 = $hash
+        SignatureStatus = $sig.Status.ToString()
+        SignerSubject = if ($null -ne $sig.SignerCertificate) { $sig.SignerCertificate.Subject } else { $null }
+        SignerThumbprint = if ($null -ne $sig.SignerCertificate) { $sig.SignerCertificate.Thumbprint } else { $null }
     }
 }
 

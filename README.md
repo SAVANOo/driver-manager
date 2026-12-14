@@ -33,8 +33,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/publish.ps1
 ```
 
 O publish gera `dist/win-x64/Desktop/DriverManager.exe` e `dist/win-x64/Cli/DriverManager.Cli.exe`,
-com `SHA256SUMS.txt`/`release-info.json` e smoke test automático (`inventory`/`scan`).
-Tamanhos, hashes da versão atual e detalhes: [Distribuição](docs/distribution.md).
+assina ambos com Authenticode SHA-256 (certificado autoassinado de desenvolvimento por padrão;
+PFX/thumbprint configuráveis), gera `SHA256SUMS.txt`/`release-info.json` e roda smoke test
+automático (`inventory`/`scan`). Na primeira vez, confie no certificado de desenvolvimento com
+`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/sign-artifacts.ps1 -TrustSelfSigned`.
+Tamanhos, hashes, processo de assinatura e detalhes: [Distribuição](docs/distribution.md).
 
 ## Modelo de privilégios
 

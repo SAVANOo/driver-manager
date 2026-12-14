@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 64 cartões concluídos (21 de 21 P0, 39 P1, 4 P2) · 28 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 65 cartões concluídos (21 de 21 P0, 40 P1, 4 P2) · 27 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -62,7 +62,6 @@
 | `PROD-09` | P2 | `PROD` | Spike de modo offline (exportar inventário → baixar em outra máquina → importar) | Spike documentado com fluxo e limitações em `docs/`; decisão de seguir/descartar registrada |
 | `PROD-10` | P2 | `PROD` | Spike de limpeza de dispositivos fantasma (Fase 3) | Análise de risco/segurança documentada; nenhum código destrutivo sem plano aprovado |
 | `PROD-11` | P2 | `PROD` | Busca/filtro no histórico + detalhe da operação (notas, backup, tempo) | Filtrar por dispositivo/status funciona; detalhe mostra dados sem expor caminho interno cru |
-| `DIST-04` | P1 | `DIST` | Assinatura Authenticode do executável (certificado ou autossignado documentado) | `sigcheck`/`Get-AuthenticodeSignature` reporta `Valid`; processo de assinatura documentado e reproduzível |
 | `DIST-05` | P2 | `DIST` | Empacotador (MSIX/Inno) com upgrade limpo e desinstalação que preserva dados do usuário | Instalar → atualizar → desinstalar testado; dados em `%LOCALAPPDATA%` preservados por padrão |
 | `DIST-06` | P2 | `DIST` | `CHANGELOG.md` + notas de release geradas a partir de conventional commits | Release publica notas coerentes com o histórico; `CHANGELOG` atualizado no PR de release |
 | `DOC-03` | P1 | `DOC` | `docs/style-guide.md`: licenças de fonte, tokens soft, tabela de contraste, diretriz de motion/splash e estados | Contém todos os tokens dos temas (validado por `UI-04`/`TEST-08`), licença OFL e regras de animação |
@@ -160,3 +159,4 @@
 | `PROD-05` | P1 | `PROD` | Confirmação com plano (dry-run na UI) antes de "Atualizar Todos" | `MainViewModel.OpenUpdateAllPlan`/`ConfirmUpdateAllAsync`/`CancelUpdatePlan` montam o plano com `UpdatePlanItems` (título, origem, `CurrentVersion`→`TargetVersion`, ação) e flags/textos de backup e Ponto de Restauração conforme config; modal `UpdatePlanOverlay` no Scanner lista os itens e proteções, `Cancelar`/`Esc` fecha sem elevar/instalar e `Instalar plano` só então executa; `MainViewModelTests.OpenUpdateAllPlan_ListsVersionsAndProtection_CancelDoesNotInstall` + `OpenUpdateAllPlan_WithoutRestorePointSetting_ReportsNoRestorePoint` + `ConfirmUpdateAllAsync_ExecutesPlanOnlyAfterConfirmation`; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 317 verdes |
 | `PROD-06` | P1 | `PROD` | Tray icon + minimizar para bandeja coerente com `supportsTrayLaunch`/`--minimized` | `NotifyIconTrayIcon`/`TrayController`/`TraySession` (`ShutdownMode=OnExplicitShutdown`): fechar oculta na bandeja, duplo-clique/menu "Abrir" restaura, "Sair" encerra limpo, `--minimized` inicia oculto; `savano.app.json` com `supportsTrayLaunch: true`; `TraySessionTests` (9) + `SavanoManifestTests.Manifest_DeclaresTraySupportImplementedByDesktop`; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 326 verdes |
 | `DIST-03` | P1 | `DIST` | `dotnet publish` self-contained win-x64 single-file + ReadyToRun + versão/hash publicados | `scripts/publish.ps1` publica Desktop e CLI com `-r win-x64 --self-contained true -p:PublishSingleFile=true -p:PublishReadyToRun=true` e gera `SHA256SUMS.txt`/`release-info.json`; Desktop 0.5.0 = 78,28 MB (`c48615a0...a1bacfd`), CLI = 39,22 MB (`e8495d7a...125bfec`), hashes idênticos em duas execuções; smoke test nos binários publicados: `driver-manager 0.5.0`, `inventory --json --limit 5: OK (5 itens)`, `scan --json: OK`; tamanho/hash/como reproduzir em `docs/distribution.md` e README |
+| `DIST-04` | P1 | Assinatura Authenticode do executável (certificado ou autossignado documentado) | `scripts/sign-artifacts.ps1` + `scripts/publish.ps1` assinam Desktop/CLI com SHA-256 (autoassinado `CN=Driver Manager Self-Signed` por padrão, ou PFX/thumbprint/carimbo); `Get-AuthenticodeSignature` retorna `Valid` para ambos (`release-info.json` registra `SignatureStatus`/signatário); processo e verificação documentados em `docs/distribution.md`; `dotnet test -c Release` 338 verdes |
