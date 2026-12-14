@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using DriverManager.Core.Export;
 using DriverManager.Core.Hardware;
 using DriverManager.Core.Models;
 
@@ -15,7 +16,7 @@ internal static class InventoryCommand
         Converters = { new JsonStringEnumConverter() }
     };
 
-    public static async Task<int> RunAsync(string[] args, IHardwareScanner scanner)
+    public static async Task<int> RunAsync(string[] args, IHardwareScanner scanner, IExportService? exportService = null)
     {
         if (!TryParseOptions(args, out InventoryOptions options, out string? error))
         {
@@ -89,6 +90,30 @@ internal static class InventoryCommand
             else
             {
                 Console.WriteLine(timingLine);
+            }
+        }
+
+        if (options.ExportFormat is not null)
+        {
+            if (exportService is null)
+            {
+                Console.Error.WriteLine("Erro: serviço de exportação indisponível.");
+                return 1;
+            }
+
+            try
+            {
+                string path = await exportService.ExportInventoryAsync(
+                    filtered,
+                    options.ExportFormat.Value,
+                    options.OutputPath);
+                Console.WriteLine($"Inventário exportado para: {path}");
+                return 0;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Console.Error.WriteLine($"Erro ao exportar inventário: {ex.Message}");
+                return 1;
             }
         }
 
@@ -173,13 +198,30 @@ internal static class InventoryCommand
 
     private static bool TryParseOptions(string[] args, out InventoryOptions options, out string? error)
     {
-        ParsedArgs parsed = ArgParser.Parse(args, ["--json", "--faulty-only", "--timings"], ["--class", "--search", "--limit"]);
+        ParsedArgs parsed = ArgParser.Parse(
+            args,
+            ["--json", "--faulty-only", "--timings"],
+            ["--class", "--search", "--limit", "--export", "--out", "--output"]);
         error = parsed.Error;
 
         if (!parsed.Succeeded)
         {
             options = new InventoryOptions();
             return false;
+        }
+
+        ExportFormat? exportFormat = null;
+        string? exportRaw = parsed.GetValue("--export");
+        if (exportRaw is not null)
+        {
+            if (!ExportService.TryParseFormat(exportRaw, out ExportFormat parsedFormat))
+            {
+                error = "A opção '--export' aceita apenas 'csv' ou 'json'.";
+                options = new InventoryOptions();
+                return false;
+            }
+
+            exportFormat = parsedFormat;
         }
 
         int? limit = null;
@@ -203,7 +245,9 @@ internal static class InventoryCommand
             ShowTimings = parsed.HasFlag("--timings"),
             DeviceClass = parsed.GetValue("--class"),
             Search = parsed.GetValue("--search"),
-            Limit = limit
+            Limit = limit,
+            ExportFormat = exportFormat,
+            OutputPath = parsed.GetValue("--out") ?? parsed.GetValue("--output")
         };
         return true;
     }
@@ -220,6 +264,8 @@ internal static class InventoryCommand
               --class <classe>  Filtra pela classe PnP (ex.: Display, Net, MEDIA)
               --search <termo>  Filtra por nome, fabricante, DeviceId ou Hardware ID
               --limit <n>       Limita a quantidade de dispositivos exibidos
+              --export <fmt>    Exporta o resultado em CSV ou JSON (csv|json)
+              --out <arquivo>   Caminho do arquivo exportado (padrão: Documentos\DriverManager)
               -h, --help        Exibe esta ajuda
             """);
     }
@@ -231,5 +277,7 @@ internal static class InventoryCommand
         bool ShowTimings = false,
         string? DeviceClass = null,
         string? Search = null,
-        int? Limit = null);
+        int? Limit = null,
+        ExportFormat? ExportFormat = null,
+        string? OutputPath = null);
 }

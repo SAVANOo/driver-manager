@@ -22,6 +22,7 @@ public sealed class AppServiceGraphTests
         Assert.NotNull(graph.SignatureValidator);
         Assert.NotNull(graph.Orchestrator);
         Assert.NotNull(graph.PrivacyService);
+        Assert.NotNull(graph.ExportService);
         Assert.NotNull(graph.HttpClient);
     }
 
@@ -32,6 +33,7 @@ public sealed class AppServiceGraphTests
         using AppServiceGraph second = AppServiceGraph.Create();
 
         Assert.NotSame(first.Repository, second.Repository);
+        Assert.NotSame(first.ExportService, second.ExportService);
         Assert.NotSame(first.HttpClient, second.HttpClient);
     }
 

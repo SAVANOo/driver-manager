@@ -5,6 +5,7 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using DriverManager.Core.Composition;
 using DriverManager.Core.Diagnostics;
+using DriverManager.Core.Export;
 using DriverManager.Core.Hardware;
 using DriverManager.Core.Observability;
 using DriverManager.Core.Presentation;
@@ -176,6 +177,14 @@ public partial class MainWindow : Window
         }
     }
     private async void OnExportPrivacyClick(object sender, RoutedEventArgs e) => await _vm.ExportPrivacyDataAsync();
+    private async void OnExportInventoryCsvClick(object sender, RoutedEventArgs e) =>
+        await _vm.ExportInventoryDataAsync(ExportFormat.Csv);
+    private async void OnExportInventoryJsonClick(object sender, RoutedEventArgs e) =>
+        await _vm.ExportInventoryDataAsync(ExportFormat.Json);
+    private async void OnExportHistoryCsvClick(object sender, RoutedEventArgs e) =>
+        await _vm.ExportHistoryDataAsync(ExportFormat.Csv);
+    private async void OnExportHistoryJsonClick(object sender, RoutedEventArgs e) =>
+        await _vm.ExportHistoryDataAsync(ExportFormat.Json);
     private async void OnErasePrivacyClick(object sender, RoutedEventArgs e) =>
         await _vm.ErasePrivacyDataAsync(SwitchEraseBackups.IsChecked == true);
     private async void OnAddIgnoreClick(object sender, RoutedEventArgs e)

@@ -7,6 +7,7 @@ using DriverManager.Core.Catalog;
 using DriverManager.Core.Composition;
 using DriverManager.Core.Diagnostics;
 using DriverManager.Core.Elevation;
+using DriverManager.Core.Export;
 using DriverManager.Core.Hardware;
 using DriverManager.Core.Installation;
 using DriverManager.Core.Models;
@@ -43,12 +44,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private readonly IPrivilegeChecker _privilegeChecker;
     private readonly ElevatedOperationRunner _elevation;
     private readonly IPrivacyService _privacyService;
+    private readonly IExportService _exportService;
     private readonly Action<Action> _dispatch;
     private readonly ScanFilterState _filters = new(ResourceStringProvider.Instance);
 
     private AppSettings _settings;
     private List<ScanCandidateRow> _allScanRows = [];
     private List<InventoryRow> _allInventoryRows = [];
+    private IReadOnlyList<DeviceInventoryItem> _allInventoryItems = [];
     private CancellationTokenSource? _scanCancellation;
     private CancellationTokenSource? _updateCancellation;
     private bool _isScanning;
@@ -106,6 +109,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         AppSettings settings,
         Action<Action>? dispatch = null,
         IPrivacyService? privacyService = null,
+        IExportService? exportService = null,
         ElevatedOperationRunner? elevationRunner = null)
     {
         _services = services ?? throw new ArgumentNullException(nameof(services));
@@ -114,6 +118,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _dispatch = dispatch ?? (static action => action());
         _privacyService = privacyService ?? services.PrivacyService;
+        _exportService = exportService ?? services.ExportService;
         _privilegeChecker = services.PrivilegeChecker;
         _elevation = elevationRunner ?? new ElevatedOperationRunner(
             new ElevatedOperationExecutor(services),
@@ -917,6 +922,48 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    public async Task<string?> ExportInventoryDataAsync(ExportFormat format)
+    {
+        StatusText = Strings.Get("ExportingData");
+        try
+        {
+            IReadOnlyList<DeviceInventoryItem> items = _allInventoryItems.Count > 0
+                ? _allInventoryItems
+                : await _services.Scanner.ScanAsync();
+            string path = await _exportService.ExportInventoryAsync(items, format);
+            StatusText = Strings.Format("ExportCompleted", path);
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Completed, "inventory.export");
+            return path;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("inventory.export", Strings.Get("LogExportFailed"), ex);
+            StatusText = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpExportInventory"));
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Error, "inventory.export.failed");
+            return null;
+        }
+    }
+
+    public async Task<string?> ExportHistoryDataAsync(ExportFormat format)
+    {
+        StatusText = Strings.Get("ExportingData");
+        try
+        {
+            IReadOnlyList<UpdateHistoryEntry> entries = await _services.Repository.GetHistoryAsync(int.MaxValue);
+            string path = await _exportService.ExportHistoryAsync(entries, format);
+            StatusText = Strings.Format("ExportCompleted", path);
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Completed, "history.export");
+            return path;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("history.export", Strings.Get("LogExportFailed"), ex);
+            StatusText = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpExportHistory"));
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Error, "history.export.failed");
+            return null;
+        }
+    }
+
     public async Task<bool> ErasePrivacyDataAsync(bool includeBackups)
     {
         StatusText = Strings.Get("PrivacyErasing");
@@ -1169,6 +1216,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     private void BindInventory(IReadOnlyList<DeviceInventoryItem> inventory)
     {
+        _allInventoryItems = inventory;
         _allInventoryRows = inventory.Select(InventoryRow.FromItem).ToList();
         _hasInventoryLoaded = true;
         IsInventorySkeletonVisible = false;

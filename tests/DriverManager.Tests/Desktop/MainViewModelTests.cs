@@ -1,6 +1,7 @@
 ﻿using DriverManager.Core.Catalog;
 using DriverManager.Core.Composition;
 using DriverManager.Core.Elevation;
+using DriverManager.Core.Export;
 using DriverManager.Core.Hardware;
 using DriverManager.Core.Installation;
 using DriverManager.Core.Results;
@@ -568,6 +569,100 @@ public sealed class MainViewModelTests : IDisposable
         Assert.False(removed);
         Assert.False(vm.CanUndoIgnore);
         Assert.NotEqual(string.Empty, vm.StatusText);
+    }
+
+    [Fact]
+    public async Task ExportInventoryDataAsync_UsesLoadedInventoryAndReportsPath()
+    {
+        using AppServiceGraph services = AppServiceGraph.Create(new CountingScanner());
+        var export = new FakeExportService();
+        MainViewModel vm = new(
+            services,
+            new JsonSettingsStore(Path.Combine(_tempDir, "settings.json")),
+            new FakeStartupManager(),
+            new AppSettings(),
+            action => action(),
+            exportService: export);
+        await vm.LoadInventoryOnlyAsync();
+
+        string? path = await vm.ExportInventoryDataAsync(ExportFormat.Csv);
+
+        Assert.Equal("C:\\exports\\inventory.csv", path);
+        Assert.Equal(ExportDataType.Inventory, export.LastDataType);
+        Assert.Equal(ExportFormat.Csv, export.LastFormat);
+        Assert.NotNull(export.LastInventory);
+        Assert.Single(export.LastInventory!);
+        Assert.False(string.IsNullOrWhiteSpace(vm.StatusText));
+    }
+
+    [Fact]
+    public async Task ExportHistoryDataAsync_UsesRepositoryAndReportsPath()
+    {
+        var repository = new SqliteStateRepository(Path.Combine(_tempDir, "export-history.db"));
+        await repository.InitializeAsync();
+        await repository.AddHistoryAsync(new UpdateHistoryEntry(
+            0,
+            "PCI\\DEV1",
+            "GPU",
+            "1.0",
+            "2.0",
+            null,
+            DateTimeOffset.UtcNow,
+            OperationStatus.Success,
+            false,
+            null));
+        using AppServiceGraph services = AppServiceGraph.Create(repository: repository);
+        var export = new FakeExportService();
+        MainViewModel vm = new(
+            services,
+            new JsonSettingsStore(Path.Combine(_tempDir, "settings.json")),
+            new FakeStartupManager(),
+            new AppSettings(),
+            action => action(),
+            exportService: export);
+
+        string? path = await vm.ExportHistoryDataAsync(ExportFormat.Json);
+
+        Assert.Equal("C:\\exports\\history.json", path);
+        Assert.Equal(ExportDataType.History, export.LastDataType);
+        Assert.Equal(ExportFormat.Json, export.LastFormat);
+        Assert.Single(export.LastHistory!);
+        Assert.False(string.IsNullOrWhiteSpace(vm.StatusText));
+    }
+
+    private sealed class FakeExportService : IExportService
+    {
+        public ExportDataType? LastDataType { get; private set; }
+
+        public ExportFormat? LastFormat { get; private set; }
+
+        public IReadOnlyList<DeviceInventoryItem>? LastInventory { get; private set; }
+
+        public IReadOnlyList<UpdateHistoryEntry>? LastHistory { get; private set; }
+
+        public Task<string> ExportInventoryAsync(
+            IReadOnlyList<DeviceInventoryItem> items,
+            ExportFormat format,
+            string? outputPath = null,
+            CancellationToken cancellationToken = default)
+        {
+            LastDataType = ExportDataType.Inventory;
+            LastFormat = format;
+            LastInventory = items;
+            return Task.FromResult(outputPath ?? "C:\\exports\\inventory.csv");
+        }
+
+        public Task<string> ExportHistoryAsync(
+            IReadOnlyList<UpdateHistoryEntry> entries,
+            ExportFormat format,
+            string? outputPath = null,
+            CancellationToken cancellationToken = default)
+        {
+            LastDataType = ExportDataType.History;
+            LastFormat = format;
+            LastHistory = entries;
+            return Task.FromResult(outputPath ?? "C:\\exports\\history.json");
+        }
     }
 
     private MainViewModel CreateViewModel(AppServiceGraph services) =>
