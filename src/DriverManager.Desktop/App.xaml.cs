@@ -133,7 +133,7 @@ public partial class App : Application
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         string message = GlobalExceptionHandler.Handle(e.Exception, AppLog.Current, "app.ui");
-        MessageBox.Show(message, "Driver Manager", MessageBoxButton.OK, MessageBoxImage.Error);
+        MessageDialog.ShowError(MainWindow, message);
         e.Handled = true;
     }
 

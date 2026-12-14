@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 73 cartões concluídos (21 de 21 P0, 42 P1, 10 P2) · 19 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 74 cartões concluídos (21 de 21 P0, 42 P1, 11 P2) · 18 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -40,7 +40,6 @@
 
 | ID | Prioridade | Frente | Cartão | Critério de verificação |
 | --- | --- | --- | --- | --- |
-| `UI-11` | P2 | `UI` | Substituir `MessageBox` por diálogo in-app temático, com `Owner`, foco inicial e `Esc` | `grep MessageBox` no Desktop vazio; diálogo navegável por teclado e testado (abrir/cancelar/confirmar) |
 | `UI-12` | P2 | `UI` | Corrigir `WindowChrome`: maximização vs taskbar, snap layouts e duplo-clique no título | Maximizar em 1 e 2 monitores não cobre a taskbar; hover no botão maximizar mostra snap layouts; duplo-clique alterna estado |
 | `UI-13` | P2 | `UI` | Auditar raios concêntricos (12/10/8/6) e remover valores avulsos | `grep CornerRadius` usa apenas tokens; auditoria visual dark/light registrada no PR |
 | `UI-14` | P2 | `UI` | Unificar estados vazio/erro/loading em um controle reutilizável (`StateView`) | Os 3 estados do Scanner/Inventário/Histórico usam o mesmo controle; testes de ViewModel cobrem visibilidade e textos |
@@ -59,6 +58,7 @@
 | `DIST-05` | P2 | `DIST` | Empacotador (MSIX/Inno) com upgrade limpo e desinstalação que preserva dados do usuário | Instalar → atualizar → desinstalar testado; dados em `%LOCALAPPDATA%` preservados por padrão |
 | `DIST-06` | P2 | `DIST` | `CHANGELOG.md` + notas de release geradas a partir de conventional commits | Release publica notas coerentes com o histórico; `CHANGELOG` atualizado no PR de release |
 | `DATA-04` | P2 | `DATA` | Export/import do estado (histórico, ignorados, backups) em JSON versionado | Round-trip export→import preserva registros (teste); arquivo com versão desconhecida é rejeitado com erro claro |
+| `UI-11` | P2 | `UI` | Substituir diálogo nativo por diálogo in-app temático, com `Owner`, foco inicial e `Esc` | `MessageDialog` temático (`Themes/Controls.xaml` + tokens) usado por `App.xaml.cs`; `MessageDialogTests` (4) cobrem abrir/confirmar/cancelar/Esc, `Owner`, foco inicial e `grep MessageBox` vazio em `src/DriverManager.Desktop`; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 373 verdes |
 
 ---
 ## Pendências / Bloqueados

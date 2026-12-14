@@ -127,4 +127,7 @@
     <sys:String x:Key="ErrorExtractionFailed">Falha ao extrair o pacote do driver. Consulte o log.</sys:String>
     <sys:String x:Key="ErrorDatabaseNewerVersion">O banco de dados foi criado por uma versão mais nova do aplicativo. Atualize o app.</sys:String>
     <sys:String x:Key="ErrorUnknown">Ocorreu um erro inesperado na operação. Consulte o log.</sys:String>
+
+    <sys:String x:Key="DialogErrorTitle">Driver Manager</sys:String>
+    <sys:String x:Key="DialogOk">OK</sys:String>
 </ResourceDictionary>
