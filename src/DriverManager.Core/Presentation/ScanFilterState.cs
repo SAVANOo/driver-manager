@@ -1,42 +1,4 @@
-﻿namespace DriverManager.Core.Presentation;
-
-/// <summary>
-/// Enumerates scan filter kind values.
-/// </summary>
-public enum ScanFilterKind
-{
-    /// <summary>
-    /// Represents the all value.
-    /// </summary>
-    All,
-    /// <summary>
-    /// Represents the drivers value.
-    /// </summary>
-    Drivers,
-    /// <summary>
-    /// Represents the games value.
-    /// </summary>
-    Games,
-    /// <summary>
-    /// Represents the essential value.
-    /// </summary>
-    Essential,
-    /// <summary>
-    /// Represents the optional value.
-    /// </summary>
-    Optional
-}
-
-/// <summary>
-/// Represents the scan empty state record.
-/// </summary>
-/// <param name="IsVisible">The is visible value.</param>
-/// <param name="Title">The title value.</param>
-/// <param name="Description">The description value.</param>
-/// <summary>
-/// Represents the scan empty state record.
-/// </summary>
-public sealed record ScanEmptyState(bool IsVisible, string Title, string Description);
+namespace DriverManager.Core.Presentation;
 
 /// <summary>
 /// Estado e regras de apresentação do scanner/inventário, independentes de WPF.

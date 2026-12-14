@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.CompilerServices;
@@ -26,14 +26,6 @@ using DriverManager.Desktop.Elevation;
 using DriverManager.Desktop.Themes;
 
 namespace DriverManager.Desktop.ViewModels;
-
-public sealed record InventoryDetail(
-    string Name,
-    string Manufacturer,
-    string Version,
-    string Date,
-    string Inf,
-    string HardwareIds);
 
 /// <summary>
 /// ViewModel principal do app desktop: estado, comandos e regras de apresentação.

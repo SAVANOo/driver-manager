@@ -1,26 +1,5 @@
 namespace DriverManager.Core.Presentation;
 
-/// <summary>Estados visuais compartilhados pelo controle reutilizável StateView.</summary>
-public enum StateViewKind
-{
-    /// <summary>
-    /// Represents the none value.
-    /// </summary>
-    None,
-    /// <summary>
-    /// Represents the loading value.
-    /// </summary>
-    Loading,
-    /// <summary>
-    /// Represents the empty value.
-    /// </summary>
-    Empty,
-    /// <summary>
-    /// Represents the error value.
-    /// </summary>
-    Error
-}
-
 /// <summary>
 /// Estado de apresentação para telas com os três estados padronizados
 /// (loading, vazio e erro). Independente de WPF para ser testado no ViewModel.
