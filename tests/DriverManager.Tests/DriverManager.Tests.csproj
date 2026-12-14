@@ -18,6 +18,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="..\Fixtures\**\*">
+      <Link>Fixtures\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\DriverManager.Core\DriverManager.Core.csproj" />
     <ProjectReference Include="..\..\src\DriverManager.Cli\DriverManager.Cli.csproj" />
     <ProjectReference Include="..\..\src\DriverManager.Desktop\DriverManager.Desktop.csproj" />
