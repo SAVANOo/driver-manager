@@ -9,6 +9,7 @@
         Background="Transparent"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
+        ShowActivated="False"
         WindowStartupLocation="CenterScreen"
         Topmost="True"
         Focusable="False"
