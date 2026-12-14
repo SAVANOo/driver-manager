@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 65 cartões concluídos (21 de 21 P0, 40 P1, 4 P2) · 27 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 66 cartões concluídos (21 de 21 P0, 41 P1, 4 P2) · 26 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -64,7 +64,6 @@
 | `PROD-11` | P2 | `PROD` | Busca/filtro no histórico + detalhe da operação (notas, backup, tempo) | Filtrar por dispositivo/status funciona; detalhe mostra dados sem expor caminho interno cru |
 | `DIST-05` | P2 | `DIST` | Empacotador (MSIX/Inno) com upgrade limpo e desinstalação que preserva dados do usuário | Instalar → atualizar → desinstalar testado; dados em `%LOCALAPPDATA%` preservados por padrão |
 | `DIST-06` | P2 | `DIST` | `CHANGELOG.md` + notas de release geradas a partir de conventional commits | Release publica notas coerentes com o histórico; `CHANGELOG` atualizado no PR de release |
-| `DOC-03` | P1 | `DOC` | `docs/style-guide.md`: licenças de fonte, tokens soft, tabela de contraste, diretriz de motion/splash e estados | Contém todos os tokens dos temas (validado por `UI-04`/`TEST-08`), licença OFL e regras de animação |
 | `DATA-03` | P1 | `DATA` | Retenção e limpeza configuráveis (cache expirado, backups antigos, downloads temporários) | Configuração de retenção (dias/máx. itens) aplicada e testada; limpeza não remove backup com rollback disponível; log do que foi removido |
 | `DATA-04` | P2 | `DATA` | Export/import do estado (histórico, ignorados, backups) em JSON versionado | Round-trip export→import preserva registros (teste); arquivo com versão desconhecida é rejeitado com erro claro |
 
@@ -125,6 +124,7 @@
 | `UI-04` | P1 | Paridade de tokens entre temas e style guide | `ThemeTokenParityTests`: mesmas chaves dark/light e todas as cores iguais às do `style-guide.md` |
 | `DIST-02` | P1 | `savano.app.json` coerente com o app real | `supportsTrayLaunch: false` (sem tray), runtime/portas justificados; schema válido |
 | `DOC-02` | P1 | README completo (arquitetura, features, privilégios, diagnóstico) | Build/run/test, launcher, modelo de elevação, caminhos de dados/logs e comandos CLI documentados |
+| `DOC-03` | P1 | `docs/style-guide.md`: licenças de fonte, tokens soft, tabela de contraste, diretriz de motion/splash e estados | Tokens dark/light espelhados e validados por `ThemeTokenParityTests` (UI-04/TEST-08); contraste por `WcagContrastTests`; OFL 1.1 em `docs/references/fonts/OFL.txt` e `Assets/Fonts/OFL.txt`; motion/splash (1.1s / 300–750ms / <800ms) e §8 de estados (loading/vazio/erro/feedback) documentados |
 | `TEST-03` | P1 | Testes de segurança (downloader, extração, fail-closed) | 8+8+12 testes de rejeição e caminho feliz (SEC-02/03/04) |
 | `TEST-04` | P1 | Testes de ViewModel sem WPF | `ScanFilterStateTests` + `MainViewModelTests`; projeto de testes sem `Window`/WPF |
 | `OBS-03` | P1 | Handler global de exceções no Desktop (Dispatcher/AppDomain/Tasks) | `GlobalExceptionHandler` loga e mostra mensagem sem stack; handlers registrados no `App`; teste do handler |

@@ -8,7 +8,7 @@
   - Dados técnicos / Versões / Hardware IDs / `.inf`: `Geist Mono` (fallback `Cascadia Mono`, `Consolas`)
   - Números e métricas: `tabular-nums` obrigatório.
   - **Fontes auto-hospedadas (`Rule 8.5`):** arquivos `Assets/Fonts/*.ttf` no app (registro `pack://application:,,,/Assets/Fonts/#Geist`) e `docs/references/fonts/*.woff2` no preview; nunca CDN em runtime.
-  - **Licença:** SIL Open Font License 1.1 — texto completo em `docs/references/fonts/OFL.txt` (redistribuição permitida mantendo o aviso de copyright).
+  - **Licença:** SIL Open Font License 1.1 — texto completo em `docs/references/fonts/OFL.txt` (preview) e `src/DriverManager.Desktop/Assets/Fonts/OFL.txt` (embarcado no app); redistribuição permitida mantendo o aviso de copyright.
   - **Pesos embarcados:** Regular (400), Medium (500), SemiBold (600), Bold (700); Mono: Regular, Medium, SemiBold.
   - **Escala tipográfica (`Themes/Controls.xaml`):** `FontSizeCaption` = `11px` (badges, metadados, footer), `FontSizeBody` = `12px` (texto padrão, controles, subtítulos), `FontSizeTitle` = `14px` (títulos de cards, itens e estados vazios), `FontSizeDisplay` = `18px` (cabeçalhos de tela). Tamanhos literais ou fracionários são proibidos no XAML.
 
@@ -99,3 +99,11 @@
 - **Toast de desfazer:** overlay inferior central (`Surface3` + borda `BorderStrong`, raio `10px`, `z-index` acima do conteúdo) com mensagem `UpdateIgnoredToast` e ação primária "Desfazer". Auto-dismiss em 8s; "Desfazer" restaura o item no scan e remove a chave do repositório.
 - **Acessibilidade:** overflow com `AutomationProperties.Name` "Mais ações desta atualização", item de menu "Ignorar esta atualização" e toast com `AutomationProperties.Name`/`HelpText` no botão "Desfazer"; anúncio de status via `StatusAnnouncementRequested`.
 - **Contraste:** toast usa `Text` sobre `Surface3` e botão primário `BtnInk` sobre `Accent` (pares já auditados no §5).
+
+## 8. Estados da Interface (loading, vazio, erro e feedback)
+
+- **Loading inicial:** cada lista (Scanner, Inventário e Histórico) exibe `SkeletonList` (pulso `0.9s`, respeitando `SystemParameters.ClientAreaAnimation`) com a mesma altura da linha real (`64px`, `46px`, `60px`); nenhum texto vazio aparece enquanto o skeleton está visível.
+- **Vazio / em verificação (`Scanner`):** `ScanEmptyState` cobre três casos com `Surface2` + borda `Border` e raio `10px`: varredura em andamento, tudo atualizado e filtro sem resultados. Título em `FontSizeTitle`, descrição em `FontSizeBody` + `Muted`.
+- **Erro:** falhas de operação não usam diálogo modal; a mensagem amigável é exibida na barra de status (`StatusText`) com `Danger`/`Muted` e anunciada via `AnnounceStatus(..., StatusAnnouncementKind.Error, ...)` para leitores de tela. Detalhes técnicos vão para o log (`AppLog.Error`).
+- **Feedback contextual:** ações concluídas atualizam `StatusText` e anunciam `StatusAnnouncementKind.Completed`; o toast de desfazer (`Surface3` + `BorderStrong`, raio `10px`) aparece por `8s` e usa botão primário `Accent`/`BtnInk`.
+- **Desabilitado / ocupado:** enquanto uma operação roda, o botão correspondente reflete o estado ocupado via `IsEnabled`/tooltip e o estado da tela permanece estável (sem limpar a lista atual para evitar salto de layout).
