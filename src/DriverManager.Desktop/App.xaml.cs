@@ -24,6 +24,7 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        var startupClock = Stopwatch.StartNew();
 
         _logger = new FileAppLogger();
         AppLog.Current = _logger;
@@ -72,54 +73,44 @@ public partial class App : Application
             .CreateServices(settingsStore, settings, action => Dispatcher.Invoke(action))
             .BuildServiceProvider();
 
-        var splash = new SplashWindow();
-        splash.Show();
-        // Garante o primeiro frame renderizado do splash antes de montar a janela principal.
-        await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.Render);
-        var splashClock = Stopwatch.StartNew();
-        TimeSpan prepareDuration = TimeSpan.Zero;
-        MainWindow? mainWindow = null;
-
-        try
-        {
-            mainWindow = _services.GetRequiredService<MainWindow>();
-            _tray = new TrayController(mainWindow);
-            if (startMinimized)
-            {
-                mainWindow.WindowState = WindowState.Minimized;
-            }
-
-            // Registra a janela principal antes de fechar o splash para não encerrar o app.
-            MainWindow = mainWindow;
-            prepareDuration = splashClock.Elapsed;
-            TimeSpan closeDelay = SplashSchedule.CloseDelayAfter(prepareDuration);
-            if (closeDelay > TimeSpan.Zero)
-            {
-                await Task.Delay(closeDelay);
-            }
-        }
-        finally
-        {
-            splashClock.Stop();
-            TimeSpan visibleFor = splashClock.Elapsed;
-            AppLog.Info(
-                "desktop.splash",
-                "Splash exibido.",
-                new Dictionary<string, object?>
-                {
-                    ["visibleMs"] = (int)visibleFor.TotalMilliseconds,
-                    ["prepareMs"] = (int)prepareDuration.TotalMilliseconds,
-                    ["withinBudget"] = SplashSchedule.IsWithinBudget(visibleFor)
-                });
-            // Fecha antes de renderizar a janela principal para manter o splash dentro do orçamento de 800ms.
-            splash.Close();
-        }
-
-        mainWindow?.Show();
+        // O splash agora é um overlay da própria MainWindow: evita criar uma segunda janela WPF
+        // no cold start e deixa o primeiro frame interativo disponível antes do scan.
+        MainWindow mainWindow = _services.GetRequiredService<MainWindow>();
         if (startMinimized)
         {
+            mainWindow.WindowState = WindowState.Minimized;
+        }
+
+        MainWindow = mainWindow;
+        mainWindow.Show();
+        int windowShownMs = (int)startupClock.Elapsed.TotalMilliseconds;
+
+        if (startMinimized)
+        {
+            _tray = new TrayController(mainWindow);
             _tray?.HideToTray();
         }
+        else
+        {
+            // Tray (WinForms/NotifyIcon + extração de ícone) fica fora do caminho crítico do primeiro frame.
+            _ = Dispatcher.BeginInvoke(
+                DispatcherPriority.ApplicationIdle,
+                new Action(() => _tray ??= new TrayController(mainWindow)));
+        }
+
+        // Mede o tempo até a janela principal estar pronta para interação (frame + dispatcher livre).
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        startupClock.Stop();
+        TimeSpan interactiveFor = startupClock.Elapsed;
+        AppLog.Info(
+            "desktop.ready",
+            "Janela principal interativa.",
+            new Dictionary<string, object?>
+            {
+                ["interactiveMs"] = (int)interactiveFor.TotalMilliseconds,
+                ["windowShownMs"] = windowShownMs,
+                ["withinBudget"] = StartupBudget.IsWithinInteractiveBudget(TimeSpan.FromMilliseconds(windowShownMs))
+            });
     }
 
     private void RegisterGlobalExceptionHandlers()

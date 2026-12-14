@@ -51,7 +51,10 @@ public sealed class DriverScanCoordinator
         var timings = new ScanTimingsCollector();
         Stopwatch hardwareTimer = Stopwatch.StartNew();
         Task<IReadOnlyList<DeviceInventoryItem>> inventoryTask = MeasureHardwareAsync();
-        Task<IReadOnlyList<IgnoredUpdate>> ignoredTask = _repository.GetIgnoredAsync(cancellationToken);
+        // Microsoft.Data.Sqlite conclui chamadas "async" de forma síncrona; isola o I/O do thread da UI.
+        Task<IReadOnlyList<IgnoredUpdate>> ignoredTask = Task.Run(
+            () => _repository.GetIgnoredAsync(cancellationToken),
+            cancellationToken);
         await Task.WhenAll(inventoryTask, ignoredTask);
         timings.RecordHardware(hardwareTimer.Elapsed);
 
@@ -83,8 +86,10 @@ public sealed class DriverScanCoordinator
             inventory.Count,
             inventory.Count));
 
+        // Cada provedor pode fazer trabalho síncrono antes do primeiro await (Process.Start, cache SQLite);
+        // iniciar em Task.Run garante que o scan nunca bloqueie o thread da UI.
         var pendingTasks = providers
-            .Select(p => NamedSearchAsync(p, inventory, cancellationToken))
+            .Select(p => Task.Run(() => NamedSearchAsync(p, inventory, cancellationToken), cancellationToken))
             .ToList();
 
         var allPackages = new List<DriverPackage>();

@@ -399,20 +399,35 @@ public sealed class MainViewModel : INotifyPropertyChanged
         RefreshInventoryPresentation();
     }
 
-    public async Task InitializeAsync()
+    public Task BackgroundScanTask { get; private set; } = Task.CompletedTask;
+
+    /// <summary>
+    /// Inicializa SQLite (off-thread), histórico e ignorados. Não inicia o scan.
+    /// </summary>
+    public async Task InitializeDataAsync()
     {
+        // Inicialização do SQLite fora do thread da UI: o driver conclui chamadas async
+        // de forma síncrona, então sem Task.Run o schema/migrações travariam o primeiro frame.
+        await Task.Run(() => _services.Repository.InitializeAsync());
         await LoadHistoryAsync();
         await LoadIgnoredAsync();
         AppLog.Info("ui.init", "Estado inicial carregado.");
+    }
 
-        if (_settings.AutoScanOnStartup)
-        {
-            await RunScanAsync(_settings.RankingPolicy);
-        }
-        else
-        {
-            await LoadInventoryOnlyAsync();
-        }
+    /// <summary>
+    /// Dispara o auto-scan (ou apenas o inventário) em background, sem bloquear a UI.
+    /// </summary>
+    public void StartBackgroundScan()
+    {
+        BackgroundScanTask = _settings.AutoScanOnStartup
+            ? RunScanAsync(_settings.RankingPolicy)
+            : LoadInventoryOnlyAsync();
+    }
+
+    public async Task InitializeAsync()
+    {
+        await InitializeDataAsync();
+        StartBackgroundScan();
     }
 
     public void SetScanFilter(ScanFilterKind kind)
@@ -1051,7 +1066,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         try
         {
-            IReadOnlyList<IgnoredUpdate> items = await _services.Repository.GetIgnoredAsync();
+            IReadOnlyList<IgnoredUpdate> items = await Task.Run(
+                () => _services.Repository.GetIgnoredAsync());
             IgnoredRows = items.Select(IgnoredUpdateRow.FromIgnored).ToList();
         }
         catch (Exception ex)
@@ -1237,7 +1253,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         IsHistorySkeletonVisible = !_hasHistoryLoaded;
         try
         {
-            IReadOnlyList<UpdateHistoryEntry> entries = await _services.Repository.GetHistoryAsync(50);
+            IReadOnlyList<UpdateHistoryEntry> entries = await Task.Run(
+                () => _services.Repository.GetHistoryAsync(50));
             HistoryRows = entries.Select(HistoryRow.FromEntry).ToList();
             _hasHistoryLoaded = true;
         }

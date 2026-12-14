@@ -97,6 +97,44 @@ public sealed class DriverScanCoordinatorTests : IDisposable
         Assert.Single(restored.Candidates);
     }
 
+    [Fact]
+    public async Task ScanAsync_RunsRepositoryOffCallerThreadAndDoesNotBlockCall()
+    {
+        using var entered = new ManualResetEventSlim(false);
+        using var release = new ManualResetEventSlim(false);
+        var repository = new BlockingRepository(_repository, entered, release);
+        var coordinator = new DriverScanCoordinator(new FakeScanner(), repository, new VersionRankingEngine());
+
+        Task<ScanCoordinatorResult> scan = coordinator.ScanAsync(
+            Array.Empty<IDriverCatalogProvider>(),
+            RankingPolicy.StabilityFirst);
+
+        Assert.True(entered.Wait(TimeSpan.FromSeconds(2)), "GetIgnoredAsync deveria iniciar em background.");
+        Assert.False(scan.IsCompleted, "ScanAsync não deve aguardar I/O síncrono do SQLite no thread chamador.");
+        release.Set();
+        ScanCoordinatorResult result = await scan;
+        Assert.Single(result.Inventory);
+    }
+
+    [Fact]
+    public async Task ScanAsync_RunsProviderSearchOffCallerThreadAndDoesNotBlockCall()
+    {
+        using var entered = new ManualResetEventSlim(false);
+        using var release = new ManualResetEventSlim(false);
+        var provider = new BlockingProvider(entered, release);
+        var coordinator = new DriverScanCoordinator(new FakeScanner(), _repository, new VersionRankingEngine());
+
+        Task<ScanCoordinatorResult> scan = coordinator.ScanAsync(
+            [provider],
+            RankingPolicy.StabilityFirst);
+
+        Assert.True(entered.Wait(TimeSpan.FromSeconds(2)), "SearchAsync do provedor deveria iniciar em background.");
+        Assert.False(scan.IsCompleted, "ScanAsync não deve bloquear no trabalho síncrono do provedor.");
+        release.Set();
+        ScanCoordinatorResult result = await scan;
+        Assert.Single(result.Inventory);
+    }
+
     public void Dispose()
     {
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
@@ -139,5 +177,48 @@ public sealed class DriverScanCoordinatorTests : IDisposable
     private sealed class SyncProgress<T>(Action<T> handler) : IProgress<T>
     {
         public void Report(T value) => handler(value);
+    }
+
+    private sealed class BlockingRepository(
+        IStateRepository inner,
+        ManualResetEventSlim entered,
+        ManualResetEventSlim release) : IStateRepository
+    {
+        public Task InitializeAsync(CancellationToken cancellationToken = default) => inner.InitializeAsync(cancellationToken);
+        public Task<long> AddHistoryAsync(UpdateHistoryEntry entry, CancellationToken cancellationToken = default) => inner.AddHistoryAsync(entry, cancellationToken);
+        public Task<IReadOnlyList<UpdateHistoryEntry>> GetHistoryAsync(int limit = 50, CancellationToken cancellationToken = default) => inner.GetHistoryAsync(limit, cancellationToken);
+        public Task<UpdateHistoryEntry?> GetHistoryByIdAsync(long id, CancellationToken cancellationToken = default) => inner.GetHistoryByIdAsync(id, cancellationToken);
+        public Task UpdateHistoryStatusAsync(long id, OperationStatus status, bool rollbackAvailable, string? notes = null, CancellationToken cancellationToken = default) => inner.UpdateHistoryStatusAsync(id, status, rollbackAvailable, notes, cancellationToken);
+        public Task AddIgnoreAsync(string targetKey, string? reason = null, CancellationToken cancellationToken = default) => inner.AddIgnoreAsync(targetKey, reason, cancellationToken);
+        public Task<bool> RemoveIgnoreAsync(string targetKey, CancellationToken cancellationToken = default) => inner.RemoveIgnoreAsync(targetKey, cancellationToken);
+        public Task<bool> IsIgnoredAsync(IEnumerable<string> keys, CancellationToken cancellationToken = default) => inner.IsIgnoredAsync(keys, cancellationToken);
+        public Task<long> AddBackupAsync(BackupRecord record, CancellationToken cancellationToken = default) => inner.AddBackupAsync(record, cancellationToken);
+        public Task<IReadOnlyList<BackupRecord>> GetBackupsAsync(string? deviceId = null, int limit = 200, CancellationToken cancellationToken = default) => inner.GetBackupsAsync(deviceId, limit, cancellationToken);
+        public Task<BackupRecord?> GetLatestBackupForDeviceAsync(string deviceId, CancellationToken cancellationToken = default) => inner.GetLatestBackupForDeviceAsync(deviceId, cancellationToken);
+        public Task<bool> DeleteBackupAsync(long id, CancellationToken cancellationToken = default) => inner.DeleteBackupAsync(id, cancellationToken);
+        public Task SetCacheAsync(CatalogCacheEntry entry, CancellationToken cancellationToken = default) => inner.SetCacheAsync(entry, cancellationToken);
+        public Task<CatalogCacheEntry?> GetValidCacheAsync(string cacheKey, DateTimeOffset now, CancellationToken cancellationToken = default) => inner.GetValidCacheAsync(cacheKey, now, cancellationToken);
+        public Task<IReadOnlyList<string>> PruneCacheAsync(DateTimeOffset now, TimeSpan maxAge, CancellationToken cancellationToken = default) => inner.PruneCacheAsync(now, maxAge, cancellationToken);
+
+        public Task<IReadOnlyList<IgnoredUpdate>> GetIgnoredAsync(CancellationToken cancellationToken = default)
+        {
+            entered.Set();
+            release.Wait(TimeSpan.FromSeconds(5), cancellationToken);
+            return inner.GetIgnoredAsync(cancellationToken);
+        }
+    }
+
+    private sealed class BlockingProvider(ManualResetEventSlim entered, ManualResetEventSlim release) : IDriverCatalogProvider
+    {
+        public ProviderSource Source => ProviderSource.WindowsUpdate;
+
+        public Task<IReadOnlyList<DriverPackage>> SearchAsync(
+            IReadOnlyList<DeviceInventoryItem> inventory,
+            CancellationToken cancellationToken = default)
+        {
+            entered.Set();
+            release.Wait(TimeSpan.FromSeconds(5), cancellationToken);
+            return Task.FromResult<IReadOnlyList<DriverPackage>>(Array.Empty<DriverPackage>());
+        }
     }
 }

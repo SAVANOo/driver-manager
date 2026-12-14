@@ -37,41 +37,37 @@ public sealed class SplashStartupTests
     }
 
     [Fact]
-    public void AppStartup_PreparesThemeBeforeSplashAndDoesNotAwaitScan()
+    public void AppStartup_PreparesThemeBeforeMainWindowAndDoesNotAwaitScan()
     {
         string app = File.ReadAllText(DesktopFile("App.xaml.cs"));
 
         int loadSettings = app.IndexOf("settingsStore.LoadAsync()", StringComparison.Ordinal);
         int applyTheme = app.IndexOf("ThemeManager.ApplyTheme(settings.Theme)", StringComparison.Ordinal);
-        int createSplash = app.IndexOf("new SplashWindow()", StringComparison.Ordinal);
-        int showSplash = app.IndexOf("splash.Show()", StringComparison.Ordinal);
         int createMain = app.IndexOf("GetRequiredService<MainWindow>()", StringComparison.Ordinal);
-        int showMain = app.IndexOf("mainWindow?.Show()", StringComparison.Ordinal);
-        int closeSplash = app.LastIndexOf("splash.Close()", StringComparison.Ordinal);
+        int showMain = app.IndexOf("mainWindow.Show()", StringComparison.Ordinal);
 
         Assert.True(loadSettings >= 0 && loadSettings < applyTheme, "Tema deve ser aplicado depois de carregar settings.");
-        Assert.True(applyTheme < createSplash, "Tema deve ser aplicado antes de criar o splash (sem flicker).");
-        Assert.True(createSplash < showSplash && showSplash < createMain, "Splash deve aparecer antes de montar a janela principal.");
-        Assert.True(createMain < closeSplash && closeSplash < showMain, "Splash deve fechar antes de renderizar a janela principal para caber no orçamento.");
-        Assert.True(app.IndexOf("MainWindow = mainWindow", StringComparison.Ordinal) < closeSplash, "MainWindow deve ser registrada antes de fechar o splash.");
+        Assert.True(applyTheme < createMain && createMain < showMain, "Tema aplicado antes de mostrar a janela principal (sem flicker).");
         Assert.Contains("BuildServiceProvider()", app, StringComparison.Ordinal);
-        Assert.Contains("SplashSchedule.CloseDelayAfter", app, StringComparison.Ordinal);
-        Assert.Contains("Dispatcher.Yield(DispatcherPriority.Render)", app, StringComparison.Ordinal);
-        Assert.Contains("SplashSchedule.IsWithinBudget", app, StringComparison.Ordinal);
+        Assert.DoesNotContain("new SplashWindow()", app, StringComparison.Ordinal);
         Assert.DoesNotContain("InitializeAsync", app, StringComparison.Ordinal);
         Assert.DoesNotContain("RunScanAsync", app, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void SplashWindow_DoesNotStealFocusAndStartsSiliconCoreMark()
+    public void MainWindow_SplashOverlayUsesBudgetAndSiliconCoreMark()
     {
-        string xaml = File.ReadAllText(DesktopFile("SplashWindow.xaml"));
-        string codeBehind = File.ReadAllText(DesktopFile("SplashWindow.xaml.cs"));
+        string xaml = File.ReadAllText(DesktopFile("MainWindow.xaml"));
+        string codeBehind = File.ReadAllText(DesktopFile("MainWindow.xaml.cs"));
 
-        Assert.Contains("ShowActivated=\"False\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("ShowInTaskbar=\"False\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("Loaded += (_, _) => SplashLoader.Start();", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("Closed += (_, _) => SplashLoader.Stop();", codeBehind, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"SplashOverlay\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("<themes:SiliconCoreMark x:Name=\"SplashLoader\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("SplashLoader.Start()", codeBehind, StringComparison.Ordinal);
+        Assert.Contains("SplashLoader.Stop()", codeBehind, StringComparison.Ordinal);
+        Assert.Contains("SplashSchedule.CloseDelayAfter", codeBehind, StringComparison.Ordinal);
+        Assert.Contains("SplashOverlay.Visibility = Visibility.Collapsed", codeBehind, StringComparison.Ordinal);
+        Assert.Contains("SplashSchedule.IsWithinBudget", codeBehind, StringComparison.Ordinal);
+        Assert.Contains("_vm.StartBackgroundScan()", codeBehind, StringComparison.Ordinal);
     }
 
     [Fact]
