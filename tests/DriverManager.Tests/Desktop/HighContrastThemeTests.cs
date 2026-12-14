@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Xml.Linq;
 using DriverManager.Desktop.Themes;
 
@@ -8,6 +8,7 @@ namespace DriverManager.Tests.Desktop;
 /// Garante o tema alternativo de Alto Contraste (A11Y-04): prioridade sobre a
 /// preferência salva, reação a SystemParameters.HighContrast e contraste AA/AAA.
 /// </summary>
+[Collection("ThemeManager")]
 public sealed class HighContrastThemeTests : IDisposable
 {
     private readonly Func<string> _originalWindowsReader = ThemeManager.WindowsThemeReader;
