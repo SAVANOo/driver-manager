@@ -24,7 +24,7 @@ public static class ScanProviderFactory
 
         var providers = new List<IDriverCatalogProvider>
         {
-            new WuaCatalogProvider(online: options.OnlineWua)
+            new WuaCatalogProvider(options.OnlineWua, repository)
         };
 
         if (options.IncludeCatalog)

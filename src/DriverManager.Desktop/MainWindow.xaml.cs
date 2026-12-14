@@ -179,16 +179,17 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task ExecuteScanAsync()
+    private async Task ExecuteScanAsync(bool forceRefresh = false)
     {
         if (_vm.IsScanning)
         {
             return;
         }
         string policy = PolicyCombo.SelectedItem is ComboBoxItem { Tag: string tag } ? tag : "StabilityFirst";
-        await _vm.RunScanAsync(policy);
+        await _vm.RunScanAsync(policy, forceRefresh);
     }
     private void OnScanNowClick(object sender, RoutedEventArgs e) => _ = ExecuteScanAsync();
+    private void OnForceRefreshClick(object sender, RoutedEventArgs e) => _ = ExecuteScanAsync(forceRefresh: true);
     private void OnScanFilterChanged(object sender, RoutedEventArgs e)
     {
         if (!_isInitializingControls)

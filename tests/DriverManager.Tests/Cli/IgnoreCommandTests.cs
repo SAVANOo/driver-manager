@@ -153,5 +153,8 @@ public sealed class IgnoreCommandTests
 
         public Task<IReadOnlyList<string>> PruneCacheAsync(DateTimeOffset now, TimeSpan maxAge, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
+
+        public Task ClearCacheAsync(CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
     }
 }

@@ -199,6 +199,7 @@ public sealed class DriverScanCoordinatorTests : IDisposable
         public Task SetCacheAsync(CatalogCacheEntry entry, CancellationToken cancellationToken = default) => inner.SetCacheAsync(entry, cancellationToken);
         public Task<CatalogCacheEntry?> GetValidCacheAsync(string cacheKey, DateTimeOffset now, CancellationToken cancellationToken = default) => inner.GetValidCacheAsync(cacheKey, now, cancellationToken);
         public Task<IReadOnlyList<string>> PruneCacheAsync(DateTimeOffset now, TimeSpan maxAge, CancellationToken cancellationToken = default) => inner.PruneCacheAsync(now, maxAge, cancellationToken);
+        public Task ClearCacheAsync(CancellationToken cancellationToken = default) => inner.ClearCacheAsync(cancellationToken);
 
         public Task<IReadOnlyList<IgnoredUpdate>> GetIgnoredAsync(CancellationToken cancellationToken = default)
         {

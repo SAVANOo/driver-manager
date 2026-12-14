@@ -563,6 +563,20 @@ public sealed class SqliteStateRepository : IStateRepository
         return expiredKeys;
     }
 
+    public async Task ClearCacheAsync(CancellationToken cancellationToken = default)
+    {
+        await InitializeAsync(cancellationToken);
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM catalog_cache;";
+        int affected = await command.ExecuteNonQueryAsync(cancellationToken);
+        OperationAudit.Record(
+            "cache.clear",
+            "success",
+            new Dictionary<string, object?> { ["removedCount"] = affected });
+    }
+
     private static async Task ConfigureConnectionAsync(SqliteConnection connection, CancellationToken cancellationToken)
     {
         await using SqliteCommand command = connection.CreateCommand();

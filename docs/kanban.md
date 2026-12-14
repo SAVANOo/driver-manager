@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 71 cartões concluídos (21 de 21 P0, 42 P1, 8 P2) · 21 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 72 cartões concluídos (21 de 21 P0, 42 P1, 9 P2) · 20 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -40,7 +40,6 @@
 
 | ID | Prioridade | Frente | Cartão | Critério de verificação |
 | --- | --- | --- | --- | --- |
-| `PERF-09` | P2 | `PERF` | Cachear resultados WUA no `catalog_cache` com TTL e invalidação manual | Segundo scan dentro do TTL não executa COM WUA (mock com contador); botão "Forçar atualização" limpa cache |
 | `PERF-10` | P2 | `PERF` | Instrumentar orçamento de performance em CI (teste de regressão do parser/ranking) | Teste de performance determinístico (sem I/O) falha acima do orçamento definido; documentado no PR |
 | `UI-11` | P2 | `UI` | Substituir `MessageBox` por diálogo in-app temático, com `Owner`, foco inicial e `Esc` | `grep MessageBox` no Desktop vazio; diálogo navegável por teclado e testado (abrir/cancelar/confirmar) |
 | `UI-12` | P2 | `UI` | Corrigir `WindowChrome`: maximização vs taskbar, snap layouts e duplo-clique no título | Maximizar em 1 e 2 monitores não cobre a taskbar; hover no botão maximizar mostra snap layouts; duplo-clique alterna estado |
@@ -160,3 +159,4 @@
 | `TYPE-05` | P2 | `TYPE` | Validar legibilidade/fallback em DPI 100/125/150% e com fonte indisponível | Fallback declarado em `Controls.xaml` (`Geist, Segoe UI Variable, Segoe UI` / `Geist Mono, Cascadia Mono, Consolas`), `app.manifest` com `PerMonitorV2` + `true/pm` e `MainWindow` ajustado à área útil; `TypographyFallbackTests` (3) + style guide §1; screenshots em `.goal/evidence/type05/` (`dpi100.png`, `dpi125.png`, `dpi150.png`, `fallback.png`) sem clipping; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 348 verdes |
 | `PERF-07` | P2 | `PERF` | Evitar rebind total do inventário a cada snapshot parcial (comparar hash/contagem + último item) | `MainViewModel.BindInventory` compara assinatura SHA-256 (contagem + todos os campos de cada item, incluindo o último) e retorna sem reatribuir `_allInventoryRows`/`VisibleInventoryRows` quando idêntico; `ApplyCoordinatorSnapshot` sempre delega ao `BindInventory` (sem gate só de contagem); `MainViewModelTests.BindInventory_WithIdenticalInventory_DoesNotReassignItemsSource` + `BindInventory_WithChangedInventory_ReassignsItemsSource`; `dotnet test` 355 verdes |
 | `PERF-08` | P2 | `PERF` | Reduzir cold start: inicialização assíncrona do SQLite/serviços e janela interativa antes do scan | SQLite/histórico/ignorados off-thread (`Task.Run`) em `MainViewModel.InitializeDataAsync`; `DriverScanCoordinator` isola `GetIgnoredAsync` e provedores em `Task.Run`; `MainWindow` mostra janela com splash overlay (`SplashOverlay` + `SiliconCoreMark`) sem segunda janela WPF, fecha no orçamento 300–750ms e só então chama `StartBackgroundScan`; `TrayController` adiado para `ApplicationIdle`; log `desktop.ready` com `windowShownMs` `1013–1149ms` (<1.5s) e medição processo→janela responsiva mediana `1277ms` em `docs/performance.md`; UI respondeu a 22–24 pings sem falhas durante o auto-scan; `StartupPerformanceTests` + `SplashStartupTests` + `DriverScanCoordinatorTests` (scan não bloqueia) + `dotnet build -c Release` 0 warnings + `dotnet test -c Release` 361 verdes |
+| `PERF-09` | P2 | `PERF` | Cachear resultados WUA no `catalog_cache` com TTL e invalidação manual | `WuaCatalogProvider` persiste resultados em `catalog_cache` (`wua:pending:online\|offline`, TTL 1h) e reutiliza payload sem chamar COM WUA dentro do TTL; `IStateRepository.ClearCacheAsync` limpa o cache; botão "Forçar atualização" no Scanner executa `RunScanAsync(..., forceRefresh: true)` limpando o cache antes do scan; `WuaCatalogProviderTests` (cache hit com contador=1, expiração de TTL, clear manual), `SqliteStateRepositoryTests.ClearCache_RemovesAllCatalogCacheEntries` e `MainViewModelTests.RunScanAsync_WithForceRefresh_ClearsCatalogCacheBeforeScanning`; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 366 verdes |
