@@ -1,4 +1,4 @@
-# Performance — Cold Start do Desktop (`PERF-08`)
+# Performance — Cold Start do Desktop (`PERF-08`) e Orçamento de CI (`PERF-10`)
 
 ## Objetivo
 
@@ -57,3 +57,37 @@ O orçamento de 1.5s é coberto por `StartupBudget.IsWithinInteractiveBudget` no
 `desktop.ready`. O splash deixou de ser uma janela separada para não pagar dois ciclos
 de criação/render de janela WPF no cold start, mantendo o orçamento visual de 300–750ms
 e a animação Silicon Core.
+
+# Orçamento de Performance em CI (`PERF-10`)
+
+## Objetivo
+
+Impedir regressões no parser do Update Catalog e no ranking de drivers sem depender de
+rede, disco ou banco. Os testes usam fixtures gerados em memória (determinísticos) e
+rodam no job `build-test` do CI em um passo dedicado (`--filter "Category=Performance"`).
+
+## Orçamentos
+
+| Cenário | Carga por iteração | Iterações | Orçamento |
+| --- | --- | --- | --- |
+| `UpdateCatalogHtmlParser.ParseSearchResults` + `ParseDownloadUrl` | 32 linhas HTML + 1 diálogo | 100 | `1500 ms` |
+| `VersionRankingEngine.Evaluate` (`StabilityFirst`/`LatestFirst`) | 24 dispositivos × 52 pacotes | 100 | `1500 ms` |
+
+- **Warm-up:** 5 iterações fora da janela medida para absorver JIT e inicialização dos
+  `GeneratedRegex`.
+- **Falha acima do orçamento:** `PerformanceBudget.IsWithin` rejeita tempos negativos e
+  maiores que o limite; o teste falha com mensagem indicando cenário, tempo medido e
+  orçamento. `PerformanceBudget_RejectsElapsedAboveBudget` cobre o limite e o excesso.
+- **Margem:** os budgets de 1500 ms ficam bem acima do medido localmente (~50–150 ms em
+  Release), absorvendo ruído de runners compartilhados sem mascarar regressões de ordem
+  de grandeza.
+
+Testes: `tests/DriverManager.Tests/Catalog/CatalogPerformanceBudgetTests.cs` e
+`tests/DriverManager.Tests/Performance/PerformanceBudget.cs`.
+
+Comandos:
+
+```powershell
+dotnet build DriverManager.sln -c Release
+dotnet test DriverManager.sln -c Release --no-build --filter "Category=Performance"
+```

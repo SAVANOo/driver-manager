@@ -44,6 +44,12 @@ jobs:
           -p:ThresholdType=line
           -p:ThresholdStat=total
 
+      - name: Performance budget (parser/ranking, no I/O)
+        run: >
+          dotnet test DriverManager.sln -c Release --no-build
+          --filter "Category=Performance"
+          --logger "trx;LogFileName=performance-results.trx"
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
