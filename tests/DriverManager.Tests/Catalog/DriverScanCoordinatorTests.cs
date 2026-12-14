@@ -61,6 +61,38 @@ public sealed class DriverScanCoordinatorTests : IDisposable
     }
 
     [Fact]
+    public async Task ScanAsync_WhenWuaComFails_DoesNotAbortScanAndKeepsOtherProviders()
+    {
+        var coordinator = new DriverScanCoordinator(new FakeScanner(), _repository, new VersionRankingEngine());
+        var failingWuaProvider = new WuaCatalogProvider(new ThrowingWuaSearcher());
+        var okProvider = new StaticProvider(ProviderSource.GameRuntime,
+        [
+            new DriverPackage(
+                "winget:Microsoft.DirectX",
+                ProviderSource.GameRuntime,
+                "DirectX End-User Runtime",
+                "Microsoft",
+                [],
+                "9.29.1974",
+                null,
+                null,
+                null,
+                SignatureStatus.Valid,
+                false,
+                "winget install Microsoft.DirectX",
+                IsOptional: false)
+        ]);
+
+        ScanCoordinatorResult result = await coordinator.ScanAsync(
+            [failingWuaProvider, okProvider],
+            RankingPolicy.StabilityFirst);
+
+        Assert.Single(result.Inventory);
+        Assert.Single(result.Candidates);
+        Assert.Equal("winget:Microsoft.DirectX", result.Candidates[0].Package.PackageId);
+    }
+
+    [Fact]
     public async Task ScanAsync_ReflectsIgnoredAddedAndRemovedOnNextScan()
     {
         var coordinator = new DriverScanCoordinator(new FakeScanner(), _repository, new VersionRankingEngine());
@@ -162,6 +194,12 @@ public sealed class DriverScanCoordinatorTests : IDisposable
         public Task<IReadOnlyList<DriverPackage>> SearchAsync(
             IReadOnlyList<DeviceInventoryItem> inventory,
             CancellationToken cancellationToken = default) => Task.FromResult(packages);
+    }
+
+    private sealed class ThrowingWuaSearcher : IWuaSearcher
+    {
+        public IReadOnlyList<RawWuaDriverUpdate> SearchPendingDrivers(bool online) =>
+            throw new InvalidOperationException("COM unavailable");
     }
 
     private sealed class ThrowingProvider : IDriverCatalogProvider

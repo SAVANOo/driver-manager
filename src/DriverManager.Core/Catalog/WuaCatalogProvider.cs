@@ -1,7 +1,9 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using DriverManager.Core.Models;
+using DriverManager.Core.Observability;
 using DriverManager.Core.Persistence;
+using DriverManager.Core.Results;
 
 namespace DriverManager.Core.Catalog;
 
@@ -18,12 +20,12 @@ public sealed partial class WuaCatalogProvider : IDriverCatalogProvider
     private readonly TimeProvider _timeProvider;
 
     public WuaCatalogProvider(bool online = false)
-        : this(new ComWuaSearcher(), online, repository: null, cacheTtl: null, timeProvider: null)
+        : this(new ComWuaSearcher(), online, repository: null, cacheTtl: null, timeProvider: null, comTimeout: null)
     {
     }
 
     public WuaCatalogProvider(bool online, IStateRepository repository)
-        : this(new ComWuaSearcher(), online, repository, cacheTtl: null, timeProvider: null)
+        : this(new ComWuaSearcher(), online, repository, cacheTtl: null, timeProvider: null, comTimeout: null)
     {
     }
 
@@ -37,7 +39,8 @@ public sealed partial class WuaCatalogProvider : IDriverCatalogProvider
         bool online,
         IStateRepository? repository,
         TimeSpan? cacheTtl = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        TimeSpan? comTimeout = null)
     {
         _searcher = searcher ?? throw new ArgumentNullException(nameof(searcher));
         _online = online;
@@ -48,6 +51,12 @@ public sealed partial class WuaCatalogProvider : IDriverCatalogProvider
             throw new ArgumentOutOfRangeException(nameof(cacheTtl), "O TTL do cache deve ser positivo.");
         }
 
+        ComTimeout = comTimeout ?? WuaComRunner.DefaultTimeout;
+        if (ComTimeout <= TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(comTimeout), "O timeout da chamada WUA deve ser positivo.");
+        }
+
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
@@ -56,6 +65,8 @@ public sealed partial class WuaCatalogProvider : IDriverCatalogProvider
     public bool IsOnline => _online;
 
     public TimeSpan CacheTtl { get; }
+
+    public TimeSpan ComTimeout { get; }
 
     public async Task<IReadOnlyList<DriverPackage>> SearchAsync(
         IReadOnlyList<DeviceInventoryItem> inventory,
@@ -99,14 +110,25 @@ public sealed partial class WuaCatalogProvider : IDriverCatalogProvider
         IReadOnlyList<RawWuaDriverUpdate> rawUpdates;
         try
         {
-            rawUpdates = await Task.Run(() => _searcher.SearchPendingDrivers(_online), cancellationToken);
+            rawUpdates = await WuaComRunner.RunAsync(
+                () => _searcher.SearchPendingDrivers(_online),
+                ComTimeout,
+                cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             throw;
         }
-        catch
+        catch (WuaComException ex)
         {
+            AppLog.Warn(
+                "wua.com",
+                "Windows Update Agent indisponível; provedor ignorado sem interromper o scan.",
+                new Dictionary<string, object?>
+                {
+                    ["errorCode"] = ex.ErrorCode.ToString(),
+                    ["timeoutSeconds"] = ComTimeout.TotalSeconds
+                });
             return Array.Empty<DriverPackage>();
         }
 

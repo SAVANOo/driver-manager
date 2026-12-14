@@ -44,6 +44,26 @@ public sealed class WuaCatalogProviderTests : IDisposable
     }
 
     [Fact]
+    public async Task SearchAsync_WhenComHangs_ReturnsEmptyAfterTimeout()
+    {
+        using var release = new ManualResetEventSlim(false);
+        var provider = new WuaCatalogProvider(
+            new BlockingWuaSearcher(release),
+            online: false,
+            repository: null,
+            cacheTtl: null,
+            timeProvider: null,
+            comTimeout: TimeSpan.FromMilliseconds(100));
+
+        Task<IReadOnlyList<DriverPackage>> search = provider.SearchAsync([]);
+        Task completed = await Task.WhenAny(search, Task.Delay(TimeSpan.FromSeconds(3)));
+
+        Assert.Same(search, completed);
+        Assert.Empty(await search);
+        release.Set();
+    }
+
+    [Fact]
     public async Task SearchAsync_SecondScanWithinTtl_UsesCatalogCacheWithoutCallingWua()
     {
         var searcher = new CountingWuaSearcher(
@@ -169,5 +189,14 @@ public sealed class WuaCatalogProviderTests : IDisposable
     {
         public IReadOnlyList<RawWuaDriverUpdate> SearchPendingDrivers(bool online) =>
             throw new InvalidOperationException("COM unavailable");
+    }
+
+    private sealed class BlockingWuaSearcher(ManualResetEventSlim release) : IWuaSearcher
+    {
+        public IReadOnlyList<RawWuaDriverUpdate> SearchPendingDrivers(bool online)
+        {
+            release.Wait(TimeSpan.FromSeconds(5));
+            return Array.Empty<RawWuaDriverUpdate>();
+        }
     }
 }

@@ -38,6 +38,7 @@ public enum ErrorCode
     WuaDownloadFailed,
     WuaInstallFailed,
     WuaComFailure,
+    WuaComTimeout,
 
     ElevationExecutableNotFound,
     ElevationCancelled,
