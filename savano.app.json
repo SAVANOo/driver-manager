@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "id": "driver-manager",
   "name": "Driver Manager",
+  "version": "0.5.0",
   "runtime": "bridge",
   "build": {
     "command": "powershell",

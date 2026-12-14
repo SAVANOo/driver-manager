@@ -1,5 +1,6 @@
 using System.Text;
 using DriverManager.Cli.Commands;
+using DriverManager.Core;
 using DriverManager.Core.Composition;
 using DriverManager.Core.Observability;
 
@@ -18,7 +19,7 @@ if (args.Length == 0 || IsHelpFlag(args[0]))
 
 if (args[0] is "--version" or "-v")
 {
-    Console.WriteLine("driver-manager 0.2.0");
+    Console.WriteLine(AppVersion.CliText);
     return 0;
 }
 

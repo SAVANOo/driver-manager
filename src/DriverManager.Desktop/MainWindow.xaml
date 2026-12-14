@@ -4,6 +4,7 @@
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:local="clr-namespace:DriverManager.Desktop"
         xmlns:a11y="clr-namespace:DriverManager.Desktop.Accessibility"
+        xmlns:core="clr-namespace:DriverManager.Core;assembly=DriverManager.Core"
         xmlns:themes="clr-namespace:DriverManager.Desktop.Themes"
         Title="Driver Manager"
         Icon="pack://application:,,,/Assets/app.ico"
@@ -100,7 +101,7 @@
                                 Padding="7,2"
                                 Margin="10,0,0,0"
                                 VerticalAlignment="Center">
-                            <TextBlock Text="v0.4.0 · Desktop"
+                            <TextBlock Text="{x:Static core:AppVersion.DesktopBadge}"
                                        FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular"
                                        FontSize="{StaticResource FontSizeCaption}"
                                        Foreground="{DynamicResource MutedBrush}" />
