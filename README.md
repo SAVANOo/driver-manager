@@ -27,7 +27,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/launch-driver-manage
 
 # Atalhos no Menu Iniciar e na Área de Trabalho (idempotente)
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-desktop-shortcut.ps1
+
+# Publicação self-contained win-x64 (single-file + ReadyToRun; não exige .NET no destino)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/publish.ps1
 ```
+
+O publish gera `dist/win-x64/Desktop/DriverManager.exe` e `dist/win-x64/Cli/DriverManager.Cli.exe`,
+com `SHA256SUMS.txt`/`release-info.json` e smoke test automático (`inventory`/`scan`).
+Tamanhos, hashes da versão atual e detalhes: [Distribuição](docs/distribution.md).
 
 ## Modelo de privilégios
 
@@ -78,6 +85,7 @@ dotnet run --project src/DriverManager.Cli -- doctor --json
 
 ## Documentação
 
+- [Distribuição self-contained (versão, tamanho e SHA-256)](docs/distribution.md)
 - [Style Guide (Obsidian Crimson & Silicon Core)](docs/style-guide.md)
 - [Design Preview interativo](docs/design-preview.html)
 - [Roadmap e Arquitetura](docs/roadmap.md)
