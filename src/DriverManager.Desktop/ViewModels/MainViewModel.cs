@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.CompilerServices;
@@ -63,6 +63,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string _updateAllLabel = string.Empty;
     private string _updateAllTooltip = string.Empty;
     private bool _canUpdateAll;
+    private bool _isScanSkeletonVisible;
+    private bool _isInventorySkeletonVisible = true;
+    private bool _isHistorySkeletonVisible = true;
+    private bool _hasInventoryLoaded;
+    private bool _hasHistoryLoaded;
     private InventoryDetail? _selectedDetail;
 
     public MainViewModel(
@@ -98,9 +103,30 @@ public sealed class MainViewModel : INotifyPropertyChanged
         get => _isScanning;
         private set
         {
-            Set(ref _isScanning, value);
-            Raise(nameof(CanScan));
+            if (Set(ref _isScanning, value))
+            {
+                Raise(nameof(CanScan));
+                RefreshScanPresentation();
+            }
         }
+    }
+
+    public bool IsScanSkeletonVisible
+    {
+        get => _isScanSkeletonVisible;
+        private set => Set(ref _isScanSkeletonVisible, value);
+    }
+
+    public bool IsInventorySkeletonVisible
+    {
+        get => _isInventorySkeletonVisible;
+        private set => Set(ref _isInventorySkeletonVisible, value);
+    }
+
+    public bool IsHistorySkeletonVisible
+    {
+        get => _isHistorySkeletonVisible;
+        private set => Set(ref _isHistorySkeletonVisible, value);
     }
 
     public bool CanScan => !IsScanning;
@@ -214,6 +240,16 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Raise(nameof(IsAdministrator));
         Raise(nameof(IsNonAdmin));
         Raise(nameof(PrivilegeText));
+        if (!_hasInventoryLoaded)
+        {
+            IsInventorySkeletonVisible = true;
+        }
+
+        if (!_hasHistoryLoaded)
+        {
+            IsHistorySkeletonVisible = true;
+        }
+
         RefreshScanPresentation();
         RefreshInventoryPresentation();
     }
@@ -346,6 +382,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         finally
         {
             IsScanning = false;
+            IsInventorySkeletonVisible = false;
             RefreshScanPresentation();
         }
     }
@@ -356,6 +393,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     private async Task LoadInventoryAsync(bool forceRefresh)
     {
+        IsInventorySkeletonVisible = !_hasInventoryLoaded;
         try
         {
             StatusText = Strings.Get("InventoryLoading");
@@ -369,6 +407,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             AppLog.Error("ui.inventory", Strings.Get("LogInventoryFailed"), ex);
             StatusText = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpLoadInventory"));
+        }
+        finally
+        {
+            IsInventorySkeletonVisible = false;
         }
     }
 
@@ -507,8 +549,17 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public async Task LoadHistoryAsync()
     {
-        IReadOnlyList<UpdateHistoryEntry> entries = await _services.Repository.GetHistoryAsync(50);
-        HistoryRows = entries.Select(HistoryRow.FromEntry).ToList();
+        IsHistorySkeletonVisible = !_hasHistoryLoaded;
+        try
+        {
+            IReadOnlyList<UpdateHistoryEntry> entries = await _services.Repository.GetHistoryAsync(50);
+            HistoryRows = entries.Select(HistoryRow.FromEntry).ToList();
+            _hasHistoryLoaded = true;
+        }
+        finally
+        {
+            IsHistorySkeletonVisible = false;
+        }
     }
 
     private void ApplyCoordinatorSnapshot(ScanCoordinatorResult snapshot)
@@ -532,6 +583,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private void BindInventory(IReadOnlyList<DeviceInventoryItem> inventory)
     {
         _allInventoryRows = inventory.Select(InventoryRow.FromItem).ToList();
+        _hasInventoryLoaded = true;
+        IsInventorySkeletonVisible = false;
         InventoryRowCount = _allInventoryRows.Count;
 
         int faulty = _allInventoryRows.Count(static r => !r.IsHealthy);
@@ -544,6 +597,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
         IReadOnlyList<ScanCandidateRow> filtered = _filters.VisibleScanRows(_allScanRows);
         VisibleScanRows = filtered;
 
+        bool skeletonVisible = IsScanning && _allScanRows.Count == 0;
+        IsScanSkeletonVisible = skeletonVisible;
+
         int updateAllCount = ScanFilterState.CountForUpdateAll(_allScanRows, _settings.IncludeOptionalInUpdateAll);
         UpdateAllLabel = Strings.Format("UpdateAllButton", updateAllCount);
         CanUpdateAll = !IsScanning && updateAllCount > 0;
@@ -552,7 +608,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
             _allScanRows.Count,
             IsScanning,
             IsAdministrator);
-        EmptyState = _filters.BuildEmptyState(filtered.Count, _allScanRows.Count, IsScanning);
+        EmptyState = skeletonVisible
+            ? new ScanEmptyState(false, string.Empty, string.Empty)
+            : _filters.BuildEmptyState(filtered.Count, _allScanRows.Count, IsScanning);
     }
 
     private void RefreshInventoryPresentation()
@@ -561,15 +619,16 @@ public sealed class MainViewModel : INotifyPropertyChanged
         VisibleInventoryRows = filtered;
     }
 
-    private void Set<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
+    private bool Set<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
     {
         if (EqualityComparer<T>.Default.Equals(field, value))
         {
-            return;
+            return false;
         }
 
         field = value;
         Raise(propertyName);
+        return true;
     }
 
     private void Raise(string? propertyName) =>

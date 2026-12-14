@@ -952,12 +952,91 @@
       flex-shrink: 0;
     }
 
+
+    /* Skeleton loaders (UI-07): altura idêntica à linha real (Scanner 64px, Histórico 60px, Inventário 46px) */
+    .skeleton-demo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+    }
+
+    .skeleton-panel {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .skeleton-panel strong { font-size: 12.5px; }
+    .skeleton-panel .muted { font-size: 11.5px; }
+
+    .skeleton-row {
+      height: 64px;
+      box-sizing: border-box;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-2);
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      animation: skeleton-pulse 0.9s ease-in-out infinite alternate;
+    }
+
+    .skeleton-row.history { height: 60px; }
+
+    .skeleton-row.inventory {
+      height: 46px;
+      padding: 5px 8px;
+      border: none;
+      border-radius: 0;
+      margin-bottom: 4px;
+    }
+
+    .skeleton-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      max-width: 210px;
+    }
+
+    .skeleton-bar {
+      height: 10px;
+      width: 100%;
+      border-radius: 4px;
+      background: var(--surface-3);
+    }
+
+    .skeleton-bar.secondary { height: 8px; width: 65%; }
+
+    .skeleton-badge {
+      width: 72px;
+      height: 20px;
+      border-radius: 6px;
+      background: var(--surface-3);
+      flex-shrink: 0;
+    }
+
+    .skeleton-row.inventory .skeleton-badge { width: 40px; }
+
+    @keyframes skeleton-pulse {
+      from { opacity: 1; }
+      to { opacity: 0.55; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
       }
+
+      .skeleton-row { animation: none !important; opacity: 1 !important; }
     }
 
     @media (max-width: 920px) {
@@ -1394,6 +1473,68 @@
         <div class="splash-demo-copy">
           <strong>Driver Manager</strong>
           <span class="muted">Carregando...</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3.2 Skeleton Loaders — Scanner, Inventário e Histórico -->
+    <section id="skeletons" class="sg-section" aria-label="Prévia dos skeleton loaders do Scanner, Inventário e Histórico">
+      <div class="sg-head">
+        <h2>Skeleton Loaders — Scanner, Inventário &amp; Histórico</h2>
+        <span>visível antes do primeiro dado · altura igual à linha real (64px / 46px / 60px) · pulso 0.9s respeita prefers-reduced-motion</span>
+      </div>
+      <div class="skeleton-demo-grid">
+        <div class="skeleton-panel" data-skeleton="scanner">
+          <strong>Scanner</strong>
+          <span class="muted">linha de 64px · 4 linhas</span>
+          <div class="skeleton-row">
+            <div class="skeleton-lines"><div class="skeleton-bar"></div><div class="skeleton-bar secondary"></div></div>
+            <div class="skeleton-badge"></div>
+          </div>
+          <div class="skeleton-row">
+            <div class="skeleton-lines"><div class="skeleton-bar" style="width:76%"></div><div class="skeleton-bar secondary" style="width:52%"></div></div>
+            <div class="skeleton-badge"></div>
+          </div>
+          <div class="skeleton-row">
+            <div class="skeleton-lines"><div class="skeleton-bar" style="width:90%"></div><div class="skeleton-bar secondary" style="width:72%"></div></div>
+            <div class="skeleton-badge"></div>
+          </div>
+        </div>
+        <div class="skeleton-panel" data-skeleton="inventory">
+          <strong>Inventário PnP</strong>
+          <span class="muted">linha de 46px · 6 linhas</span>
+          <div class="skeleton-row inventory">
+            <div class="skeleton-lines"><div class="skeleton-bar"></div><div class="skeleton-bar secondary"></div></div>
+            <div class="skeleton-badge"></div>
+          </div>
+          <div class="skeleton-row inventory">
+            <div class="skeleton-lines"><div class="skeleton-bar" style="width:76%"></div><div class="skeleton-bar secondary" style="width:52%"></div></div>
+            <div class="skeleton-badge"></div>
+          </div>
+          <div class="skeleton-row inventory">
+            <div class="skeleton-lines"><div class="skeleton-bar" style="width:90%"></div><div class="skeleton-bar secondary" style="width:72%"></div></div>
+            <div class="skeleton-badge"></div>
+          </div>
+          <div class="skeleton-row inventory">
+            <div class="skeleton-lines"><div class="skeleton-bar" style="width:68%"></div><div class="skeleton-bar secondary" style="width:46%"></div></div>
+            <div class="skeleton-badge"></div>
+          </div>
+        </div>
+        <div class="skeleton-panel" data-skeleton="history">
+          <strong>Histórico</strong>
+          <span class="muted">linha de 60px · 4 linhas</span>
+          <div class="skeleton-row history">
+            <div class="skeleton-lines"><div class="skeleton-bar"></div><div class="skeleton-bar secondary"></div></div>
+            <div class="skeleton-badge"></div>
+          </div>
+          <div class="skeleton-row history">
+            <div class="skeleton-lines"><div class="skeleton-bar" style="width:76%"></div><div class="skeleton-bar secondary" style="width:52%"></div></div>
+            <div class="skeleton-badge"></div>
+          </div>
+          <div class="skeleton-row history">
+            <div class="skeleton-lines"><div class="skeleton-bar" style="width:90%"></div><div class="skeleton-bar secondary" style="width:72%"></div></div>
+            <div class="skeleton-badge"></div>
+          </div>
         </div>
       </div>
     </section>
