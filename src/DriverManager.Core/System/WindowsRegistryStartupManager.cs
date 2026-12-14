@@ -1,3 +1,4 @@
+using DriverManager.Core.Observability;
 using Microsoft.Win32;
 
 namespace DriverManager.Core.System;
@@ -29,6 +30,10 @@ public sealed class WindowsRegistryStartupManager : IStartupManager
         if (!enabled)
         {
             key.DeleteValue(ValueName, throwOnMissingValue: false);
+            OperationAudit.Record(
+                "startup.set",
+                "success",
+                new Dictionary<string, object?> { ["enabled"] = false });
             return;
         }
 
@@ -39,5 +44,9 @@ public sealed class WindowsRegistryStartupManager : IStartupManager
         }
 
         key.SetValue(ValueName, $"\"{exe}\" --minimized", RegistryValueKind.String);
+        OperationAudit.Record(
+            "startup.set",
+            "success",
+            new Dictionary<string, object?> { ["enabled"] = true });
     }
 }

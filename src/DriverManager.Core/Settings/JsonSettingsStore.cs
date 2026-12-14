@@ -54,13 +54,33 @@ public sealed class JsonSettingsStore
 
     public async Task SaveAsync(AppSettings settings, CancellationToken cancellationToken = default)
     {
-        string? dir = Path.GetDirectoryName(_settingsPath);
-        if (!string.IsNullOrWhiteSpace(dir))
+        try
         {
-            Directory.CreateDirectory(dir);
-        }
+            string? dir = Path.GetDirectoryName(_settingsPath);
+            if (!string.IsNullOrWhiteSpace(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
 
-        await using FileStream stream = File.Create(_settingsPath);
-        await JsonSerializer.SerializeAsync(stream, settings, JsonOptions, cancellationToken);
+            await using FileStream stream = File.Create(_settingsPath);
+            await JsonSerializer.SerializeAsync(stream, settings, JsonOptions, cancellationToken);
+            OperationAudit.Record(
+                "settings.save",
+                "success",
+                new Dictionary<string, object?>
+                {
+                    ["theme"] = settings.Theme,
+                    ["startWithWindows"] = settings.StartWithWindows,
+                    ["autoScanOnStartup"] = settings.AutoScanOnStartup
+                });
+        }
+        catch (Exception ex)
+        {
+            OperationAudit.Record(
+                "settings.save",
+                "failed",
+                new Dictionary<string, object?> { ["errorType"] = ex.GetType().Name });
+            throw;
+        }
     }
 }

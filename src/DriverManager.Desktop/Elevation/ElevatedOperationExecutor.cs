@@ -20,9 +20,10 @@ public sealed class ElevatedOperationExecutor(AppServiceGraph services) : IEleva
         ElevatedOperationRequest request,
         CancellationToken cancellationToken = default)
     {
+        OperationAudit.BeginCorrelation(request.CorrelationId);
         AppLog.Info("elevation.execute", "Executando operacao elevada.", new Dictionary<string, object?> { ["kind"] = request.Kind.ToString() });
 
-        return request.Kind switch
+        ElevationResult result = request.Kind switch
         {
             ElevatedOperationKind.ApplyCandidate => await ApplyCandidateAsync(request, cancellationToken),
             ElevatedOperationKind.ApplyCandidates => await ApplyCandidatesAsync(request, cancellationToken),
@@ -32,6 +33,17 @@ public sealed class ElevatedOperationExecutor(AppServiceGraph services) : IEleva
             ElevatedOperationKind.Rollback => await RollbackAsync(request, cancellationToken),
             _ => ElevationResult.Failure($"Operação elevada desconhecida: {request.Kind}.")
         };
+
+        OperationAudit.Record(
+            "elevated." + request.Kind.ToString().ToLowerInvariant(),
+            result.Succeeded ? (request.DryRun ? "dry-run" : "success") : "failed",
+            new Dictionary<string, object?>
+            {
+                ["dryRun"] = request.DryRun,
+                ["historyId"] = result.HistoryId,
+                ["rebootRequired"] = result.RebootRequired
+            });
+        return result;
     }
 
     private async Task<ElevationResult> ApplyCandidateAsync(

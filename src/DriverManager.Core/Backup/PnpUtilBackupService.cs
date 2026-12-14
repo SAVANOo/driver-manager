@@ -1,4 +1,5 @@
 using DriverManager.Core.Models;
+using DriverManager.Core.Observability;
 using DriverManager.Core.Persistence;
 using DriverManager.Core.System;
 
@@ -34,6 +35,25 @@ public sealed class PnpUtilBackupService : IBackupService
         string? outputDirectory = null,
         bool createRestorePoint = true,
         CancellationToken cancellationToken = default)
+    {
+        BackupExecutionResult result = await BackupDeviceCoreAsync(item, outputDirectory, createRestorePoint, cancellationToken);
+        OperationAudit.Record(
+            "backup.device",
+            result.Succeeded ? "success" : "failed",
+            new Dictionary<string, object?>
+            {
+                ["infName"] = item.InstalledDriver?.InfName,
+                ["createdCount"] = result.CreatedBackups.Count,
+                ["restorePointOutcome"] = result.RestorePointResult?.Outcome.ToString()
+            });
+        return result;
+    }
+
+    private async Task<BackupExecutionResult> BackupDeviceCoreAsync(
+        DeviceInventoryItem item,
+        string? outputDirectory,
+        bool createRestorePoint,
+        CancellationToken cancellationToken)
     {
         if (item.InstalledDriver is null || string.IsNullOrWhiteSpace(item.InstalledDriver.InfName))
         {
@@ -92,6 +112,23 @@ public sealed class PnpUtilBackupService : IBackupService
         string? outputDirectory = null,
         bool createRestorePoint = true,
         CancellationToken cancellationToken = default)
+    {
+        BackupExecutionResult result = await BackupAllCoreAsync(outputDirectory, createRestorePoint, cancellationToken);
+        OperationAudit.Record(
+            "backup.all",
+            result.Succeeded ? "success" : "failed",
+            new Dictionary<string, object?>
+            {
+                ["createdCount"] = result.CreatedBackups.Count,
+                ["restorePointOutcome"] = result.RestorePointResult?.Outcome.ToString()
+            });
+        return result;
+    }
+
+    private async Task<BackupExecutionResult> BackupAllCoreAsync(
+        string? outputDirectory,
+        bool createRestorePoint,
+        CancellationToken cancellationToken)
     {
         RestorePointResult? rpResult = createRestorePoint
             ? await _restorePointService.CreateRestorePointAsync(

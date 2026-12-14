@@ -1,5 +1,6 @@
-﻿using System.Globalization;
+using System.Globalization;
 using DriverManager.Core.Models;
+using DriverManager.Core.Observability;
 using Microsoft.Data.Sqlite;
 
 namespace DriverManager.Core.Persistence;
@@ -122,7 +123,17 @@ public sealed class SqliteStateRepository : IStateRepository
         command.Parameters.AddWithValue("$notes", (object?)entry.Notes ?? DBNull.Value);
 
         object? result = await command.ExecuteScalarAsync(cancellationToken);
-        return Convert.ToInt64(result, CultureInfo.InvariantCulture);
+        long id = Convert.ToInt64(result, CultureInfo.InvariantCulture);
+        OperationAudit.Record(
+            "history.add",
+            "success",
+            new Dictionary<string, object?>
+            {
+                ["historyId"] = id,
+                ["deviceId"] = entry.DeviceId,
+                ["status"] = entry.Status.ToString()
+            });
+        return id;
     }
 
     public async Task<IReadOnlyList<UpdateHistoryEntry>> GetHistoryAsync(
@@ -194,6 +205,15 @@ public sealed class SqliteStateRepository : IStateRepository
         command.Parameters.AddWithValue("$notes", (object?)notes ?? DBNull.Value);
 
         await command.ExecuteNonQueryAsync(cancellationToken);
+        OperationAudit.Record(
+            "history.update",
+            "success",
+            new Dictionary<string, object?>
+            {
+                ["historyId"] = id,
+                ["status"] = status.ToString(),
+                ["rollbackAvailable"] = rollbackAvailable
+            });
     }
 
     public async Task AddIgnoreAsync(
@@ -222,6 +242,10 @@ public sealed class SqliteStateRepository : IStateRepository
         command.Parameters.AddWithValue("$createdAt", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
 
         await command.ExecuteNonQueryAsync(cancellationToken);
+        OperationAudit.Record(
+            "ignore.add",
+            "success",
+            new Dictionary<string, object?> { ["targetKey"] = targetKey.Trim() });
     }
 
     public async Task<bool> RemoveIgnoreAsync(string targetKey, CancellationToken cancellationToken = default)
@@ -239,7 +263,12 @@ public sealed class SqliteStateRepository : IStateRepository
         command.Parameters.AddWithValue("$key", targetKey.Trim());
 
         int affected = await command.ExecuteNonQueryAsync(cancellationToken);
-        return affected > 0;
+        bool removed = affected > 0;
+        OperationAudit.Record(
+            "ignore.remove",
+            removed ? "success" : "not-found",
+            new Dictionary<string, object?> { ["targetKey"] = targetKey.Trim() });
+        return removed;
     }
 
     public async Task<IReadOnlyList<IgnoredUpdate>> GetIgnoredAsync(CancellationToken cancellationToken = default)
@@ -324,7 +353,17 @@ public sealed class SqliteStateRepository : IStateRepository
         command.Parameters.AddWithValue("$createdAt", record.CreatedAt.ToString("O", CultureInfo.InvariantCulture));
 
         object? result = await command.ExecuteScalarAsync(cancellationToken);
-        return Convert.ToInt64(result, CultureInfo.InvariantCulture);
+        long id = Convert.ToInt64(result, CultureInfo.InvariantCulture);
+        OperationAudit.Record(
+            "backup.record",
+            "success",
+            new Dictionary<string, object?>
+            {
+                ["backupId"] = id,
+                ["deviceId"] = record.DeviceId,
+                ["infName"] = record.InfName
+            });
+        return id;
     }
 
     public async Task<IReadOnlyList<BackupRecord>> GetBackupsAsync(
@@ -399,6 +438,14 @@ public sealed class SqliteStateRepository : IStateRepository
         command.Parameters.AddWithValue("$expiresAt", entry.ExpiresAt.ToString("O", CultureInfo.InvariantCulture));
 
         await command.ExecuteNonQueryAsync(cancellationToken);
+        OperationAudit.Record(
+            "cache.set",
+            "success",
+            new Dictionary<string, object?>
+            {
+                ["cacheKey"] = entry.CacheKey,
+                ["source"] = entry.ProviderSource
+            });
     }
 
     public async Task<CatalogCacheEntry?> GetValidCacheAsync(

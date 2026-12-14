@@ -15,6 +15,7 @@ namespace DriverManager.Desktop;
 public partial class App : Application
 {
     private FileAppLogger? _logger;
+    private FileOperationAuditLogger? _audit;
     private SingleInstance? _singleInstance;
 
     protected override async void OnStartup(StartupEventArgs e)
@@ -23,6 +24,9 @@ public partial class App : Application
 
         _logger = new FileAppLogger();
         AppLog.Current = _logger;
+        _audit = new FileOperationAuditLogger();
+        OperationAudit.Current = _audit;
+        OperationAudit.BeginCorrelation();
 
         if (ElevationArguments.TryParse(e.Args, out string requestPath, out string resultPath))
         {
@@ -143,6 +147,7 @@ public partial class App : Application
         SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
         AppLog.Info("desktop.exit", "Aplicação desktop encerrada.", new Dictionary<string, object?> { ["exitCode"] = e.ApplicationExitCode });
         _singleInstance?.Dispose();
+        _audit?.Dispose();
         _logger?.Dispose();
         base.OnExit(e);
     }
