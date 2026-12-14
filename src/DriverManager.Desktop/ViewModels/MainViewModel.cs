@@ -78,6 +78,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private IReadOnlyList<InventoryRow> _visibleInventoryRows = [];
     private IReadOnlyList<HistoryRow> _historyRows = [];
     private ScanEmptyState _emptyState = new(false, string.Empty, string.Empty);
+    private StateViewState _scanState = StateViewState.Hidden;
+    private StateViewState _inventoryState = StateViewState.Hidden;
+    private StateViewState _historyState = StateViewState.Hidden;
+    private string _scanError = string.Empty;
+    private string _inventoryError = string.Empty;
+    private string _historyError = string.Empty;
     private string _updateAllLabel = string.Empty;
     private string _updateAllTooltip = string.Empty;
     private bool _canUpdateAll;
@@ -288,6 +294,24 @@ public sealed class MainViewModel : INotifyPropertyChanged
         private set => Set(ref _emptyState, value);
     }
 
+    public StateViewState ScanState
+    {
+        get => _scanState;
+        private set => Set(ref _scanState, value);
+    }
+
+    public StateViewState InventoryState
+    {
+        get => _inventoryState;
+        private set => Set(ref _inventoryState, value);
+    }
+
+    public StateViewState HistoryState
+    {
+        get => _historyState;
+        private set => Set(ref _historyState, value);
+    }
+
     public string UpdateAllLabel
     {
         get => _updateAllLabel;
@@ -397,6 +421,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         RefreshScanPresentation();
         RefreshInventoryPresentation();
+        RefreshHistoryPresentation();
     }
 
     public Task BackgroundScanTask { get; private set; } = Task.CompletedTask;
@@ -480,6 +505,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public async Task RunScanAsync(string rankingPolicy, bool forceRefresh)
     {
+        _scanError = string.Empty;
         IsScanning = true;
         StatusText = Strings.Get("InventoryLoading");
         TimingsText = string.Empty;
@@ -553,6 +579,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             AppLog.Error("ui.scan", Strings.Get("LogScanFailed"), ex);
             StatusText = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpScan"));
+            _scanError = StatusText;
             AnnounceStatus(StatusText, StatusAnnouncementKind.Error, "scan.failed");
         }
         finally
@@ -573,12 +600,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private async Task LoadInventoryAsync(bool forceRefresh)
     {
         IsInventorySkeletonVisible = !_hasInventoryLoaded;
+        RefreshInventoryPresentation();
         try
         {
             StatusText = Strings.Get("InventoryLoading");
             IReadOnlyList<DeviceInventoryItem> inventory = forceRefresh && _services.Scanner is ICachedHardwareScanner cachedScanner
                 ? await cachedScanner.RefreshAsync()
                 : await _services.Scanner.ScanAsync();
+            _inventoryError = string.Empty;
             BindInventory(inventory);
             StatusText = Strings.Format("InventoryLoaded", inventory.Count);
         }
@@ -586,10 +615,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             AppLog.Error("ui.inventory", Strings.Get("LogInventoryFailed"), ex);
             StatusText = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpLoadInventory"));
+            _inventoryError = StatusText;
         }
         finally
         {
             IsInventorySkeletonVisible = false;
+            RefreshInventoryPresentation();
         }
     }
 
@@ -1006,7 +1037,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
             HistoryRows = [];
             IgnoredRows = [];
             _hasHistoryLoaded = true;
+            _historyError = string.Empty;
             IsHistorySkeletonVisible = false;
+            RefreshHistoryPresentation();
             _lastIgnoreAction = null;
             CanUndoIgnore = false;
             StatusText = Strings.Get("PrivacyErased");
@@ -1258,16 +1291,25 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public async Task LoadHistoryAsync()
     {
         IsHistorySkeletonVisible = !_hasHistoryLoaded;
+        RefreshHistoryPresentation();
         try
         {
             IReadOnlyList<UpdateHistoryEntry> entries = await Task.Run(
                 () => _services.Repository.GetHistoryAsync(50));
             HistoryRows = entries.Select(HistoryRow.FromEntry).ToList();
             _hasHistoryLoaded = true;
+            _historyError = string.Empty;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("ui.history", Strings.Get("LogHistoryFailed"), ex);
+            StatusText = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpLoadHistory"));
+            _historyError = StatusText;
         }
         finally
         {
             IsHistorySkeletonVisible = false;
+            RefreshHistoryPresentation();
         }
     }
 
@@ -1358,12 +1400,82 @@ public sealed class MainViewModel : INotifyPropertyChanged
         EmptyState = skeletonVisible
             ? new ScanEmptyState(false, string.Empty, string.Empty)
             : _filters.BuildEmptyState(filtered.Count, _allScanRows.Count, IsScanning);
+
+        if (skeletonVisible)
+        {
+            ScanState = StateViewState.Loading(
+                Strings.Get("EmptyScanningTitle"),
+                Strings.Get("EmptyScanningDescription"));
+        }
+        else if (_scanError.Length > 0)
+        {
+            ScanState = StateViewState.Error(Strings.Get("ScanErrorTitle"), _scanError);
+        }
+        else if (EmptyState.IsVisible)
+        {
+            ScanState = StateViewState.Empty(EmptyState.Title, EmptyState.Description);
+        }
+        else
+        {
+            ScanState = StateViewState.Hidden;
+        }
     }
 
     private void RefreshInventoryPresentation()
     {
         IReadOnlyList<InventoryRow> filtered = _filters.VisibleInventoryRows(_allInventoryRows);
         VisibleInventoryRows = filtered;
+
+        if (IsInventorySkeletonVisible)
+        {
+            InventoryState = StateViewState.Loading(
+                Strings.Get("InventoryLoadingTitle"),
+                Strings.Get("InventoryLoadingDescription"));
+        }
+        else if (_inventoryError.Length > 0)
+        {
+            InventoryState = StateViewState.Error(Strings.Get("InventoryErrorTitle"), _inventoryError);
+        }
+        else if (filtered.Count > 0)
+        {
+            InventoryState = StateViewState.Hidden;
+        }
+        else if (_allInventoryRows.Count == 0)
+        {
+            InventoryState = StateViewState.Empty(
+                Strings.Get("EmptyInventoryTitle"),
+                Strings.Get("EmptyInventoryDescription"));
+        }
+        else
+        {
+            InventoryState = StateViewState.Empty(
+                Strings.Get("EmptyInventoryFilteredTitle"),
+                Strings.Get("EmptyInventoryFilteredDescription"));
+        }
+    }
+
+    private void RefreshHistoryPresentation()
+    {
+        if (IsHistorySkeletonVisible)
+        {
+            HistoryState = StateViewState.Loading(
+                Strings.Get("HistoryLoadingTitle"),
+                Strings.Get("HistoryLoadingDescription"));
+        }
+        else if (_historyError.Length > 0)
+        {
+            HistoryState = StateViewState.Error(Strings.Get("HistoryErrorTitle"), _historyError);
+        }
+        else if (HistoryRows.Count == 0)
+        {
+            HistoryState = StateViewState.Empty(
+                Strings.Get("EmptyHistoryTitle"),
+                Strings.Get("EmptyHistoryDescription"));
+        }
+        else
+        {
+            HistoryState = StateViewState.Hidden;
+        }
     }
 
     private bool Set<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)

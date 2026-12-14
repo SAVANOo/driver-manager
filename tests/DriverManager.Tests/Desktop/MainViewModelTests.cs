@@ -688,6 +688,153 @@ public sealed class MainViewModelTests : IDisposable
         Assert.False(string.IsNullOrWhiteSpace(vm.StatusText));
     }
 
+    [Fact]
+    public void StateViews_InitializeLoadingAndEmptyWithExpectedTexts()
+    {
+        using AppServiceGraph services = AppServiceGraph.Create(new CountingScanner());
+        MainViewModel vm = CreateViewModel(services);
+
+        vm.InitializeUiState();
+
+        Assert.True(vm.InventoryState.IsVisible);
+        Assert.Equal(StateViewKind.Loading, vm.InventoryState.Kind);
+        Assert.Equal("InventoryLoadingTitle", vm.InventoryState.Title);
+        Assert.Equal("InventoryLoadingDescription", vm.InventoryState.Description);
+
+        Assert.True(vm.HistoryState.IsVisible);
+        Assert.Equal(StateViewKind.Loading, vm.HistoryState.Kind);
+        Assert.Equal("HistoryLoadingTitle", vm.HistoryState.Title);
+        Assert.Equal("HistoryLoadingDescription", vm.HistoryState.Description);
+    }
+
+    [Fact]
+    public async Task StateView_Scanner_ShowsLoadingThenError()
+    {
+        var scanner = new PendingScanner();
+        using AppServiceGraph services = AppServiceGraph.Create(scanner);
+        MainViewModel vm = CreateViewModel(services);
+        vm.InitializeUiState();
+
+        Task scanning = vm.RunScanAsync("StabilityFirst");
+
+        Assert.Equal(StateViewKind.Loading, vm.ScanState.Kind);
+        Assert.Equal("EmptyScanningTitle", vm.ScanState.Title);
+        Assert.Equal("EmptyScanningDescription", vm.ScanState.Description);
+        Assert.False(vm.EmptyState.IsVisible);
+
+        scanner.Fail(new InvalidOperationException("falha simulada"));
+        await scanning;
+
+        Assert.Equal(StateViewKind.Error, vm.ScanState.Kind);
+        Assert.True(vm.ScanState.IsVisible);
+        Assert.Equal("ScanErrorTitle", vm.ScanState.Title);
+        Assert.False(string.IsNullOrWhiteSpace(vm.ScanState.Description));
+    }
+
+    [Fact]
+    public async Task StateView_Inventory_CoversLoadingEmptyFilteredAndError()
+    {
+        var scanner = new PendingScanner();
+        using AppServiceGraph services = AppServiceGraph.Create(scanner);
+        MainViewModel vm = CreateViewModel(services);
+        vm.InitializeUiState();
+
+        Task loading = vm.LoadInventoryOnlyAsync();
+
+        Assert.Equal(StateViewKind.Loading, vm.InventoryState.Kind);
+        Assert.Equal("InventoryLoadingTitle", vm.InventoryState.Title);
+
+        scanner.Complete();
+        await loading;
+
+        Assert.False(vm.InventoryState.IsVisible);
+        Assert.Equal(StateViewKind.None, vm.InventoryState.Kind);
+
+        vm.SetInventoryFilter("nao-existe", faultyOnly: false);
+
+        Assert.Equal(StateViewKind.Empty, vm.InventoryState.Kind);
+        Assert.Equal("EmptyInventoryFilteredTitle", vm.InventoryState.Title);
+        Assert.Equal("EmptyInventoryFilteredDescription", vm.InventoryState.Description);
+
+        vm.SetInventoryFilter(string.Empty, faultyOnly: false);
+        Assert.False(vm.InventoryState.IsVisible);
+
+        var failing = new PendingScanner();
+        using AppServiceGraph failingServices = AppServiceGraph.Create(failing);
+        MainViewModel failingVm = CreateViewModel(failingServices);
+        failingVm.InitializeUiState();
+        Task failingLoad = failingVm.LoadInventoryOnlyAsync();
+        failing.Fail(new InvalidOperationException("falha de inventario"));
+        await failingLoad;
+
+        Assert.Equal(StateViewKind.Error, failingVm.InventoryState.Kind);
+        Assert.Equal("InventoryErrorTitle", failingVm.InventoryState.Title);
+        Assert.False(string.IsNullOrWhiteSpace(failingVm.InventoryState.Description));
+    }
+
+    [Fact]
+    public async Task StateView_Inventory_EmptyWhenNoDevices()
+    {
+        using AppServiceGraph services = AppServiceGraph.Create(new EmptyScanner());
+        MainViewModel vm = CreateViewModel(services);
+        vm.InitializeUiState();
+
+        await vm.LoadInventoryOnlyAsync();
+
+        Assert.Equal(StateViewKind.Empty, vm.InventoryState.Kind);
+        Assert.True(vm.InventoryState.IsVisible);
+        Assert.Equal("EmptyInventoryTitle", vm.InventoryState.Title);
+        Assert.Equal("EmptyInventoryDescription", vm.InventoryState.Description);
+    }
+
+    [Fact]
+    public async Task StateView_History_CoversLoadingEmptyHiddenAndError()
+    {
+        var repository = new SqliteStateRepository(Path.Combine(_tempDir, "state-history.db"));
+        using AppServiceGraph services = AppServiceGraph.Create(repository: repository);
+        MainViewModel vm = CreateViewModel(services);
+        vm.InitializeUiState();
+
+        Assert.Equal(StateViewKind.Loading, vm.HistoryState.Kind);
+        Assert.Equal("HistoryLoadingTitle", vm.HistoryState.Title);
+
+        await vm.LoadHistoryAsync();
+
+        Assert.Equal(StateViewKind.Empty, vm.HistoryState.Kind);
+        Assert.True(vm.HistoryState.IsVisible);
+        Assert.Equal("EmptyHistoryTitle", vm.HistoryState.Title);
+        Assert.Equal("EmptyHistoryDescription", vm.HistoryState.Description);
+
+        await repository.AddHistoryAsync(new UpdateHistoryEntry(
+            0,
+            "PCI\\DEV1",
+            "GPU",
+            "1.0",
+            "2.0",
+            null,
+            DateTimeOffset.UtcNow,
+            OperationStatus.Success,
+            false,
+            null));
+        await vm.LoadHistoryAsync();
+
+        Assert.False(vm.HistoryState.IsVisible);
+        Assert.Equal(StateViewKind.None, vm.HistoryState.Kind);
+
+        string badPath = Path.Combine(_tempDir, "history-as-directory");
+        Directory.CreateDirectory(badPath);
+        var badRepository = new SqliteStateRepository(badPath);
+        using AppServiceGraph badServices = AppServiceGraph.Create(repository: badRepository);
+        MainViewModel badVm = CreateViewModel(badServices);
+        badVm.InitializeUiState();
+
+        await badVm.LoadHistoryAsync();
+
+        Assert.Equal(StateViewKind.Error, badVm.HistoryState.Kind);
+        Assert.Equal("HistoryErrorTitle", badVm.HistoryState.Title);
+        Assert.False(string.IsNullOrWhiteSpace(badVm.HistoryState.Description));
+    }
+
     private sealed class FakeExportService : IExportService
     {
         public ExportDataType? LastDataType { get; private set; }
@@ -758,6 +905,14 @@ public sealed class MainViewModelTests : IDisposable
         public void Complete() => _completion.TrySetResult(Inventory);
 
         public void Cancel() => _completion.TrySetException(new OperationCanceledException());
+
+        public void Fail(Exception exception) => _completion.TrySetException(exception);
+    }
+
+    private sealed class EmptyScanner : IHardwareScanner
+    {
+        public Task<IReadOnlyList<DeviceInventoryItem>> ScanAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<DeviceInventoryItem>>([]);
     }
 
     private sealed class CountingScanner : IHardwareScanner
