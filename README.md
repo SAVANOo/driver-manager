@@ -50,9 +50,27 @@ Ações de escrita — instalar, atualizar, backup, rollback e ponto de restaura
 - **Scanner**: consulta WUA (offline ou online), Microsoft Update Catalog e Winget; filtros (Todos/Drivers/Jogos/Essenciais/Opcionais), empty states e skeleton de progresso; `Ctrl+R` verifica e `Esc` cancela.
 - **Inventário**: busca por nome/classe/DeviceId/Hardware ID, filtro de falhas e detalhe do dispositivo.
 - **Backup & Histórico**: exportação de drivers, ponto de restauração e rollback por registro.
-- **Configurações**: tema Dark/Light, iniciar com Windows, verificação inicial, backup automático, inclusão de opcionais, WUA online, Update Catalog, privacidade LGPD (exportar/apagar dados pessoais) e retenção/limpeza configurável (dias de cache/downloads, máximo de backups, preservando backups com rollback disponível).
+- **Configurações**: tema Dark/Light, iniciar com Windows, verificação inicial, verificação periódica agendada (opt-in), backup automático, inclusão de opcionais, WUA online, Update Catalog, privacidade LGPD (exportar/apagar dados pessoais) e retenção/limpeza configurável (dias de cache/downloads, máximo de backups, preservando backups com rollback disponível).
 - **Diagnóstico**: lista provedor, tempo, status e último erro do último scan a partir dos timings do `PERF-02`; detalhes e evidência visual em [Diagnóstico Desktop](docs/diagnostics-desktop.md).
 - **Acessibilidade**: navegação por teclado com foco visível e nomes UIA.
+
+## Verificação periódica agendada (opt-in)
+
+Em **Configurações → Verificação periódica (Task Scheduler)** o usuário pode ativar ou desativar
+uma tarefa semanal (domingo às 10:00, no contexto do usuário atual, sem exigir Admin) que executa
+uma verificação silenciosa do app (`DriverManager.exe --scheduled-scan`). A opção nasce **desligada**
+(`ScheduledScanEnabled: false` em `settings.json`); ativar cria a tarefa
+`DriverManager-ScheduledScan` via `schtasks /Create` e desativar a remove via `schtasks /Delete`.
+A verificação respeita as preferências de fontes (WUA online, Update Catalog e runtimes de jogos),
+grava logs/auditoria e sai sem abrir janela.
+
+```powershell
+# Conferir a tarefa criada pelo app
+schtasks /Query /TN "DriverManager-ScheduledScan" /V /FO LIST
+
+# Remover manualmente (equivalente a desligar o toggle)
+schtasks /Delete /TN "DriverManager-ScheduledScan" /F
+```
 
 ## Dados e diagnóstico
 

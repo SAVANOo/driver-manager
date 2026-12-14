@@ -28,6 +28,7 @@ public partial class MainWindow
         SwitchIncludeOptional.IsChecked = settings.IncludeOptionalInUpdateAll;
         SwitchOnlineWua.IsChecked = settings.OnlineWua;
         SwitchIncludeCatalog.IsChecked = settings.IncludeCatalog;
+        SwitchScheduledScan.IsChecked = settings.ScheduledScanEnabled;
         RetentionCacheDaysBox.Text = settings.CacheRetentionDays.ToString(System.Globalization.CultureInfo.InvariantCulture);
         RetentionDownloadDaysBox.Text = settings.TemporaryDownloadRetentionDays.ToString(System.Globalization.CultureInfo.InvariantCulture);
         RetentionMaxBackupsBox.Text = settings.MaxBackups.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -54,7 +55,8 @@ public partial class MainWindow
                 autoBackup: SwitchAutoBackup.IsChecked == true,
                 includeOptional: SwitchIncludeOptional.IsChecked == true,
                 onlineWua: SwitchOnlineWua.IsChecked == true,
-                includeCatalog: SwitchIncludeCatalog.IsChecked == true),
+                includeCatalog: SwitchIncludeCatalog.IsChecked == true,
+                scheduledScan: SwitchScheduledScan.IsChecked == true),
             "ui.settings");
     }
     private static int ParsePositiveInt(string? raw, int fallback) =>

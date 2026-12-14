@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 85 cartões concluídos (21 de 21 P0, 42 P1, 22 P2) · 8 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 86 cartões concluídos (21 de 21 P0, 42 P1, 23 P2) · 7 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -40,7 +40,6 @@
 
 | ID | Prioridade | Frente | Cartão | Critério de verificação |
 | --- | --- | --- | --- | --- |
-| `PROD-08` | P2 | `PROD` | Agendamento de verificação periódica via Task Scheduler (opt-in) | Criar/remover tarefa pelo app; documentado no README; teste da geração do comando agendado |
 | `PROD-09` | P2 | `PROD` | Spike de modo offline (exportar inventário → baixar em outra máquina → importar) | Spike documentado com fluxo e limitações em `docs/`; decisão de seguir/descartar registrada |
 | `PROD-10` | P2 | `PROD` | Spike de limpeza de dispositivos fantasma (Fase 3) | Análise de risco/segurança documentada; nenhum código destrutivo sem plano aprovado |
 | `PROD-11` | P2 | `PROD` | Busca/filtro no histórico + detalhe da operação (notas, backup, tempo) | Filtrar por dispositivo/status funciona; detalhe mostra dados sem expor caminho interno cru |
@@ -62,6 +61,7 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
+| PROD-08 | P2 | Agendamento de verificação periódica via Task Scheduler (opt-in) | `ScheduledScanTask` gera os argumentos `schtasks /Create|/Delete|/Query` da tarefa semanal `DriverManager-ScheduledScan` (domingo 10:00, ação `DriverManager.exe --scheduled-scan`); `WindowsTaskSchedulerScanManager` cria/remove via `IProcessRunner`; toggle opt-in (padrão `false`) em Configurações persiste `ScheduledScanEnabled` e aciona o manager; `ScheduledScanHost` executa a verificação silenciosa; `ScheduledScanTaskTests` (8) cobrem geração do comando, criar/remover, falha do schtasks, `IsEnabled` e toggle/persistência no `MainViewModel`; documentado em `README.md`; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 424 verdes |
 | OBS-04 | P2 | Exibir timings/falhas de provedor em uma tela "Diagnóstico" no Desktop | Tela `ViewDiagnostics`/`NavDiagnostics` lista provedor, tempo, status e último erro via `ProviderDiagnosticRow.FromTimings` a partir de `ScanTimings`/`ProviderScanTiming.LastError` (`PERF-02`); `ProviderDiagnosticTests` (4) + `ScanTimingsCollectorTests` + `DriverScanCoordinatorTests`; screenshot real em `.goal/evidence/obs04/diagnostics.png` e fluxo documentado em `docs/diagnostics-desktop.md` (app sem login, captura em Modo Leitura); corrigida ordem dos tokens em `Controls.xaml` que impedia o boot; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 416 verdes |
 | TEST-06 | P2 | Fixtures versionadas reais do Update Catalog (5+ snapshots) e teste offline do parser | 6 snapshots reais versionados em `tests/Fixtures/catalog/` (5 buscas + 1 DownloadDialog, proveniência no `README.md`) exercitados por `UpdateCatalogFixtureTests` sem rede; `dotnet build -c Release` 0 warnings/0 erros e `dotnet test -c Release` 412 verdes |
 | ARCH-11 | P2 | Padronizar nomenclatura/arquivos (1 tipo por arquivo, nomes de interface/implementação consistentes) | Auditoria em `docs/architecture-naming-audit.md` (31 arquivos com múltiplos tipos, `multi_type_files=0` após split); `dotnet build -c Release` 0 warnings/0 erros; `dotnet test -c Release` 404 verdes |

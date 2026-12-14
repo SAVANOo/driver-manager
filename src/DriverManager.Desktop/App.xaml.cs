@@ -58,6 +58,14 @@ public partial class App : Application
             return;
         }
 
+        if (e.Args.Any(static a => a.Equals("--scheduled-scan", StringComparison.OrdinalIgnoreCase)))
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            int exitCode = await ScheduledScanHost.RunAsync();
+            Shutdown(exitCode);
+            return;
+        }
+
         _singleInstance = new SingleInstance();
         if (!_singleInstance.TryAcquire())
         {
