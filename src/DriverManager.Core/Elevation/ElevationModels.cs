@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using DriverManager.Core.Installation;
 using DriverManager.Core.Results;
 
 namespace DriverManager.Core.Elevation;
@@ -28,7 +29,8 @@ public sealed record ElevatedOperationRequest(
     string? DeviceId = null,
     long? HistoryId = null,
     string? Description = null,
-    string? CorrelationId = null);
+    string? CorrelationId = null,
+    string? ProgressPath = null);
 
 public sealed record ElevationResult(
     bool Succeeded,
@@ -60,6 +62,12 @@ public static class ElevationJson
 
     public static ElevationResult? DeserializeResult(string json) =>
         JsonSerializer.Deserialize<ElevationResult>(json, Options);
+
+    public static string SerializeProgress(InstallProgress progress) =>
+        JsonSerializer.Serialize(progress, Options);
+
+    public static InstallProgress? DeserializeProgress(string json) =>
+        JsonSerializer.Deserialize<InstallProgress>(json, Options);
 }
 
 /// <summary>
@@ -101,4 +109,10 @@ public static class ElevationArguments
 public interface IElevatedOperationExecutor
 {
     Task<ElevationResult> ExecuteAsync(ElevatedOperationRequest request, CancellationToken cancellationToken = default);
+
+    Task<ElevationResult> ExecuteAsync(
+        ElevatedOperationRequest request,
+        IProgress<InstallProgress>? progress,
+        CancellationToken cancellationToken = default) =>
+        ExecuteAsync(request, cancellationToken);
 }

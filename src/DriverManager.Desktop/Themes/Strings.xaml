@@ -43,6 +43,13 @@
 
     <sys:String x:Key="ApplyingItem">Aplicando '{0}'...</sys:String>
     <sys:String x:Key="UpdatingManyElevated">Atualizando {0} item(ns) com elevação...</sys:String>
+    <sys:String x:Key="UpdatePhaseBackup">Backup</sys:String>
+    <sys:String x:Key="UpdatePhaseDownload">Download</sys:String>
+    <sys:String x:Key="UpdatePhaseValidation">Validação</sys:String>
+    <sys:String x:Key="UpdatePhaseInstallation">Instalação</sys:String>
+    <sys:String x:Key="UpdateProgressMultiItem">Item {0} de {1}</sys:String>
+    <sys:String x:Key="UpdateCancelled">Atualização cancelada pelo usuário.</sys:String>
+    <sys:String x:Key="LogUpdateCancelled">Atualização cancelada pelo usuário.</sys:String>
     <sys:String x:Key="ExportingDriver">Exportando driver com elevação...</sys:String>
     <sys:String x:Key="ExportingAllDrivers">Exportando todos os drivers instalados com elevação...</sys:String>
     <sys:String x:Key="CreatingRestorePoint">Criando Ponto de Restauração com elevação...</sys:String>

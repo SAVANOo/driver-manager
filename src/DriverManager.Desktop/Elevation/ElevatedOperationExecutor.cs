@@ -17,8 +17,14 @@ public sealed class ElevatedOperationExecutor(AppServiceGraph services) : IEleva
 {
     private static readonly JsonSerializerOptions CandidateJsonOptions = ElevationJson.Options;
 
+    public Task<ElevationResult> ExecuteAsync(
+        ElevatedOperationRequest request,
+        CancellationToken cancellationToken = default) =>
+        ExecuteAsync(request, progress: null, cancellationToken);
+
     public async Task<ElevationResult> ExecuteAsync(
         ElevatedOperationRequest request,
+        IProgress<InstallProgress>? progress,
         CancellationToken cancellationToken = default)
     {
         OperationAudit.BeginCorrelation(request.CorrelationId);
@@ -26,8 +32,8 @@ public sealed class ElevatedOperationExecutor(AppServiceGraph services) : IEleva
 
         ElevationResult result = request.Kind switch
         {
-            ElevatedOperationKind.ApplyCandidate => await ApplyCandidateAsync(request, cancellationToken),
-            ElevatedOperationKind.ApplyCandidates => await ApplyCandidatesAsync(request, cancellationToken),
+            ElevatedOperationKind.ApplyCandidate => await ApplyCandidateAsync(request, progress, cancellationToken),
+            ElevatedOperationKind.ApplyCandidates => await ApplyCandidatesAsync(request, progress, cancellationToken),
             ElevatedOperationKind.BackupDevice => await BackupDeviceAsync(request, cancellationToken),
             ElevatedOperationKind.BackupAll => await BackupAllAsync(request, cancellationToken),
             ElevatedOperationKind.CreateRestorePoint => await CreateRestorePointAsync(request, cancellationToken),
@@ -49,6 +55,7 @@ public sealed class ElevatedOperationExecutor(AppServiceGraph services) : IEleva
 
     private async Task<ElevationResult> ApplyCandidateAsync(
         ElevatedOperationRequest request,
+        IProgress<InstallProgress>? progress,
         CancellationToken cancellationToken)
     {
         DriverCandidate? candidate = DeserializeCandidate(request.CandidateJson);
@@ -61,6 +68,7 @@ public sealed class ElevatedOperationExecutor(AppServiceGraph services) : IEleva
             candidate,
             request.DryRun,
             request.CreateRestorePoint,
+            progress,
             cancellationToken);
 
         return new ElevationResult(result.Succeeded, result.RebootRequired, result.HistoryId, result.Message, result.ErrorCode);
@@ -68,6 +76,7 @@ public sealed class ElevatedOperationExecutor(AppServiceGraph services) : IEleva
 
     private async Task<ElevationResult> ApplyCandidatesAsync(
         ElevatedOperationRequest request,
+        IProgress<InstallProgress>? progress,
         CancellationToken cancellationToken)
     {
         List<DriverCandidate>? candidates = DeserializeCandidates(request.CandidatesJson);
@@ -82,14 +91,21 @@ public sealed class ElevatedOperationExecutor(AppServiceGraph services) : IEleva
         int completed = 0;
         bool createRestorePoint = request.CreateRestorePoint;
 
-        foreach (DriverCandidate candidate in candidates)
+        for (int index = 0; index < candidates.Count; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            DriverCandidate candidate = candidates[index];
+            int itemIndex = index + 1;
+            int totalItems = candidates.Count;
+            IProgress<InstallProgress>? itemProgress = progress is null
+                ? null
+                : new ItemProgress(progress, itemIndex, totalItems);
 
             OrchestrationResult result = await services.Orchestrator.ApplyCandidateAsync(
                 candidate,
                 request.DryRun,
                 createRestorePoint,
+                itemProgress,
                 cancellationToken);
 
             // Um único ponto de restauração cobre o lote inteiro.
@@ -186,6 +202,13 @@ public sealed class ElevatedOperationExecutor(AppServiceGraph services) : IEleva
             cancellationToken);
 
         return new ElevationResult(result.Succeeded, result.RebootRequired, result.HistoryId, result.Message, result.ErrorCode);
+    }
+
+    private sealed class ItemProgress(IProgress<InstallProgress> inner, int itemIndex, int totalItems)
+        : IProgress<InstallProgress>
+    {
+        public void Report(InstallProgress value) =>
+            inner.Report(value with { ItemIndex = itemIndex, TotalItems = totalItems });
     }
 
     private static DriverCandidate? DeserializeCandidate(string? json) =>

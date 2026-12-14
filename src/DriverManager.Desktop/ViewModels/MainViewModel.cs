@@ -8,6 +8,7 @@ using DriverManager.Core.Composition;
 using DriverManager.Core.Diagnostics;
 using DriverManager.Core.Elevation;
 using DriverManager.Core.Hardware;
+using DriverManager.Core.Installation;
 using DriverManager.Core.Models;
 using DriverManager.Core.Observability;
 using DriverManager.Core.Persistence;
@@ -49,7 +50,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private List<ScanCandidateRow> _allScanRows = [];
     private List<InventoryRow> _allInventoryRows = [];
     private CancellationTokenSource? _scanCancellation;
+    private CancellationTokenSource? _updateCancellation;
     private bool _isScanning;
+    private bool _isUpdating;
+    private string _updateStage = string.Empty;
+    private string _updateItemText = string.Empty;
+    private int _updatePercent;
+    private InstallPhase? _lastAnnouncedPhase;
+    private int _lastAnnouncedItem;
     private string _statusText = string.Empty;
     private string _timingsText = string.Empty;
     private string _scanStage = string.Empty;
@@ -90,7 +98,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         IStartupManager startupManager,
         AppSettings settings,
         Action<Action>? dispatch = null,
-        IPrivacyService? privacyService = null)
+        IPrivacyService? privacyService = null,
+        ElevatedOperationRunner? elevationRunner = null)
     {
         _services = services ?? throw new ArgumentNullException(nameof(services));
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
@@ -99,7 +108,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _dispatch = dispatch ?? (static action => action());
         _privacyService = privacyService ?? services.PrivacyService;
         _privilegeChecker = services.PrivilegeChecker;
-        _elevation = new ElevatedOperationRunner(
+        _elevation = elevationRunner ?? new ElevatedOperationRunner(
             new ElevatedOperationExecutor(services),
             _privilegeChecker);
     }
@@ -129,6 +138,40 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    public bool IsUpdating
+    {
+        get => _isUpdating;
+        private set
+        {
+            if (Set(ref _isUpdating, value))
+            {
+                Raise(nameof(CanScan));
+                Raise(nameof(CanCancelUpdate));
+                RefreshScanPresentation();
+            }
+        }
+    }
+
+    public bool CanCancelUpdate => IsUpdating;
+
+    public string UpdateStage
+    {
+        get => _updateStage;
+        private set => Set(ref _updateStage, value);
+    }
+
+    public string UpdateItemText
+    {
+        get => _updateItemText;
+        private set => Set(ref _updateItemText, value);
+    }
+
+    public int UpdatePercent
+    {
+        get => _updatePercent;
+        private set => Set(ref _updatePercent, value);
+    }
+
     public bool IsScanSkeletonVisible
     {
         get => _isScanSkeletonVisible;
@@ -147,7 +190,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         private set => Set(ref _isHistorySkeletonVisible, value);
     }
 
-    public bool CanScan => !IsScanning;
+    public bool CanScan => !IsScanning && !IsUpdating;
 
     public bool IsNonAdmin => !IsAdministrator;
 
@@ -475,21 +518,46 @@ public sealed class MainViewModel : INotifyPropertyChanged
         public void Report(T value) => handler(value);
     }
 
+    public void CancelUpdate() => _updateCancellation?.Cancel();
+
     public async Task ApplyCandidateAsync(ScanCandidateRow row)
     {
+        if (IsUpdating)
+        {
+            return;
+        }
+
         StatusText = Strings.Format("ApplyingItem", row.Title);
+        CancellationTokenSource cancellation = BeginUpdate(Strings.Get("UpdatePhaseBackup"));
+        ElevationResult? result = null;
+        bool cancelled = false;
 
-        var request = new ElevatedOperationRequest(
-            ElevatedOperationKind.ApplyCandidate,
-            DryRun: false,
-            CreateRestorePoint: _settings.CreateRestorePoint,
-            CandidateJson: JsonSerializer.Serialize(row.Candidate, ElevationJson.Options));
+        try
+        {
+            var request = new ElevatedOperationRequest(
+                ElevatedOperationKind.ApplyCandidate,
+                DryRun: false,
+                CreateRestorePoint: _settings.CreateRestorePoint,
+                CandidateJson: JsonSerializer.Serialize(row.Candidate, ElevationJson.Options));
 
-        ElevationResult result = await _elevation.RunAsync(request);
-        StatusText = OperationErrorPresenter.ToMessage(result);
-        await LoadHistoryAsync();
+            result = await _elevation.RunAsync(
+                request,
+                new InlineProgress<InstallProgress>(ApplyUpdateProgress),
+                cancellation.Token);
+            StatusText = OperationErrorPresenter.ToMessage(result);
+            await LoadHistoryAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            cancelled = true;
+            HandleUpdateCancelled();
+        }
+        finally
+        {
+            FinishUpdate();
+        }
 
-        if (result.Succeeded)
+        if (!cancelled && result?.Succeeded == true)
         {
             await RunScanAsync(_settings.RankingPolicy);
         }
@@ -497,6 +565,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public async Task UpdateAllAsync()
     {
+        if (IsUpdating)
+        {
+            return;
+        }
+
         List<ScanCandidateRow> targets = (_settings.IncludeOptionalInUpdateAll
             ? _allScanRows
             : _allScanRows.Where(static r => !r.IsOptional).ToList()).ToList();
@@ -508,19 +581,103 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         CanUpdateAll = false;
         StatusText = Strings.Format("UpdatingManyElevated", targets.Count);
+        CancellationTokenSource cancellation = BeginUpdate(Strings.Get("UpdatePhaseBackup"));
+        ElevationResult? result = null;
+        bool cancelled = false;
 
-        var request = new ElevatedOperationRequest(
-            ElevatedOperationKind.ApplyCandidates,
-            DryRun: false,
-            CreateRestorePoint: _settings.CreateRestorePoint,
-            CandidatesJson: JsonSerializer.Serialize(
-                targets.Select(static r => r.Candidate).ToList(),
-                ElevationJson.Options));
+        try
+        {
+            var request = new ElevatedOperationRequest(
+                ElevatedOperationKind.ApplyCandidates,
+                DryRun: false,
+                CreateRestorePoint: _settings.CreateRestorePoint,
+                CandidatesJson: JsonSerializer.Serialize(
+                    targets.Select(static r => r.Candidate).ToList(),
+                    ElevationJson.Options));
 
-        ElevationResult result = await _elevation.RunAsync(request);
-        StatusText = OperationErrorPresenter.ToMessage(result);
-        await LoadHistoryAsync();
-        await RunScanAsync(_settings.RankingPolicy);
+            result = await _elevation.RunAsync(
+                request,
+                new InlineProgress<InstallProgress>(ApplyUpdateProgress),
+                cancellation.Token);
+            StatusText = OperationErrorPresenter.ToMessage(result);
+            await LoadHistoryAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            cancelled = true;
+            HandleUpdateCancelled();
+        }
+        finally
+        {
+            FinishUpdate();
+        }
+
+        if (!cancelled)
+        {
+            await RunScanAsync(_settings.RankingPolicy);
+        }
+    }
+
+    private CancellationTokenSource BeginUpdate(string initialStage)
+    {
+        _updateCancellation?.Dispose();
+        _updateCancellation = new CancellationTokenSource();
+        _lastAnnouncedPhase = null;
+        _lastAnnouncedItem = 0;
+        UpdateStage = initialStage;
+        UpdateItemText = string.Empty;
+        UpdatePercent = 0;
+        IsUpdating = true;
+        return _updateCancellation;
+    }
+
+    private void ApplyUpdateProgress(InstallProgress progress)
+    {
+        _dispatch(() =>
+        {
+            UpdateStage = PhaseLabel(progress.Phase);
+            UpdateItemText = progress.TotalItems > 1
+                ? Strings.Format("UpdateProgressMultiItem", progress.ItemIndex, progress.TotalItems)
+                : progress.Message;
+            UpdatePercent = progress.Percentage;
+            StatusText = UpdateItemText;
+
+            if (_lastAnnouncedPhase != progress.Phase || _lastAnnouncedItem != progress.ItemIndex)
+            {
+                _lastAnnouncedPhase = progress.Phase;
+                _lastAnnouncedItem = progress.ItemIndex;
+                AnnounceStatus(
+                    $"{UpdateStage} · {UpdateItemText}",
+                    StatusAnnouncementKind.Progress,
+                    "update.progress");
+            }
+        });
+    }
+
+    private static string PhaseLabel(InstallPhase phase) => phase switch
+    {
+        InstallPhase.Backup => Strings.Get("UpdatePhaseBackup"),
+        InstallPhase.Download => Strings.Get("UpdatePhaseDownload"),
+        InstallPhase.Validation => Strings.Get("UpdatePhaseValidation"),
+        InstallPhase.Installation => Strings.Get("UpdatePhaseInstallation"),
+        _ => phase.ToString()
+    };
+
+    private void HandleUpdateCancelled()
+    {
+        StatusText = Strings.Get("UpdateCancelled");
+        AppLog.Info("ui.update", Strings.Get("LogUpdateCancelled"));
+        AnnounceStatus(StatusText, StatusAnnouncementKind.Cancelled, "update.cancelled");
+    }
+
+    private void FinishUpdate()
+    {
+        _updateCancellation?.Dispose();
+        _updateCancellation = null;
+        IsUpdating = false;
+        UpdateStage = string.Empty;
+        UpdateItemText = string.Empty;
+        UpdatePercent = 0;
     }
 
     public async Task BackupDeviceAsync(InventoryRow row)
@@ -903,7 +1060,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         int updateAllCount = ScanFilterState.CountForUpdateAll(_allScanRows, _settings.IncludeOptionalInUpdateAll);
         UpdateAllLabel = Strings.Format("UpdateAllButton", updateAllCount);
-        CanUpdateAll = !IsScanning && updateAllCount > 0;
+        CanUpdateAll = !IsScanning && !IsUpdating && updateAllCount > 0;
         UpdateAllTooltip = _filters.BuildUpdateAllTooltip(
             updateAllCount,
             _allScanRows.Count,

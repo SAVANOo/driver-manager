@@ -1,6 +1,9 @@
 ﻿using DriverManager.Core.Catalog;
 using DriverManager.Core.Composition;
+using DriverManager.Core.Elevation;
 using DriverManager.Core.Hardware;
+using DriverManager.Core.Installation;
+using DriverManager.Core.Results;
 using DriverManager.Core.Models;
 using DriverManager.Core.Presentation;
 using DriverManager.Core.Persistence;
@@ -343,6 +346,64 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task UpdateAllAsync_ReportsPhaseProgressAndAllowsCancel()
+    {
+        using AppServiceGraph services = AppServiceGraph.Create();
+        var executor = new BlockingProgressExecutor();
+        var runner = new ElevatedOperationRunner(executor, new AlwaysAdminPrivilegeChecker());
+        var vm = new MainViewModel(
+            services,
+            new JsonSettingsStore(Path.Combine(_tempDir, "settings.json")),
+            new FakeStartupManager(),
+            new AppSettings(),
+            action => action(),
+            privacyService: null,
+            elevationRunner: runner);
+
+        var device = new Device(
+            @"PCI\VEN_10DE&DEV_4321",
+            "GPU",
+            "NVIDIA",
+            "Display",
+            [@"PCI\VEN_10DE&DEV_4321"],
+            [],
+            DeviceStatus.Ok,
+            0);
+        var inventory = new DeviceInventoryItem(device, null);
+        var package = new DriverPackage(
+            "muc:cancel-1",
+            ProviderSource.MicrosoftUpdateCatalog,
+            "Game Ready Driver",
+            "NVIDIA",
+            [@"PCI\VEN_10DE&DEV_4321"],
+            "999.0",
+            null,
+            null,
+            null,
+            SignatureStatus.Valid,
+            IsWhql: true);
+        var candidate = new DriverCandidate(inventory, package, UpdateClassification.Outdated, 200, "Hardware ID");
+        vm.ApplyCoordinatorSnapshot(new ScanCoordinatorResult([inventory], [candidate]));
+
+        Task updateTask = vm.UpdateAllAsync();
+        await executor.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.True(vm.IsUpdating);
+        Assert.True(vm.CanCancelUpdate);
+        Assert.Contains("Backup", vm.UpdateStage, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(15, vm.UpdatePercent);
+        Assert.NotEqual(string.Empty, vm.UpdateItemText);
+
+        vm.CancelUpdate();
+        await updateTask.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.False(vm.IsUpdating);
+        Assert.False(vm.CanCancelUpdate);
+        Assert.Contains("Cancel", vm.StatusText, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0, vm.UpdatePercent);
+    }
+
+    [Fact]
     public async Task RemoveIgnoredAsync_UnknownKey_ReturnsFalse()
     {
         var repository = new SqliteStateRepository(Path.Combine(_tempDir, "ignored-missing.db"));
@@ -425,6 +486,32 @@ public sealed class MainViewModelTests : IDisposable
             EraseCalls++;
             IncludeBackups = includeBackups;
             return Task.FromResult(new PrivacyEraseResult(true, 1, 1, includeBackups ? 1 : 0, []));
+        }
+    }
+
+    private sealed class AlwaysAdminPrivilegeChecker : DriverManager.Core.Security.IPrivilegeChecker
+    {
+        public bool IsAdministrator() => true;
+    }
+
+    private sealed class BlockingProgressExecutor : IElevatedOperationExecutor
+    {
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<ElevationResult> ExecuteAsync(
+            ElevatedOperationRequest request,
+            CancellationToken cancellationToken = default) =>
+            ExecuteAsync(request, progress: null, cancellationToken);
+
+        public async Task<ElevationResult> ExecuteAsync(
+            ElevatedOperationRequest request,
+            IProgress<InstallProgress>? progress,
+            CancellationToken cancellationToken = default)
+        {
+            progress?.Report(new InstallProgress(InstallPhase.Backup, "Backup em andamento"));
+            Started.TrySetResult();
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return new ElevationResult(true, false, null, "ok");
         }
     }
 
