@@ -74,6 +74,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string _updateAllLabel = string.Empty;
     private string _updateAllTooltip = string.Empty;
     private bool _canUpdateAll;
+    private bool _isUpdatePlanVisible;
+    private IReadOnlyList<ScanCandidateRow> _updatePlanItems = [];
+    private string _updatePlanSummary = string.Empty;
+    private string _updatePlanBackupText = string.Empty;
+    private string _updatePlanRestorePointText = string.Empty;
+    private bool _updatePlanWillCreateBackup;
+    private bool _updatePlanWillCreateRestorePoint;
     private bool _isScanSkeletonVisible;
     private bool _isInventorySkeletonVisible = true;
     private bool _isHistorySkeletonVisible = true;
@@ -288,6 +295,48 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         get => _canUpdateAll;
         private set => Set(ref _canUpdateAll, value);
+    }
+
+    public bool IsUpdatePlanVisible
+    {
+        get => _isUpdatePlanVisible;
+        private set => Set(ref _isUpdatePlanVisible, value);
+    }
+
+    public IReadOnlyList<ScanCandidateRow> UpdatePlanItems
+    {
+        get => _updatePlanItems;
+        private set => Set(ref _updatePlanItems, value);
+    }
+
+    public string UpdatePlanSummary
+    {
+        get => _updatePlanSummary;
+        private set => Set(ref _updatePlanSummary, value);
+    }
+
+    public string UpdatePlanBackupText
+    {
+        get => _updatePlanBackupText;
+        private set => Set(ref _updatePlanBackupText, value);
+    }
+
+    public string UpdatePlanRestorePointText
+    {
+        get => _updatePlanRestorePointText;
+        private set => Set(ref _updatePlanRestorePointText, value);
+    }
+
+    public bool UpdatePlanWillCreateBackup
+    {
+        get => _updatePlanWillCreateBackup;
+        private set => Set(ref _updatePlanWillCreateBackup, value);
+    }
+
+    public bool UpdatePlanWillCreateRestorePoint
+    {
+        get => _updatePlanWillCreateRestorePoint;
+        private set => Set(ref _updatePlanWillCreateRestorePoint, value);
     }
 
     public InventoryDetail? SelectedDetail
@@ -563,22 +612,102 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
-    public async Task UpdateAllAsync()
+    /// <summary>
+    /// Monta o plano do "Atualizar Todos" (dry-run na UI): lista itens, versões e
+    /// proteções antes de qualquer elevação/instalação. Não executa nada.
+    /// </summary>
+    public bool OpenUpdateAllPlan()
     {
         if (IsUpdating)
+        {
+            return false;
+        }
+
+        List<ScanCandidateRow> targets = BuildUpdateTargets();
+        if (targets.Count == 0)
+        {
+            return false;
+        }
+
+        bool willBackup = targets.Any(static r =>
+            !string.IsNullOrWhiteSpace(r.Candidate.InventoryItem?.InstalledDriver?.InfName));
+        bool willCreateRestorePoint = _settings.CreateRestorePoint;
+
+        UpdatePlanItems = targets;
+        UpdatePlanWillCreateBackup = willBackup;
+        UpdatePlanWillCreateRestorePoint = willCreateRestorePoint;
+        UpdatePlanBackupText = willBackup
+            ? Strings.Get("UpdatePlanBackupYes")
+            : Strings.Get("UpdatePlanBackupNo");
+        UpdatePlanRestorePointText = willCreateRestorePoint
+            ? Strings.Get("UpdatePlanRestorePointYes")
+            : Strings.Get("UpdatePlanRestorePointNo");
+        UpdatePlanSummary = Strings.Format("UpdatePlanSummary", targets.Count);
+        StatusText = UpdatePlanSummary;
+        IsUpdatePlanVisible = true;
+        AnnounceStatus(UpdatePlanSummary, StatusAnnouncementKind.Progress, "update.plan.opened");
+        return true;
+    }
+
+    /// <summary>
+    /// Fecha o plano sem instalar nada.
+    /// </summary>
+    public void CancelUpdatePlan()
+    {
+        if (!IsUpdatePlanVisible)
         {
             return;
         }
 
-        List<ScanCandidateRow> targets = (_settings.IncludeOptionalInUpdateAll
-            ? _allScanRows
-            : _allScanRows.Where(static r => !r.IsOptional).ToList()).ToList();
+        IsUpdatePlanVisible = false;
+        UpdatePlanItems = [];
+        StatusText = Strings.Get("UpdatePlanCancelled");
+        AnnounceStatus(StatusText, StatusAnnouncementKind.Cancelled, "update.plan.cancelled");
+    }
 
+    /// <summary>
+    /// Confirma o plano exibido e só então inicia a atualização em lote.
+    /// </summary>
+    public async Task ConfirmUpdateAllAsync()
+    {
+        if (!IsUpdatePlanVisible || IsUpdating)
+        {
+            return;
+        }
+
+        List<ScanCandidateRow> targets = UpdatePlanItems.ToList();
+        IsUpdatePlanVisible = false;
+        UpdatePlanItems = [];
         if (targets.Count == 0)
         {
             return;
         }
 
+        await ExecuteUpdateAllAsync(targets);
+    }
+
+    public Task UpdateAllAsync()
+    {
+        if (IsUpdating)
+        {
+            return Task.CompletedTask;
+        }
+
+        List<ScanCandidateRow> targets = BuildUpdateTargets();
+        if (targets.Count == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        return ExecuteUpdateAllAsync(targets);
+    }
+
+    private List<ScanCandidateRow> BuildUpdateTargets() => (_settings.IncludeOptionalInUpdateAll
+        ? _allScanRows
+        : _allScanRows.Where(static r => !r.IsOptional)).ToList();
+
+    private async Task ExecuteUpdateAllAsync(IReadOnlyList<ScanCandidateRow> targets)
+    {
         CanUpdateAll = false;
         StatusText = Strings.Format("UpdatingManyElevated", targets.Count);
         CancellationTokenSource cancellation = BeginUpdate(Strings.Get("UpdatePhaseBackup"));

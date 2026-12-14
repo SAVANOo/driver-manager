@@ -37,6 +37,12 @@ public partial class MainWindow : Window
         CommandBindings.Add(new CommandBinding(ScanNowCommand, (_, _) => _ = ExecuteScanAsync()));
         CommandBindings.Add(new CommandBinding(CancelScanCommand, (_, _) =>
         {
+            if (_vm.IsUpdatePlanVisible)
+            {
+                _vm.CancelUpdatePlan();
+                return;
+            }
+
             _vm.CancelScan();
             _vm.CancelUpdate();
         }));
@@ -95,6 +101,12 @@ public partial class MainWindow : Window
                     _toastTimer.Start();
                 }
                 break;
+            case nameof(MainViewModel.IsUpdatePlanVisible):
+                if (_vm.IsUpdatePlanVisible)
+                {
+                    BtnCancelUpdatePlan.Focus();
+                }
+                break;
         }
     }
     private void OnStatusAnnouncementRequested(object? sender, StatusAnnouncement announcement)
@@ -143,7 +155,9 @@ public partial class MainWindow : Window
             await _vm.ApplyCandidateAsync(row);
         }
     }
-    private async void OnUpdateAllClick(object sender, RoutedEventArgs e) => await _vm.UpdateAllAsync();
+    private void OnUpdateAllClick(object sender, RoutedEventArgs e) => _vm.OpenUpdateAllPlan();
+    private void OnCancelUpdatePlanClick(object sender, RoutedEventArgs e) => _vm.CancelUpdatePlan();
+    private async void OnConfirmUpdatePlanClick(object sender, RoutedEventArgs e) => await _vm.ConfirmUpdateAllAsync();
     private void OnCancelUpdateClick(object sender, RoutedEventArgs e) => _vm.CancelUpdate();
     private async void OnExportSelectedBackupClick(object sender, RoutedEventArgs e)
     {
