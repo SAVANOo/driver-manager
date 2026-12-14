@@ -1,4 +1,3 @@
-using System.Net.Http;
 using DriverManager.Core.Persistence;
 
 namespace DriverManager.Core.Catalog;
@@ -16,11 +15,11 @@ public static class ScanProviderFactory
 {
     public static IReadOnlyList<IDriverCatalogProvider> Create(
         ScanSourceOptions options,
-        HttpClient httpClient,
-        IStateRepository repository)
+        IStateRepository repository,
+        HttpMessageHandler? catalogHandler = null,
+        CatalogScrapingPolicy? catalogPolicy = null)
     {
         ArgumentNullException.ThrowIfNull(options);
-        ArgumentNullException.ThrowIfNull(httpClient);
         ArgumentNullException.ThrowIfNull(repository);
 
         var providers = new List<IDriverCatalogProvider>
@@ -30,7 +29,7 @@ public static class ScanProviderFactory
 
         if (options.IncludeCatalog)
         {
-            providers.Add(new MicrosoftUpdateCatalogProvider(httpClient, repository));
+            providers.Add(new MicrosoftUpdateCatalogProvider(repository, catalogHandler, catalogPolicy));
         }
 
         if (options.IncludeGames)

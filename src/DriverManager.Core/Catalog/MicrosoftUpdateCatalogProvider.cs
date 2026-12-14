@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using DriverManager.Core.Models;
 using DriverManager.Core.Persistence;
@@ -12,17 +13,20 @@ public sealed class MicrosoftUpdateCatalogProvider : IDriverCatalogProvider
     private static readonly string[] PriorityClasses = ["Display", "Net", "MEDIA", "Bluetooth", "System", "SCSIAdapter"];
     private static readonly TimeSpan CacheTtl = TimeSpan.FromHours(24);
 
-    private readonly HttpClient _httpClient;
+    private readonly HttpMessageHandler? _handler;
     private readonly IStateRepository _repository;
+    private readonly CatalogScrapingPolicy _policy;
     private readonly int _maxHardwareQueries;
 
     public MicrosoftUpdateCatalogProvider(
-        HttpClient httpClient,
         IStateRepository repository,
+        HttpMessageHandler? handler = null,
+        CatalogScrapingPolicy? policy = null,
         int maxHardwareQueries = 8)
     {
-        _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+        _handler = handler;
+        _policy = policy ?? CatalogScrapingPolicy.Default;
         _maxHardwareQueries = Math.Max(1, maxHardwareQueries);
     }
 
@@ -38,6 +42,7 @@ public sealed class MicrosoftUpdateCatalogProvider : IDriverCatalogProvider
             return Array.Empty<DriverPackage>();
         }
 
+        using var httpClient = CreateHttpClient();
         var packages = new List<DriverPackage>();
         var seenPackageIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -45,7 +50,7 @@ public sealed class MicrosoftUpdateCatalogProvider : IDriverCatalogProvider
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            IReadOnlyList<DriverPackage> found = await QueryHardwareIdAsync(hwId, cancellationToken);
+            IReadOnlyList<DriverPackage> found = await QueryHardwareIdAsync(httpClient, hwId, cancellationToken);
             foreach (DriverPackage pkg in found)
             {
                 if (seenPackageIds.Add(pkg.PackageId))
@@ -58,7 +63,17 @@ public sealed class MicrosoftUpdateCatalogProvider : IDriverCatalogProvider
         return packages;
     }
 
+    private HttpClient CreateHttpClient()
+    {
+        HttpMessageHandler handler = _handler ?? new HttpClientHandler { AllowAutoRedirect = false };
+        return new HttpClient(handler, disposeHandler: _handler is null)
+        {
+            Timeout = Timeout.InfiniteTimeSpan
+        };
+    }
+
     private async Task<IReadOnlyList<DriverPackage>> QueryHardwareIdAsync(
+        HttpClient httpClient,
         string hardwareId,
         CancellationToken cancellationToken)
     {
@@ -84,20 +99,12 @@ public sealed class MicrosoftUpdateCatalogProvider : IDriverCatalogProvider
 
         try
         {
-            string searchUrl = $"https://www.catalog.update.microsoft.com/Search.aspx?q={Uri.EscapeDataString(hardwareId)}";
-            using HttpResponseMessage response = await _httpClient.GetAsync(searchUrl, cancellationToken);
-            if (!response.IsSuccessStatusCode)
-            {
-                return Array.Empty<DriverPackage>();
-            }
-
-            string html = await response.Content.ReadAsStringAsync(cancellationToken);
-            IReadOnlyList<CatalogSearchRow> rows = UpdateCatalogHtmlParser.ParseSearchResults(html);
+            IReadOnlyList<CatalogSearchRow> rows = await FetchSearchRowsAsync(httpClient, hardwareId, cancellationToken);
 
             var result = new List<DriverPackage>();
-            foreach (CatalogSearchRow row in rows.Take(3))
+            foreach (CatalogSearchRow row in rows.Take(Math.Max(1, _policy.MaxResultsPerQuery)))
             {
-                string? downloadUrl = await TryResolveDownloadUrlAsync(row.UpdateId, cancellationToken);
+                string? downloadUrl = await TryResolveDownloadUrlAsync(httpClient, row.UpdateId, cancellationToken);
 
                 result.Add(new DriverPackage(
                     PackageId: $"muc:{row.UpdateId}",
@@ -120,6 +127,10 @@ public sealed class MicrosoftUpdateCatalogProvider : IDriverCatalogProvider
 
             return result;
         }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return Array.Empty<DriverPackage>();
+        }
         catch (OperationCanceledException)
         {
             throw;
@@ -130,7 +141,46 @@ public sealed class MicrosoftUpdateCatalogProvider : IDriverCatalogProvider
         }
     }
 
-    private async Task<string?> TryResolveDownloadUrlAsync(string updateId, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<CatalogSearchRow>> FetchSearchRowsAsync(
+        HttpClient httpClient,
+        string hardwareId,
+        CancellationToken cancellationToken)
+    {
+        var allRows = new List<CatalogSearchRow>();
+        int maxPages = Math.Max(1, _policy.MaxSearchPages);
+        int pageSize = Math.Max(1, _policy.SearchPageSize);
+
+        for (int page = 1; page <= maxPages; page++)
+        {
+            string query = $"q={Uri.EscapeDataString(hardwareId)}";
+            if (page > 1)
+            {
+                query = $"{query}&page={page}";
+            }
+
+            Uri searchUri = BuildCatalogUri($"Search.aspx?{query}");
+            string? html = await SendAndReadStringAsync(httpClient, HttpMethod.Get, searchUri, content: null, cancellationToken);
+            if (html is null)
+            {
+                return Array.Empty<CatalogSearchRow>();
+            }
+
+            IReadOnlyList<CatalogSearchRow> pageRows = UpdateCatalogHtmlParser.ParseSearchResults(html);
+            allRows.AddRange(pageRows);
+
+            if (pageRows.Count < pageSize || allRows.Count >= _policy.MaxResultsPerQuery)
+            {
+                break;
+            }
+        }
+
+        return allRows;
+    }
+
+    private async Task<string?> TryResolveDownloadUrlAsync(
+        HttpClient httpClient,
+        string updateId,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -144,23 +194,86 @@ public sealed class MicrosoftUpdateCatalogProvider : IDriverCatalogProvider
                 new KeyValuePair<string, string>("updateIDs", payload)
             ]);
 
-            using HttpResponseMessage response = await _httpClient.PostAsync(
-                "https://www.catalog.update.microsoft.com/DownloadDialog.aspx",
+            Uri dialogUri = BuildCatalogUri("DownloadDialog.aspx");
+            string? dialogHtml = await SendAndReadStringAsync(
+                httpClient,
+                HttpMethod.Post,
+                dialogUri,
                 content,
                 cancellationToken);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                return null;
-            }
-
-            string dialogHtml = await response.Content.ReadAsStringAsync(cancellationToken);
-            return UpdateCatalogHtmlParser.ParseDownloadUrl(dialogHtml);
+            return dialogHtml is null ? null : UpdateCatalogHtmlParser.ParseDownloadUrl(dialogHtml);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch
         {
             return null;
         }
+    }
+
+    private async Task<string?> SendAndReadStringAsync(
+        HttpClient httpClient,
+        HttpMethod method,
+        Uri requestUri,
+        HttpContent? content,
+        CancellationToken cancellationToken)
+    {
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(_policy.RequestTimeout);
+
+        using var request = new HttpRequestMessage(method, requestUri) { Content = content };
+        using HttpResponseMessage response = await httpClient.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead,
+            timeoutCts.Token);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        return await ReadLimitedStringAsync(response, timeoutCts.Token);
+    }
+
+    private async Task<string?> ReadLimitedStringAsync(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken)
+    {
+        long maxBytes = Math.Max(1, _policy.MaxResponseBytes);
+        long? contentLength = response.Content.Headers.ContentLength;
+        if (contentLength is > 0 && contentLength > maxBytes)
+        {
+            return null;
+        }
+
+        await using Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        using var bufferStream = new MemoryStream();
+        byte[] buffer = new byte[8192];
+        int read;
+        while ((read = await stream.ReadAsync(buffer, cancellationToken)) > 0)
+        {
+            if (bufferStream.Length + read > maxBytes)
+            {
+                return null;
+            }
+
+            bufferStream.Write(buffer, 0, read);
+        }
+
+        return Encoding.UTF8.GetString(bufferStream.GetBuffer(), 0, checked((int)bufferStream.Length));
+    }
+
+    private Uri BuildCatalogUri(string relativePathAndQuery)
+    {
+        var uri = new Uri(_policy.BaseUri, relativePathAndQuery);
+        if (!_policy.IsHostAllowed(uri))
+        {
+            throw new InvalidOperationException("Host do Microsoft Update Catalog não permitido.");
+        }
+
+        return uri;
     }
 
     private static List<string> SelectPriorityHardwareIds(
