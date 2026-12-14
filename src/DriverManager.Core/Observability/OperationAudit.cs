@@ -1,5 +1,3 @@
-using System.Reflection;
-
 namespace DriverManager.Core.Observability;
 
 /// <summary>
@@ -57,12 +55,7 @@ public static class OperationAudit
             return _version;
         }
 
-        Assembly assembly = typeof(OperationAudit).Assembly;
-        string? informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        string version = !string.IsNullOrWhiteSpace(informational)
-            ? informational.Split('+', 2)[0]
-            : assembly.GetName().Version?.ToString() ?? "unknown";
-
+        string version = AppVersion.Value;
         _version = version;
         return version;
     }

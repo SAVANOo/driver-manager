@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 53 cartões concluídos (21 de 21 P0, 28 P1, 4 P2) · 39 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 54 cartões concluídos (21 de 21 P0, 29 P1, 4 P2) · 38 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -52,7 +52,6 @@
 | `UI-14` | P2 | `UI` | Unificar estados vazio/erro/loading em um controle reutilizável (`StateView`) | Os 3 estados do Scanner/Inventário/Histórico usam o mesmo controle; testes de ViewModel cobrem visibilidade e textos |
 | `SEC-09` | P2 | `SEC` | Publicar SHA-256 do executável e verificar assinatura do próprio binário no `doctor` | `doctor` reporta status Authenticode do exe e hash; release publica ambos; validação manual documentada |
 | `SEC-10` | P2 | `SEC` | Documentar e reduzir superfície COM/WUA (isolamento de falhas, timeout, thread apartment) | Nota técnica em ADR; WUA roda isolado com timeout e erro tipado; teste de falha de COM não derruba o scan |
-| `ARCH-05` | P1 | `ARCH` | Versão única em `Directory.Build.props` consumida por CLI `--version`, badge da UI e `savano.app.json` | As 3 superfícies exibem a mesma versão; teste da CLI `--version` compara com `AppVersion` |
 | `ARCH-06` | P1 | `ARCH` | Injetar `Microsoft.Extensions.DependencyInjection` no Desktop (com `ARCH-01`) | `App.OnStartup` monta o container; nenhum serviço `new`-ado na janela; app funcional e testes verdes |
 | `ARCH-07` | P1 | `ARCH` | Tipos de resultado (`OperationResult<T>`/`ErrorCode`) substituindo strings de erro mágicas | Nenhuma comparação por substring de mensagem; códigos enumerados; UI mapeia código → mensagem (`UI-03`) |
 | `ARCH-08` | P2 | `ARCH` | Revisar `VersionRankingEngine`/`VersionComparer`: eliminar ramos duplicados e usar tabelas/mapas (`Rule 6.5`) | Testes existentes permanecem verdes; complexidade reduzida (sem `switch` extenso) e revisão no PR |
@@ -117,6 +116,7 @@
 | `SEC-04` | P0 | Fail-closed antes de instalar (`InstallCommand`) | `InstallCommandPolicy` (winget-only, sem metacaracteres); orquestrador bloqueia e registra; 12 testes |
 | `DATA-01` | P0 | Migrações versionadas (`PRAGMA user_version`) + backup | `SqliteSchema` v1/v2; `.v{n}.bak` antes do upgrade; 4 testes (novo, upgrade, idempotência, versão futura) |
 | `DIST-01` | P0 | Launcher + atalhos padronizados (`Rule 5.7`) | `scripts/launch-driver-manager.ps1` e `install-desktop-shortcut.ps1`; ambos validados por parser; README atualizado |
+| `ARCH-05` | P1 | Versão única em `Directory.Build.props` consumida por CLI `--version`, badge da UI e `savano.app.json` | `AppVersion` (Core) lê `AssemblyInformationalVersion` gerada por `Directory.Build.props` (`0.5.0`); CLI `--version` imprime `driver-manager 0.5.0`; badge da UI usa `{x:Static core:AppVersion.DesktopBadge}` (`v0.5.0 · Desktop`); `savano.app.json` declara `"version": "0.5.0"`; `AppVersionTests` (4) valida as 3 superfícies + CLI real e `OperationAudit` reutiliza `AppVersion`; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 283 verdes |
 | `SEC-08` | P1 | Privacidade (LGPD): exportar e apagar histórico/backups/ignorados (`privacy export` / `erase` + botões na UI) | `privacy export` gera JSON versionado (histórico/ignorados/backups); `privacy erase` remove banco/logs/cache e só apaga pastas de backup com `--include-backups`/checkbox; 279 testes verdes (Release), incluindo `PrivacyServiceTests`, `PrivacyCommandTests` e `MainViewModelTests`; botões "Exportar dados pessoais (JSON)" e "Apagar dados pessoais" em Configurações |
 | `DOC-01` | P0 | Roadmap alinhado à realidade (Desktop existe) | Estrutura com Desktop/Elevation/Observability/scripts; fases 1/2 concluídas, 3 backlog, 4 distribuição |
 | `UI-03` | P0 | Zero vazamento de erro na UI (SafeError) | `UserErrorMapper` sem caminho/stack; MainWindow loga e mostra mensagem segura; stdout do pnputil saiu da UI; 9 testes |
