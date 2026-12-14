@@ -1,4 +1,4 @@
-# Kanban — driver-manager
+﻿# Kanban — driver-manager
 
 > **Rule 3.2:** cada cartão tem ID, prioridade (`P0`/`P1`/`P2`), descrição acionável e critério de verificação objetivo.
 > **Regra de fluxo:** um cartão por commit/PR (`Rule 3.3`, `Rule 3.7`). Só vai para **Concluído** com evidência do critério + `dotnet build`/`dotnet test` verdes (`Rule 5.6`).
@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 67 cartões concluídos (21 de 21 P0, 42 P1, 4 P2) · 25 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 68 cartões concluídos (21 de 21 P0, 42 P1, 5 P2) · 24 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -40,7 +40,6 @@
 
 | ID | Prioridade | Frente | Cartão | Critério de verificação |
 | --- | --- | --- | --- | --- |
-| `TYPE-05` | P2 | `TYPE` | Validar legibilidade/fallback em DPI 100/125/150% e com fonte indisponível | Screenshots nos 3 escalonamentos sem clipping; fallback declarado (`Segoe UI Variable`, `Cascadia Mono`) documentado |
 | `PERF-06` | P2 | `PERF` | Downloads paralelos com `SemaphoreSlim` (limite configurável) e progresso por item | Testes cobrem limite de concorrência, progresso reportado e retomada; download de 2 pacotes não excede o limite |
 | `PERF-07` | P2 | `PERF` | Evitar rebind total do inventário a cada snapshot parcial (comparar hash/contagem + último item) | Teste de ViewModel confirma que `BindInventory` não reatribui `ItemsSource` quando o inventário é idêntico |
 | `PERF-08` | P2 | `PERF` | Reduzir cold start: inicialização assíncrona do SQLite/serviços e janela interativa antes do scan | Medição documentada `< 1.5s` até janela interativa; auto-scan continua em background sem travar a UI |
@@ -160,3 +159,4 @@
 | `DIST-03` | P1 | `DIST` | `dotnet publish` self-contained win-x64 single-file + ReadyToRun + versão/hash publicados | `scripts/publish.ps1` publica Desktop e CLI com `-r win-x64 --self-contained true -p:PublishSingleFile=true -p:PublishReadyToRun=true` e gera `SHA256SUMS.txt`/`release-info.json`; Desktop 0.5.0 = 78,28 MB (`c48615a0...a1bacfd`), CLI = 39,22 MB (`e8495d7a...125bfec`), hashes idênticos em duas execuções; smoke test nos binários publicados: `driver-manager 0.5.0`, `inventory --json --limit 5: OK (5 itens)`, `scan --json: OK`; tamanho/hash/como reproduzir em `docs/distribution.md` e README |
 | `DIST-04` | P1 | Assinatura Authenticode do executável (certificado ou autossignado documentado) | `scripts/sign-artifacts.ps1` + `scripts/publish.ps1` assinam Desktop/CLI com SHA-256 (autoassinado `CN=Driver Manager Self-Signed` por padrão, ou PFX/thumbprint/carimbo); `Get-AuthenticodeSignature` retorna `Valid` para ambos (`release-info.json` registra `SignatureStatus`/signatário); processo e verificação documentados em `docs/distribution.md`; `dotnet test -c Release` 338 verdes |
 | `DATA-03` | P1 | `DATA` | Retenção e limpeza configuráveis (cache expirado, backups antigos, downloads temporários) | `AppSettings` (`CacheRetentionDays`/`TemporaryDownloadRetentionDays` = 30, `MaxBackups` = 200) + `RetentionPolicy`/`RetentionCleanupService`; CLI `cleanup [--cache-days --download-days --max-backups]` e seção "Retenção & Limpeza" em Configurações salvam política e executam limpeza; cache expirado/antigo (`PruneCacheAsync`), downloads temporários antigos e backups acima do máximo são removidos, mas backup referenciado por histórico com `RollbackAvailable=true` é preservado; `OperationAudit`/`AppLog` registram `retention.cleanup` com chaves/IDs/nomes removidos (`RetentionCleanupServiceTests` 2 + `CleanupCommandTests` 5 + `JsonSettingsStoreTests`); `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 345 verdes |
+| `TYPE-05` | P2 | `TYPE` | Validar legibilidade/fallback em DPI 100/125/150% e com fonte indisponível | Fallback declarado em `Controls.xaml` (`Geist, Segoe UI Variable, Segoe UI` / `Geist Mono, Cascadia Mono, Consolas`), `app.manifest` com `PerMonitorV2` + `true/pm` e `MainWindow` ajustado à área útil; `TypographyFallbackTests` (3) + style guide §1; screenshots em `.goal/evidence/type05/` (`dpi100.png`, `dpi125.png`, `dpi150.png`, `fallback.png`) sem clipping; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 348 verdes |
