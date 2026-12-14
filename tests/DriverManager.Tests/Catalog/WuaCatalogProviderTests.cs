@@ -56,10 +56,9 @@ public sealed class WuaCatalogProviderTests : IDisposable
             comTimeout: TimeSpan.FromMilliseconds(100));
 
         Task<IReadOnlyList<DriverPackage>> search = provider.SearchAsync([]);
-        Task completed = await Task.WhenAny(search, Task.Delay(TimeSpan.FromSeconds(3)));
+        IReadOnlyList<DriverPackage> result = await search.WaitAsync(TimeSpan.FromSeconds(3));
 
-        Assert.Same(search, completed);
-        Assert.Empty(await search);
+        Assert.Empty(result);
         release.Set();
     }
 
