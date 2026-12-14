@@ -81,6 +81,11 @@
     <sys:String x:Key="PrivacyEraseFailed">Falha ao apagar dados pessoais: {0} erro(s).</sys:String>
     <sys:String x:Key="LogPrivacyFailed">Falha na operação de privacidade.</sys:String>
     <sys:String x:Key="OpPrivacy">Operação de privacidade</sys:String>
+    <sys:String x:Key="ExportingData">Exportando dados...</sys:String>
+    <sys:String x:Key="ExportCompleted">Arquivo exportado para: {0}</sys:String>
+    <sys:String x:Key="LogExportFailed">Falha ao exportar dados.</sys:String>
+    <sys:String x:Key="OpExportInventory">Exportar inventário</sys:String>
+    <sys:String x:Key="OpExportHistory">Exportar histórico</sys:String>
 
     <sys:String x:Key="IgnoreKeyRequired">Informe a chave (DeviceId, HardwareId ou PackageId) a ignorar.</sys:String>
     <sys:String x:Key="IgnoreAdded">Chave adicionada à lista de ignorados: {0}</sys:String>

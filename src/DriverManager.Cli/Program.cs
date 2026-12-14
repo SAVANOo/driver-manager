@@ -43,13 +43,13 @@ try
 {
     exitCode = command switch
     {
-        "inventory" => await InventoryCommand.RunAsync(commandArgs, services.Scanner),
+        "inventory" => await InventoryCommand.RunAsync(commandArgs, services.Scanner, services.ExportService),
         "scan" => await ScanCommand.RunAsync(commandArgs, services.Scanner, services.Repository, services.RankingEngine),
         "backup" => await BackupCommand.RunAsync(commandArgs, services.Scanner, services.BackupService, services.PrivilegeChecker),
         "update" => await UpdateCommand.RunAsync(commandArgs, services.Scanner, services.Repository, services.RankingEngine, services.Orchestrator, services.PrivilegeChecker),
         "install" => await InstallCommand.RunAsync(commandArgs, services.Orchestrator),
         "rollback" => await RollbackCommand.RunAsync(commandArgs, services.Orchestrator),
-        "history" => await HistoryCommand.RunAsync(commandArgs, services.Repository),
+        "history" => await HistoryCommand.RunAsync(commandArgs, services.Repository, services.ExportService),
         "ignore" => await IgnoreCommand.RunAsync(commandArgs, services.Repository),
         "privacy" => await PrivacyCommand.RunAsync(commandArgs, services.PrivacyService),
         _ => HandleUnknownCommand(args[0])
@@ -94,13 +94,13 @@ static void PrintHelp()
           driver-manager <comando> [opções]
 
         Comandos disponíveis:
-          inventory   Lista dispositivos PnP, Hardware IDs e drivers instalados
+          inventory   Lista dispositivos PnP, Hardware IDs e drivers instalados (export CSV/JSON)
           scan        Busca atualizações, drivers ausentes/com erro e game runtimes
           backup      Exporta drivers instalados e cria Ponto de Restauração [Admin]
           update      Atualiza drivers selecionados com backup e validação [Admin]
           install     Instala pacote local (.inf, .cab, .zip) validado [Admin]
           rollback    Restaura driver anterior a partir de um backup do histórico [Admin]
-          history     Exibe histórico de instalações e rollbacks
+          history     Exibe histórico de instalações e rollbacks (export CSV/JSON)
           ignore      Gerencia dispositivos/pacotes ignorados
           privacy     Exporta ou apaga dados pessoais locais (LGPD)
           doctor      Diagnóstico somente leitura (versão, PnP, banco, fontes, rede, autostart)
