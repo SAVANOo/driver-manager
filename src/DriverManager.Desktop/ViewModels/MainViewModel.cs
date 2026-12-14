@@ -2,6 +2,8 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using DriverManager.Core.Catalog;
 using DriverManager.Core.Composition;
@@ -53,6 +55,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private List<ScanCandidateRow> _allScanRows = [];
     private List<InventoryRow> _allInventoryRows = [];
     private IReadOnlyList<DeviceInventoryItem> _allInventoryItems = [];
+    private string? _inventorySignature;
     private CancellationTokenSource? _scanCancellation;
     private CancellationTokenSource? _updateCancellation;
     private bool _isScanning;
@@ -1246,7 +1249,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     internal void ApplyCoordinatorSnapshot(ScanCoordinatorResult snapshot)
     {
-        if (snapshot.Inventory.Count > 0 && _allInventoryRows.Count != snapshot.Inventory.Count)
+        if (snapshot.Inventory.Count > 0)
         {
             BindInventory(snapshot.Inventory);
         }
@@ -1262,8 +1265,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
         RefreshScanPresentation();
     }
 
-    private void BindInventory(IReadOnlyList<DeviceInventoryItem> inventory)
+    internal void BindInventory(IReadOnlyList<DeviceInventoryItem> inventory)
     {
+        string signature = ComputeInventorySignature(inventory);
+        if (_hasInventoryLoaded && string.Equals(_inventorySignature, signature, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _inventorySignature = signature;
         _allInventoryItems = inventory;
         _allInventoryRows = inventory.Select(InventoryRow.FromItem).ToList();
         _hasInventoryLoaded = true;
@@ -1273,6 +1283,36 @@ public sealed class MainViewModel : INotifyPropertyChanged
         int faulty = _allInventoryRows.Count(static r => !r.IsHealthy);
         InventorySubtitle = Strings.Format("InventorySubtitle", _allInventoryRows.Count, faulty);
         RefreshInventoryPresentation();
+    }
+
+    private static string ComputeInventorySignature(IReadOnlyList<DeviceInventoryItem> inventory)
+    {
+        var builder = new StringBuilder(inventory.Count * 64 + 16);
+        builder.Append(inventory.Count).Append('|');
+        foreach (DeviceInventoryItem item in inventory)
+        {
+            Device device = item.Device;
+            builder.Append(device.DeviceId).Append('\u001f')
+                .Append(device.Name).Append('\u001f')
+                .Append(device.Manufacturer).Append('\u001f')
+                .Append(device.DeviceClass).Append('\u001f')
+                .Append(device.Status).Append('\u001f')
+                .Append(device.ConfigManagerErrorCode).Append('\u001f')
+                .Append(string.Join(',', device.HardwareIds)).Append('\u001f')
+                .Append(string.Join(',', device.CompatibleIds)).Append('\u001f');
+
+            InstalledDriver? driver = item.InstalledDriver;
+            builder.Append(driver?.DriverVersion).Append('\u001f')
+                .Append(driver?.DriverDate).Append('\u001f')
+                .Append(driver?.ProviderName).Append('\u001f')
+                .Append(driver?.InfName).Append('\u001f')
+                .Append(driver?.IsSigned).Append('\u001e');
+        }
+
+        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString()));
+        return string.Create(
+            System.Globalization.CultureInfo.InvariantCulture,
+            $"{inventory.Count}:{Convert.ToHexString(hash)}");
     }
 
     private void RefreshScanPresentation()

@@ -115,6 +115,45 @@ public sealed class MainViewModelTests : IDisposable
 
 
     [Fact]
+    public void BindInventory_WithIdenticalInventory_DoesNotReassignItemsSource()
+    {
+        using AppServiceGraph services = AppServiceGraph.Create();
+        MainViewModel vm = CreateViewModel(services);
+        DeviceInventoryItem first = CreateInventoryItem("DEV-SAME");
+        DeviceInventoryItem second = CreateInventoryItem("DEV-SAME");
+
+        vm.BindInventory([first]);
+        IReadOnlyList<InventoryRow> bound = vm.VisibleInventoryRows;
+        var changedProperties = new List<string?>();
+        vm.PropertyChanged += (_, e) => changedProperties.Add(e.PropertyName);
+
+        vm.BindInventory([second]);
+
+        Assert.Same(bound, vm.VisibleInventoryRows);
+        Assert.DoesNotContain(nameof(MainViewModel.VisibleInventoryRows), changedProperties);
+    }
+
+    [Fact]
+    public void BindInventory_WithChangedInventory_ReassignsItemsSource()
+    {
+        using AppServiceGraph services = AppServiceGraph.Create();
+        MainViewModel vm = CreateViewModel(services);
+
+        vm.BindInventory([CreateInventoryItem("DEV-A")]);
+        IReadOnlyList<InventoryRow> bound = vm.VisibleInventoryRows;
+
+        vm.BindInventory([CreateInventoryItem("DEV-B")]);
+
+        Assert.NotSame(bound, vm.VisibleInventoryRows);
+        Assert.Equal("DEV-B", Assert.Single(vm.VisibleInventoryRows).Item.Device.DeviceId);
+    }
+
+    private static DeviceInventoryItem CreateInventoryItem(string deviceId) =>
+        new(
+            new Device(deviceId, "GPU", "NVIDIA", "Display", [$@"PCI\{deviceId}"], [], DeviceStatus.Ok, 0),
+            new InstalledDriver("1.0", null, "NVIDIA", "nv.inf", true));
+
+    [Fact]
     public async Task InitializeUiState_ShowsInventoryAndHistorySkeletonsUntilFirstData()
     {
         using AppServiceGraph services = AppServiceGraph.Create(new CountingScanner());
