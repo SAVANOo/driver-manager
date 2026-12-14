@@ -1,4 +1,4 @@
-﻿<Window x:Class="DriverManager.Desktop.MainWindow"
+<Window x:Class="DriverManager.Desktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
@@ -686,11 +686,26 @@
                     BorderThickness="0,1,0,0"
                     CornerRadius="0,0,12,12"
                     Padding="14,0">
-                <TextBlock x:Name="StatusFooterText"
-                           Text="{Binding StatusText}"
-                           FontSize="{StaticResource FontSizeCaption}"
-                           Foreground="{DynamicResource MutedBrush}"
-                           VerticalAlignment="Center" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="StatusFooterText"
+                               Grid.Column="0"
+                               Text="{Binding StatusText}"
+                               FontSize="{StaticResource FontSizeCaption}"
+                               Foreground="{DynamicResource MutedBrush}"
+                               TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+                    <TextBlock x:Name="TimingsFooterText"
+                               Grid.Column="1"
+                               Text="{Binding TimingsText}"
+                               FontSize="{StaticResource FontSizeCaption}"
+                               Foreground="{DynamicResource MutedBrush}"
+                               Margin="12,0,0,0"
+                               VerticalAlignment="Center" />
+                </Grid>
             </Border>
         </Grid>
     </Border>

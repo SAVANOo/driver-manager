@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.CompilerServices;
@@ -48,6 +48,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private CancellationTokenSource? _scanCancellation;
     private bool _isScanning;
     private string _statusText = string.Empty;
+    private string _timingsText = string.Empty;
     private string _scanStage = string.Empty;
     private int _scanPercent;
     private string _scanDevicesText = string.Empty;
@@ -110,6 +111,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         get => _statusText;
         private set => Set(ref _statusText, value);
+    }
+
+    public string TimingsText
+    {
+        get => _timingsText;
+        private set => Set(ref _timingsText, value);
     }
 
     public string ScanStage
@@ -276,6 +283,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         IsScanning = true;
         StatusText = Strings.Get("InventoryLoading");
+        TimingsText = string.Empty;
 
         try
         {
@@ -313,6 +321,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
             ApplyCoordinatorSnapshot(result);
             stopwatch.Stop();
+            TimingsText = result.Timings?.FormatInline() ?? string.Empty;
 
             int essential = _allScanRows.Count(static r => !r.IsOptional);
             int optional = _allScanRows.Count(static r => r.IsOptional);
