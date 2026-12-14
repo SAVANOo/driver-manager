@@ -7,6 +7,47 @@ namespace DriverManager.Core.Catalog;
 /// </summary>
 public sealed class VersionRankingEngine : IVersionRankingEngine
 {
+    private static readonly IReadOnlyDictionary<UpdateClassification, int> BaseScores =
+        new Dictionary<UpdateClassification, int>
+        {
+            [UpdateClassification.Missing] = 400,
+            [UpdateClassification.Faulty] = 350,
+            [UpdateClassification.Outdated] = 200,
+            [UpdateClassification.GameRuntime] = 150,
+        };
+
+    private static readonly IReadOnlyDictionary<DeviceStatus, UpdateClassification> DirectStatusClassifications =
+        new Dictionary<DeviceStatus, UpdateClassification>
+        {
+            [DeviceStatus.MissingDriver] = UpdateClassification.Missing,
+            [DeviceStatus.Faulty] = UpdateClassification.Faulty,
+        };
+
+    private static readonly IReadOnlyDictionary<ProviderSource, int> StabilitySourceBonuses =
+        new Dictionary<ProviderSource, int>
+        {
+            [ProviderSource.WindowsUpdate] = 120,
+        };
+
+    private static readonly IReadOnlyDictionary<SignatureStatus, int> StabilitySignatureBonuses =
+        new Dictionary<SignatureStatus, int>
+        {
+            [SignatureStatus.Valid] = 60,
+        };
+
+    private static readonly IReadOnlyDictionary<SignatureStatus, int> LatestSignatureBonuses =
+        new Dictionary<SignatureStatus, int>
+        {
+            [SignatureStatus.Valid] = 5,
+        };
+
+    private static readonly IReadOnlyDictionary<RankingPolicy, Func<DriverPackage, int>> PolicyBonuses =
+        new Dictionary<RankingPolicy, Func<DriverPackage, int>>
+        {
+            [RankingPolicy.StabilityFirst] = ComputeStabilityBonus,
+            [RankingPolicy.LatestFirst] = ComputeLatestBonus,
+        };
+
     public IReadOnlyList<DriverCandidate> Evaluate(
         IReadOnlyList<DeviceInventoryItem> inventory,
         IReadOnlyList<DriverPackage> packages,
@@ -25,13 +66,12 @@ public sealed class VersionRankingEngine : IVersionRankingEngine
 
             if (package.Source == ProviderSource.GameRuntime)
             {
-                int score = ComputeScore(package, UpdateClassification.GameRuntime, policy);
-                candidates.Add(new DriverCandidate(
-                    InventoryItem: null,
-                    Package: package,
-                    Classification: UpdateClassification.GameRuntime,
-                    RankScore: score,
-                    MatchReason: "Runtime de jogo recomendado"));
+                candidates.Add(CreateCandidate(
+                    item: null,
+                    package,
+                    UpdateClassification.GameRuntime,
+                    policy,
+                    matchReason: "Runtime de jogo recomendado"));
                 continue;
             }
 
@@ -60,13 +100,12 @@ public sealed class VersionRankingEngine : IVersionRankingEngine
                     continue;
                 }
 
-                int score = ComputeScore(package, classification.Value, policy);
-                candidates.Add(new DriverCandidate(
-                    InventoryItem: item,
-                    Package: package,
-                    Classification: classification.Value,
-                    RankScore: score,
-                    MatchReason: $"Hardware ID: {matchedHwId}"));
+                candidates.Add(CreateCandidate(
+                    item,
+                    package,
+                    classification.Value,
+                    policy,
+                    matchReason: $"Hardware ID: {matchedHwId}"));
             }
         }
 
@@ -90,14 +129,26 @@ public sealed class VersionRankingEngine : IVersionRankingEngine
         return candidates;
     }
 
+    private static DriverCandidate CreateCandidate(
+        DeviceInventoryItem? item,
+        DriverPackage package,
+        UpdateClassification classification,
+        RankingPolicy policy,
+        string matchReason)
+    {
+        int score = ComputeScore(package, classification, policy);
+        return new DriverCandidate(
+            InventoryItem: item,
+            Package: package,
+            Classification: classification,
+            RankScore: score,
+            MatchReason: matchReason);
+    }
+
     private static bool IsDeviceIgnored(Device device, IReadOnlySet<string> ignoredKeys)
     {
-        if (ignoredKeys.Contains(device.DeviceId))
-        {
-            return true;
-        }
-
-        return device.HardwareIds.Any(ignoredKeys.Contains);
+        return ignoredKeys.Contains(device.DeviceId)
+            || device.HardwareIds.Any(ignoredKeys.Contains);
     }
 
     private static string? FindMatch(Device device, IReadOnlyList<string> packageHardwareIds)
@@ -108,36 +159,14 @@ public sealed class VersionRankingEngine : IVersionRankingEngine
         }
 
         var packageSet = new HashSet<string>(packageHardwareIds, StringComparer.OrdinalIgnoreCase);
-
-        foreach (string hwId in device.HardwareIds)
-        {
-            if (packageSet.Contains(hwId))
-            {
-                return hwId;
-            }
-        }
-
-        foreach (string compatId in device.CompatibleIds)
-        {
-            if (packageSet.Contains(compatId))
-            {
-                return compatId;
-            }
-        }
-
-        return null;
+        return device.HardwareIds.Concat(device.CompatibleIds).FirstOrDefault(packageSet.Contains);
     }
 
     private static UpdateClassification? Classify(DeviceInventoryItem item, DriverPackage package)
     {
-        if (item.Device.Status == DeviceStatus.MissingDriver)
+        if (DirectStatusClassifications.TryGetValue(item.Device.Status, out UpdateClassification direct))
         {
-            return UpdateClassification.Missing;
-        }
-
-        if (item.Device.Status == DeviceStatus.Faulty)
-        {
-            return UpdateClassification.Faulty;
+            return direct;
         }
 
         if (package.Source == ProviderSource.WindowsUpdate)
@@ -160,51 +189,41 @@ public sealed class VersionRankingEngine : IVersionRankingEngine
         UpdateClassification classification,
         RankingPolicy policy)
     {
-        int score = classification switch
+        int score = BaseScores.TryGetValue(classification, out int baseScore) ? baseScore : 100;
+        return score + PolicyBonuses[policy](package);
+    }
+
+    private static int ComputeStabilityBonus(DriverPackage package)
+    {
+        int bonus = Lookup(StabilitySourceBonuses, package.Source)
+            + Lookup(StabilitySignatureBonuses, package.SignatureStatus);
+
+        if (package.IsWhql)
         {
-            UpdateClassification.Missing => 400,
-            UpdateClassification.Faulty => 350,
-            UpdateClassification.Outdated => 200,
-            UpdateClassification.GameRuntime => 150,
-            _ => 100
-        };
-
-        if (policy == RankingPolicy.StabilityFirst)
-        {
-            if (package.Source == ProviderSource.WindowsUpdate)
-            {
-                score += 120;
-            }
-
-            if (package.IsWhql)
-            {
-                score += 100;
-            }
-
-            if (package.SignatureStatus == SignatureStatus.Valid)
-            {
-                score += 60;
-            }
-        }
-        else
-        {
-            if (package.ReleaseDate.HasValue)
-            {
-                score += Math.Clamp(package.ReleaseDate.Value.Year - 2015, 0, 30) * 30
-                    + package.ReleaseDate.Value.Month * 2;
-            }
-
-            if (package.IsWhql)
-            {
-                score += 10;
-            }
-
-            if (package.SignatureStatus == SignatureStatus.Valid)
-            {
-                score += 5;
-            }
+            bonus += 100;
         }
 
-        return score;
+        return bonus;
+    }
+
+    private static int ComputeLatestBonus(DriverPackage package)
+    {
+        int bonus = package.ReleaseDate.HasValue
+            ? Math.Clamp(package.ReleaseDate.Value.Year - 2015, 0, 30) * 30
+                + package.ReleaseDate.Value.Month * 2
+            : 0;
+
+        if (package.IsWhql)
+        {
+            bonus += 10;
+        }
+
+        return bonus + Lookup(LatestSignatureBonuses, package.SignatureStatus);
+    }
+
+    private static int Lookup<TKey>(IReadOnlyDictionary<TKey, int> table, TKey key)
+        where TKey : notnull
+    {
+        return table.TryGetValue(key, out int value) ? value : 0;
     }
 }
