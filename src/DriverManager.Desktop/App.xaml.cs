@@ -54,18 +54,28 @@ public partial class App : Application
                 ["startMinimized"] = startMinimized
             });
 
-        var settingsStore = new JsonSettingsStore();
-        AppSettings settings = await settingsStore.LoadAsync();
-        ThemeManager.ApplyTheme(settings.Theme);
+        var splash = new SplashWindow();
+        splash.Show();
 
-        var mainWindow = new MainWindow(settingsStore, settings);
-        if (startMinimized)
+        try
         {
-            mainWindow.WindowState = WindowState.Minimized;
-        }
+            var settingsStore = new JsonSettingsStore();
+            AppSettings settings = await settingsStore.LoadAsync();
+            ThemeManager.ApplyTheme(settings.Theme);
 
-        MainWindow = mainWindow;
-        mainWindow.Show();
+            var mainWindow = new MainWindow(settingsStore, settings);
+            if (startMinimized)
+            {
+                mainWindow.WindowState = WindowState.Minimized;
+            }
+
+            MainWindow = mainWindow;
+            mainWindow.Show();
+        }
+        finally
+        {
+            splash.Close();
+        }
     }
 
     private void RegisterGlobalExceptionHandlers()

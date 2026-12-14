@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:local="clr-namespace:DriverManager.Desktop"
+        xmlns:themes="clr-namespace:DriverManager.Desktop.Themes"
         Title="Driver Manager"
         Icon="pack://application:,,,/Assets/app.ico"
         Width="1160" Height="740"
@@ -289,19 +290,10 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
 
-                                <Grid Grid.Column="0" Width="44" Height="44" VerticalAlignment="Center">
-                                    <Ellipse Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="2" />
-                                    <Path x:Name="RadarArc"
-                                          Data="M 22,2 A 20,20 0 0 1 42,22"
-                                          Stroke="{DynamicResource AccentBrush}"
-                                          StrokeThickness="3"
-                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                          RenderTransformOrigin="0.5,0.5">
-                                        <Path.RenderTransform>
-                                            <RotateTransform x:Name="RadarRotate" Angle="0" />
-                                        </Path.RenderTransform>
-                                    </Path>
-                                </Grid>
+                                <themes:SiliconCoreMark x:Name="ScanLoader"
+                                                        Grid.Column="0"
+                                                        Width="44" Height="44"
+                                                        VerticalAlignment="Center" />
 
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
                                     <Grid Margin="0,0,0,7">

@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 43 cartões concluídos (21 de 21 P0, 18 P1, 4 P2) · 49 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 44 cartões concluídos (21 de 21 P0, 19 P1, 4 P2) · 48 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -46,7 +46,6 @@
 | `PERF-08` | P2 | `PERF` | Reduzir cold start: inicialização assíncrona do SQLite/serviços e janela interativa antes do scan | Medição documentada `< 1.5s` até janela interativa; auto-scan continua em background sem travar a UI |
 | `PERF-09` | P2 | `PERF` | Cachear resultados WUA no `catalog_cache` com TTL e invalidação manual | Segundo scan dentro do TTL não executa COM WUA (mock com contador); botão "Forçar atualização" limpa cache |
 | `PERF-10` | P2 | `PERF` | Instrumentar orçamento de performance em CI (teste de regressão do parser/ranking) | Teste de performance determinístico (sem I/O) falha acima do orçamento definido; documentado no PR |
-| `UI-06` | P1 | `UI` | Substituir radar/pulso genéricos pela assinatura animada Silicon Core (`stroke-dashoffset`) no loading | Animação aprovada em `design-preview.html`; dura ≤ 1.2s e respeita `SystemParameters.ClientAreaAnimation`; usada em scan e splash |
 | `UI-07` | P1 | `UI` | Skeleton loaders no Scanner, Inventário e Histórico (`Rule 5.7`) | Skeleton visível antes do primeiro dado; altura do skeleton = altura do conteúdo final (sem salto); screenshot dos 3 estados |
 | `UI-08` | P1 | `UI` | Splash/entrada animada com logo Silicon Core (`Rule 5.7`) | Cold start exibe splash < 800ms sem flicker e sem bloquear o scan assíncrono; screenshot/gif de evidência |
 | `UI-09` | P1 | `UI` | Adicionar tema "Seguir o sistema" e reagir a mudança de tema do Windows em runtime | Combo com 3 opções; alterar tema do Windows troca o app ao vivo; preferência persiste em `settings.json` |
@@ -160,3 +159,4 @@
 | `TYPE-03` | P1 | Tokens de escala tipográfica (`FontSizeCaption/Body/Title/Display`) e remoção de tamanhos literais/fracionários | `grep -E 'FontSize="[0-9]' MainWindow.xaml` vazio; `TypographyTokenTests` (2) + `dotnet build`/`dotnet test` 179 verdes; screenshots dark/light comparados sem clipping |
 | `PERF-02` | P1 | Timings do scan (hardware + provedores) em log, CLI `--timings` e footer do Desktop | `ScanTimingsCollector`/`ScanTimings` + `ScanTimingsCollectorTests` (4); `scan --include-games --timings` imprime `Timings: hardware=236ms wua=3874ms catalog=n/a winget=1944ms total=6115ms`; log `scan.complete` inclui `hardwareMs/wuaMs/catalogMs/wingetMs/totalMs`; footer Desktop exibe `TimingsText`; baseline registrado em `docs/backlog-exploratorio.md` §7; `dotnet build`/`dotnet test` 183 verdes |
 | `PERF-04` | P1 | Cache de inventário em memória com invalidação por TTL/evento PnP e comando "Atualizar inventário" | `CachedHardwareScanner`/`ICachedHardwareScanner` (TTL 60s, `Invalidate`, `RefreshAsync`) plugado no `AppServiceGraph`; `CachedHardwareScannerTests` (5: cache hit < TTL, expiração, refresh forçado, invalidação PnP, TTL inválido) + `MainViewModelTests.RefreshInventoryAsync_ForcesHardwareReenumeration`; Desktop invalida no `WM_DEVICECHANGE` e expõe botão "Atualizar inventário"; CLI `inventory --timings` mediu `cold=236,5ms | warm=0,0ms`; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 189 verdes |
+| `UI-06` | P1 | Substituir radar/pulso genéricos pela assinatura animada Silicon Core (`stroke-dashoffset`) no loading | `SiliconCoreMark` anima die/núcleo/trilhas por `StrokeDashOffset` em 1.1s (`<=1.2s`), respeita `SystemParameters.ClientAreaAnimation` (inclui mudança em runtime) e é usado em `MainWindow` (scan) e `SplashWindow`; `design-preview.html` atualizado com scan + splash e `prefers-reduced-motion`; `SiliconCoreAnimationTests` (4) + `dotnet build -c Release` 0 warnings + `dotnet test -c Release` 193 verdes |

@@ -17,7 +17,6 @@ public partial class MainWindow : Window
 {
     private readonly AppServiceGraph _services;
     private readonly MainViewModel _vm;
-    private readonly ScanRadarAnimation _radar;
     private const int WmDeviceChange = 0x0219;
     private bool _isInitializingControls = true;
     public static RoutedCommand ScanNowCommand { get; } = new();
@@ -29,7 +28,6 @@ public partial class MainWindow : Window
             dispatch: action => Dispatcher.Invoke(action));
         InitializeComponent();
         DataContext = _vm;
-        _radar = new ScanRadarAnimation(RadarRotate, ScanProgressBar);
         InitializeControlsFromSettings();
         CommandBindings.Add(new CommandBinding(ScanNowCommand, (_, _) => _ = ExecuteScanAsync()));
         CommandBindings.Add(new CommandBinding(CancelScanCommand, (_, _) => _vm.CancelScan()));
@@ -63,7 +61,7 @@ public partial class MainWindow : Window
                 PrivilegeVisuals.Apply(PrivilegeBadgeBorder, PrivilegeBadgeText, _vm.IsAdministrator);
                 break;
             case nameof(MainViewModel.IsScanning):
-                if (_vm.IsScanning) { _radar.Start(); } else { _radar.Stop(); }
+                if (_vm.IsScanning) { ScanLoader.Start(); } else { ScanLoader.Stop(); }
                 break;
             case nameof(MainViewModel.VisibleInventoryRows):
                 if (InventoryListBox.SelectedItem is null && _vm.VisibleInventoryRows.Count > 0)

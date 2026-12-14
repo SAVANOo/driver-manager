@@ -1,0 +1,36 @@
+<Window x:Class="DriverManager.Desktop.SplashWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:themes="clr-namespace:DriverManager.Desktop.Themes"
+        Title="Driver Manager"
+        Width="360" Height="220"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterScreen"
+        Topmost="True"
+        Focusable="False"
+        FontFamily="{StaticResource UiFont}">
+    <Border Background="{DynamicResource SurfaceBrush}"
+            BorderBrush="{DynamicResource BorderStrongBrush}"
+            BorderThickness="1"
+            CornerRadius="12"
+            SnapsToDevicePixels="True">
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+            <themes:SiliconCoreMark x:Name="SplashLoader" Width="56" Height="56" />
+            <TextBlock Text="Driver Manager"
+                       FontSize="{StaticResource FontSizeTitle}"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextBrush}"
+                       HorizontalAlignment="Center"
+                       Margin="0,14,0,0" />
+            <TextBlock x:Name="LoadingText"
+                       FontSize="{StaticResource FontSizeBody}"
+                       Foreground="{DynamicResource MutedBrush}"
+                       HorizontalAlignment="Center"
+                       Margin="0,4,0,0" />
+        </StackPanel>
+    </Border>
+</Window>
