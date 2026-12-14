@@ -1,8 +1,9 @@
-using DriverManager.Core.Settings;
+﻿using DriverManager.Core.Settings;
 using DriverManager.Desktop.Themes;
 
 namespace DriverManager.Tests.Desktop;
 
+[Collection("ThemeManager")]
 public sealed class ThemeManagerTests : IDisposable
 {
     private readonly Func<string> _originalReader = ThemeManager.WindowsThemeReader;

@@ -380,6 +380,7 @@
                                                         <ColumnDefinition Width="*" />
                                                         <ColumnDefinition Width="210" />
                                                         <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
 
                                                     <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
@@ -408,6 +409,23 @@
                                                             ToolTipService.ShowOnDisabled="True"
                                                             Padding="12,6" FontSize="{StaticResource FontSizeBody}"
                                                             Tag="{Binding}" Click="OnApplySingleClick" />
+
+                                                    <Button Grid.Column="3"
+                                                            Style="{StaticResource OverflowButtonStyle}"
+                                                            Margin="6,0,0,0"
+                                                            ToolTip="Mais ações"
+                                                            AutomationProperties.Name="Mais ações desta atualização"
+                                                            AutomationProperties.HelpText="Abre ações contextuais, incluindo ignorar esta atualização"
+                                                            Click="OnScanRowOverflowClick">
+                                                        <Button.ContextMenu>
+                                                            <ContextMenu Style="{StaticResource ThemedContextMenuStyle}">
+                                                                <MenuItem Header="Ignorar esta atualização"
+                                                                          Click="OnIgnoreScanRowClick"
+                                                                          AutomationProperties.Name="Ignorar esta atualização"
+                                                                          AutomationProperties.HelpText="Remove esta atualização do scan e permite desfazer pelo toast" />
+                                                            </ContextMenu>
+                                                        </Button.ContextMenu>
+                                                    </Button>
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>
@@ -831,6 +849,37 @@
                         </StackPanel>
                         </ScrollViewer>
                     </Grid>
+
+                    <!-- Undo toast (PROD-03): overlay contextual, nunca botão por linha -->
+                    <Border x:Name="UndoToast"
+                            Visibility="{Binding IsToastVisible, Converter={StaticResource BoolToVis}}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Bottom"
+                            Margin="0,0,0,18"
+                            Background="{DynamicResource Surface3Brush}"
+                            BorderBrush="{DynamicResource BorderStrongBrush}"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="14,10"
+                            Panel.ZIndex="20">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="UndoToastMessage"
+                                       Text="{Binding ToastMessage}"
+                                       FontSize="{StaticResource FontSizeBody}"
+                                       Foreground="{DynamicResource TextBrush}"
+                                       VerticalAlignment="Center"
+                                       MaxWidth="480"
+                                       TextTrimming="CharacterEllipsis"
+                                       Margin="0,0,12,0" />
+                            <Button x:Name="BtnUndoToast"
+                                    Content="Desfazer"
+                                    Click="OnUndoToastClick"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    Padding="12,5"
+                                    AutomationProperties.Name="Desfazer atualização ignorada"
+                                    AutomationProperties.HelpText="Restaura a atualização ignorada na lista do scanner" />
+                        </StackPanel>
+                    </Border>
                 </Grid>
             </Grid>
 

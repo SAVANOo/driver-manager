@@ -75,8 +75,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private IReadOnlyList<IgnoredUpdateRow> _ignoredRows = [];
     private bool _canUndoIgnore;
     private IgnoreUndoState? _lastIgnoreAction;
+    private bool _isToastVisible;
+    private string _toastMessage = string.Empty;
 
-    private sealed record IgnoreUndoState(bool WasAdd, string TargetKey, string? Reason);
+    private sealed record IgnoreUndoState(
+        bool WasAdd,
+        string TargetKey,
+        string? Reason,
+        IReadOnlyList<ScanCandidateRow> HiddenScanRows);
 
     public MainViewModel(
         AppServiceGraph services,
@@ -258,6 +264,20 @@ public sealed class MainViewModel : INotifyPropertyChanged
         get => _canUndoIgnore;
         private set => Set(ref _canUndoIgnore, value);
     }
+
+    public bool IsToastVisible
+    {
+        get => _isToastVisible;
+        private set => Set(ref _isToastVisible, value);
+    }
+
+    public string ToastMessage
+    {
+        get => _toastMessage;
+        private set => Set(ref _toastMessage, value);
+    }
+
+    public void DismissToast() => IsToastVisible = false;
 
     public void InitializeUiState()
     {
@@ -671,7 +691,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         try
         {
             await _services.Repository.AddIgnoreAsync(key, normalizedReason);
-            _lastIgnoreAction = new IgnoreUndoState(WasAdd: true, key, normalizedReason);
+            _lastIgnoreAction = new IgnoreUndoState(WasAdd: true, key, normalizedReason, []);
             CanUndoIgnore = true;
             await LoadIgnoredAsync();
             StatusText = Strings.Format("IgnoreAdded", key);
@@ -710,7 +730,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 return false;
             }
 
-            _lastIgnoreAction = new IgnoreUndoState(WasAdd: false, persistedKey, reason);
+            _lastIgnoreAction = new IgnoreUndoState(WasAdd: false, persistedKey, reason, []);
             CanUndoIgnore = true;
             await LoadIgnoredAsync();
             StatusText = Strings.Format("IgnoreRemoved", persistedKey);
@@ -722,6 +742,45 @@ public sealed class MainViewModel : INotifyPropertyChanged
             AppLog.Error("ignore.remove", Strings.Get("LogIgnoreFailed"), ex);
             StatusText = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpIgnore"));
             AnnounceStatus(StatusText, StatusAnnouncementKind.Error, "ignore.remove.failed");
+            return false;
+        }
+    }
+
+    public async Task<bool> IgnoreScanRowAsync(ScanCandidateRow row, string? reason = null)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        string key = row.PackageId?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            StatusText = Strings.Get("IgnoreKeyRequired");
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Error, "ignore.add.invalid");
+            return false;
+        }
+
+        string? normalizedReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        try
+        {
+            await _services.Repository.AddIgnoreAsync(key, normalizedReason);
+            List<ScanCandidateRow> hidden = _allScanRows
+                .Where(r => string.Equals(r.PackageId, key, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            _allScanRows.RemoveAll(r => string.Equals(r.PackageId, key, StringComparison.OrdinalIgnoreCase));
+            _lastIgnoreAction = new IgnoreUndoState(WasAdd: true, key, normalizedReason, hidden);
+            CanUndoIgnore = true;
+            await LoadIgnoredAsync();
+            ScanRowCount = _allScanRows.Count;
+            RefreshScanPresentation();
+            ToastMessage = Strings.Format("UpdateIgnoredToast", row.Title);
+            IsToastVisible = true;
+            StatusText = Strings.Format("IgnoreAdded", key);
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Completed, "ignore.add");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("ignore.add", Strings.Get("LogIgnoreFailed"), ex);
+            StatusText = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpIgnore"));
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Error, "ignore.add.failed");
             return false;
         }
     }
@@ -740,6 +799,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
             if (state.WasAdd)
             {
                 await _services.Repository.RemoveIgnoreAsync(state.TargetKey);
+                if (state.HiddenScanRows.Count > 0)
+                {
+                    RestoreScanRows(state.HiddenScanRows);
+                }
             }
             else
             {
@@ -748,6 +811,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
             _lastIgnoreAction = null;
             CanUndoIgnore = false;
+            IsToastVisible = false;
             await LoadIgnoredAsync();
             StatusText = state.WasAdd
                 ? Strings.Format("IgnoreUndoAdded", state.TargetKey)
@@ -762,6 +826,26 @@ public sealed class MainViewModel : INotifyPropertyChanged
             AnnounceStatus(StatusText, StatusAnnouncementKind.Error, "ignore.undo.failed");
             return false;
         }
+    }
+
+    private void RestoreScanRows(IReadOnlyList<ScanCandidateRow> rows)
+    {
+        foreach (ScanCandidateRow row in rows)
+        {
+            bool exists = _allScanRows.Any(r =>
+                string.Equals(r.PackageId, row.PackageId, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(
+                    r.Candidate.InventoryItem?.Device.DeviceId ?? string.Empty,
+                    row.Candidate.InventoryItem?.Device.DeviceId ?? string.Empty,
+                    StringComparison.OrdinalIgnoreCase));
+            if (!exists)
+            {
+                _allScanRows.Add(row);
+            }
+        }
+
+        ScanRowCount = _allScanRows.Count;
+        RefreshScanPresentation();
     }
 
     public async Task LoadHistoryAsync()
@@ -779,7 +863,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
-    private void ApplyCoordinatorSnapshot(ScanCoordinatorResult snapshot)
+    internal void ApplyCoordinatorSnapshot(ScanCoordinatorResult snapshot)
     {
         if (snapshot.Inventory.Count > 0 && _allInventoryRows.Count != snapshot.Inventory.Count)
         {

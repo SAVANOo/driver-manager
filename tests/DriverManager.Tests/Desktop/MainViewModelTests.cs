@@ -1,3 +1,4 @@
+﻿using DriverManager.Core.Catalog;
 using DriverManager.Core.Composition;
 using DriverManager.Core.Hardware;
 using DriverManager.Core.Models;
@@ -279,6 +280,66 @@ public sealed class MainViewModelTests : IDisposable
         Assert.False(await repository.IsIgnoredAsync(["MUC:123"]));
         Assert.False(vm.CanUndoIgnore);
         Assert.False(await vm.UndoLastIgnoreAsync());
+    }
+
+    [Fact]
+    public async Task IgnoreScanRowAsync_RemovesFromScanShowsToastAndUndoRestores()
+    {
+        var repository = new SqliteStateRepository(Path.Combine(_tempDir, "ignored-scan-row.db"));
+        using AppServiceGraph services = AppServiceGraph.Create(repository: repository);
+        MainViewModel vm = CreateViewModel(services);
+
+        var device = new Device(
+            @"PCI\VEN_10DE&DEV_1234",
+            "GPU",
+            "NVIDIA",
+            "Display",
+            [@"PCI\VEN_10DE&DEV_1234"],
+            [],
+            DeviceStatus.Ok,
+            0);
+        var inventory = new DeviceInventoryItem(device, null);
+        var package = new DriverPackage(
+            "muc:driver-42",
+            ProviderSource.MicrosoftUpdateCatalog,
+            "Game Ready Driver",
+            "NVIDIA",
+            [@"PCI\VEN_10DE&DEV_1234"],
+            "999.0",
+            null,
+            null,
+            null,
+            SignatureStatus.Valid,
+            IsWhql: true);
+        var candidate = new DriverCandidate(
+            inventory,
+            package,
+            UpdateClassification.Outdated,
+            200,
+            @"Hardware ID: PCI\VEN_10DE&DEV_1234");
+
+        vm.ApplyCoordinatorSnapshot(new ScanCoordinatorResult([inventory], [candidate]));
+        ScanCandidateRow row = Assert.Single(vm.VisibleScanRows);
+
+        bool ignored = await vm.IgnoreScanRowAsync(row);
+
+        Assert.True(ignored);
+        Assert.Empty(vm.VisibleScanRows);
+        Assert.Equal(0, vm.ScanRowCount);
+        Assert.True(vm.IsToastVisible);
+        Assert.NotEqual(string.Empty, vm.ToastMessage);
+        Assert.True(vm.CanUndoIgnore);
+        Assert.True(await repository.IsIgnoredAsync(["MUC:DRIVER-42"]));
+
+        bool undone = await vm.UndoLastIgnoreAsync();
+
+        Assert.True(undone);
+        ScanCandidateRow restored = Assert.Single(vm.VisibleScanRows);
+        Assert.Equal(row.PackageId, restored.PackageId);
+        Assert.Equal(1, vm.ScanRowCount);
+        Assert.False(vm.IsToastVisible);
+        Assert.False(vm.CanUndoIgnore);
+        Assert.False(await repository.IsIgnoredAsync(["MUC:DRIVER-42"]));
     }
 
     [Fact]
