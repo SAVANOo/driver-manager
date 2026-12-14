@@ -172,11 +172,77 @@ Evidência local (2026-12): `DriverManager.Cli.exe doctor --json` reportou
 `"binary": { "sha256": ..., "authenticodeStatus": "Unsigned", "status": "Warning" }`
 para o binário de build local, consistente com `Get-FileHash`.
 
+## Instalador (Inno Setup) — DIST-05
+
+Decisão registrada (`docs/backlog-exploratorio.md` §9): **Inno Setup** em vez de
+MSIX (sem identidade Store, instalação por usuário e controle explícito do
+ciclo instalar → atualizar → desinstalar).
+
+### Gerar o instalador
+
+Pré-requisito: Inno Setup 6/7 (`ISCC.exe`) no `PATH`, em `INNO_SETUP_ISCC`, em
+`-IsccPath` ou nos diretórios padrão de instalação (inclusive por usuário em
+`%LOCALAPPDATA%\Programs\Inno Setup 6|7`).
+
+```powershell
+# 1) Artefatos self-contained (DIST-03/04)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/publish.ps1
+# 2) Instalador versionado em dist/installer/DriverManager-Setup-<versao>.exe
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-installer.ps1
+# aceita -Version (padrão: Directory.Build.props), -OutputDir, -DistRoot, -IsccPath
+```
+
+O script `scripts/build-installer.ps1` falha com exit code 2 se `ISCC.exe` não
+estiver disponível e com exit code 1 se faltarem os binários em
+`dist/win-x64/Desktop/DriverManager.exe` e `dist/win-x64/Cli/DriverManager.Cli.exe`.
+
+### Comportamento do pacote (`installer/DriverManager.iss`)
+
+- **Instalação por usuário:** `PrivilegesRequired=lowest`, sem UAC, em
+  `{localappdata}\Programs\DriverManager` (Desktop + CLI no mesmo diretório,
+  atalhos no Menu Iniciar e atalho opcional na área de trabalho).
+- **Upgrade limpo:** `AppId` estável (`{6A9B0E1C-4C7E-4D20-A3B5-2F8A1C9D4E77}`,
+  uma única entrada de desinstalação por usuário), `UsePreviousAppDir=yes`,
+  `CloseApplications=yes`, `RestartApplications=no`; a versão nova sobrescreve os
+  binários e atualiza `DisplayVersion`.
+- **Desinstalação preserva dados:** o `.iss` não declara `[UninstallDelete]` nem
+  `[UninstallRun]`; a desinstalação remove apenas os arquivos instalados em
+  `{app}`. Os dados do usuário continuam em
+  `%LOCALAPPDATA%\DriverManager` (`state.db`, `settings.json`, `logs/`,
+  `backups/`, `downloads/`) e só saem por ação explícita
+  (`DriverManager.Cli.exe privacy erase [--include-backups]`).
+
+### Teste do ciclo instalar → atualizar → desinstalar
+
+`scripts/verify-installer-lifecycle.ps1` compila dois instaladores reais
+(versão antiga e nova), instala a antiga em um diretório temporário
+(`/DIR=...`, sem tocar em `{localappdata}\Programs\DriverManager`), atualiza para
+a nova no mesmo diretório, confere a entrada única de desinstalação e o binário
+substituído, desinstala silenciosamente e compara um snapshot SHA-256 de
+`%LOCALAPPDATA%\DriverManager` antes/depois (mais um arquivo sentinela temporário
+removido no `finally`).
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-installer-lifecycle.ps1
+# opcional: -IsccPath <caminho> -VersionOld 0.4.9 -VersionNew 0.5.1 -DistRoot dist\win-x64
+```
+
+Evidência local (2026-12, Inno Setup 7.1.1, binários 0.5.0 em `dist/win-x64`):
+
+```text
+[1/4] Instalando 0.4.9...           OK: instalado, DisplayVersion=0.4.9
+[2/4] Atualizando para 0.5.1...     OK: upgrade limpo, DisplayVersion=0.5.1, binario substituido
+[3/4] Desinstalando silenciosamente... OK: arquivos do app e entrada de desinstalacao removidos
+[4/4] Conferindo dados do usuario... OK: 339 arquivo(s) pre-existentes preservados + sentinela mantida
+CICLO INSTALAR -> ATUALIZAR -> DESINSTALAR: OK (dados preservados)
+```
+
 ## Observações
 
 - **Assinatura Authenticode:** executáveis publicados são assinados; o Windows
   SmartScreen ainda pode alertar para certificado autoassinado de desenvolvimento
   em máquinas sem o certificado confiado.
 - **Dados do usuário:** continuam em `%LOCALAPPDATA%\DriverManager`, preservados
-  entre versões e independentes do diretório de publicação.
+  entre versões, independentes do diretório de publicação e preservados por
+  padrão na desinstalação do instalador Inno Setup.
 - **Privilégios:** o Desktop segue `asInvoker`; elevação ocorre por operação.
