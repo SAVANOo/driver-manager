@@ -15,6 +15,7 @@ using DriverManager.Core.Presentation;
 using DriverManager.Core.Security;
 using DriverManager.Core.Settings;
 using DriverManager.Core.System;
+using DriverManager.Desktop.Accessibility;
 using DriverManager.Desktop.Elevation;
 using DriverManager.Desktop.Themes;
 
@@ -89,6 +90,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    public event EventHandler<StatusAnnouncement>? StatusAnnouncementRequested;
 
     public AppSettings Settings => _settings;
 
@@ -327,14 +330,20 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 ? RankingPolicy.LatestFirst
                 : RankingPolicy.StabilityFirst;
 
-            var progress = new Progress<ScanProgress>(p =>
+            int nextProgressMilestone = 25;
+            var progress = new InlineProgress<ScanProgress>(p => _dispatch(() =>
             {
                 ScanStage = p.Stage;
                 ScanPercent = p.Percentage;
                 ScanDevicesText = p.TotalDevices > 0
                     ? Strings.Format("ScanProgressWithDevices", p.Percentage, p.TotalDevices)
                     : Strings.Format("ScanProgressPercent", p.Percentage);
-            });
+                if (p.Percentage >= nextProgressMilestone && p.Percentage < 100)
+                {
+                    nextProgressMilestone = Math.Min(100, ((p.Percentage / 25) + 1) * 25);
+                    AnnounceStatus(ScanDevicesText, StatusAnnouncementKind.Progress, "scan.progress");
+                }
+            }));
 
             IReadOnlyList<IDriverCatalogProvider> providers = ScanProviderFactory.Create(
                 new ScanSourceOptions(
@@ -368,16 +377,19 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 optional);
             StatusText = Strings.Format("ScanCompleted", _allScanRows.Count);
             RefreshScanPresentation();
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Completed, "scan.completed");
         }
         catch (OperationCanceledException)
         {
             StatusText = Strings.Get("ScanCancelled");
             AppLog.Info("ui.scan", Strings.Get("LogScanCancelled"));
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Cancelled, "scan.cancelled");
         }
         catch (Exception ex)
         {
             AppLog.Error("ui.scan", Strings.Get("LogScanFailed"), ex);
             StatusText = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpScan"));
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Error, "scan.failed");
         }
         finally
         {
@@ -386,6 +398,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
             RefreshScanPresentation();
         }
     }
+
+    private void AnnounceStatus(string message, StatusAnnouncementKind kind, string activityId) =>
+        StatusAnnouncementRequested?.Invoke(this, new StatusAnnouncement(message, kind, activityId));
 
     public Task LoadInventoryOnlyAsync() => LoadInventoryAsync(forceRefresh: false);
 
@@ -412,6 +427,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             IsInventorySkeletonVisible = false;
         }
+    }
+
+    private sealed class InlineProgress<T>(Action<T> handler) : IProgress<T>
+    {
+        public void Report(T value) => handler(value);
     }
 
     public async Task ApplyCandidateAsync(ScanCandidateRow row)
