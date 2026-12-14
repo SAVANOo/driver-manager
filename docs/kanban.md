@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 39 cartões concluídos (20 de 21 P0, 15 P1, 4 P2) · 53 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 40 cartões concluídos (21 de 21 P0, 15 P1, 4 P2) · 52 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -42,7 +42,6 @@
 | --- | --- | --- | --- | --- |
 | `TYPE-03` | P1 | `TYPE` | Criar tokens de escala tipográfica (`FontSizeCaption/Body/Title/Display`) e remover tamanhos literais/fracionários do XAML | `grep -E 'FontSize="[0-9]' MainWindow.xaml` retorna apenas tokens/estilos; diff visual sem regressão (screenshots dark/light) |
 | `TYPE-05` | P2 | `TYPE` | Validar legibilidade/fallback em DPI 100/125/150% e com fonte indisponível | Screenshots nos 3 escalonamentos sem clipping; fallback declarado (`Segoe UI Variable`, `Cascadia Mono`) documentado |
-| `PERF-01` | P0 | `PERF` | Implementar `NativePnpDataSource` (SetupAPI/CfgMgr32) mantendo `IPnpDataSource`, com seletor e fallback para WMI | `inventory --timings` mostra `< 300ms` warm e `< 700ms` cold na máquina de referência; teste de paridade (mesma contagem/IDs vs WMI com dados de fixture); fallback WMI testado |
 | `PERF-02` | P1 | `PERF` | Medir e expor timings do scan (hardware + cada provedor) em log, CLI (`--timings`) e footer do Desktop | Saída lista `hardware`, `wua`, `winget`, `catalog` e total; teste unitário do coletor de timings; baseline registrado em `docs/backlog-exploratorio.md` §7 |
 | `PERF-04` | P1 | `PERF` | Cache de inventário em memória com invalidação por TTL/evento PnP e comando "Atualizar inventário" | Segundo scan em < TTL não reenumerá PnP (teste com mock contando chamadas); botão força reenumeração |
 | `PERF-06` | P2 | `PERF` | Downloads paralelos com `SemaphoreSlim` (limite configurável) e progresso por item | Testes cobrem limite de concorrência, progresso reportado e retomada; download de 2 pacotes não excede o limite |
@@ -160,3 +159,4 @@
 | `UI-05` | P1 | Documentar tokens ausentes no style guide | `OkSoft/WarnSoft/DangerSoft` e `AccentSoft` dark alinhados (UI-04) |
 | `DOC-04` | P2 | ADRs curtos | 4 ADRs (elevação, WUA, SQLite/WAL, scraping) + índice |
 | `DOC-05` | P2 | Inventário de `docs/references/` com proveniência | `docs/references/README.md` com origem, licença e regras de uso |
+| `PERF-01` | P0 | `NativePnpDataSource` (SetupAPI/CfgMgr32) com seletor e fallback WMI | `inventory --timings` cold 219–278ms / warm 172–229ms; `NativePnpDataSourceTests` valida paridade de contagem/IDs em fixture e fallback WMI; `dotnet build`/`dotnet test` 177 verdes |

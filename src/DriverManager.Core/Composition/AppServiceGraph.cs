@@ -75,7 +75,7 @@ public sealed class AppServiceGraph : IDisposable
     public static AppServiceGraph Create()
     {
         var repository = new SqliteStateRepository();
-        var scanner = new WmiHardwareScanner();
+        var scanner = new WmiHardwareScanner(PnpDataSourceSelector.CreateDefault());
         var rankingEngine = new VersionRankingEngine();
         var privilegeChecker = new WindowsPrivilegeChecker();
         var processRunner = new SystemProcessRunner();
