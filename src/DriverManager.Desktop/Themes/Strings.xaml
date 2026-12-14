@@ -81,6 +81,11 @@
     <sys:String x:Key="PrivacyEraseFailed">Falha ao apagar dados pessoais: {0} erro(s).</sys:String>
     <sys:String x:Key="LogPrivacyFailed">Falha na operação de privacidade.</sys:String>
     <sys:String x:Key="OpPrivacy">Operação de privacidade</sys:String>
+    <sys:String x:Key="RetentionCleaning">Aplicando retenção e limpeza...</sys:String>
+    <sys:String x:Key="RetentionCleaned">Limpeza concluída: {0} item(ns) removido(s) ({1} cache, {2} backup(s), {3} download(s)).</sys:String>
+    <sys:String x:Key="RetentionCleanupPartial">Limpeza parcial: {0} item(ns) removido(s), {1} erro(s).</sys:String>
+    <sys:String x:Key="LogRetentionFailed">Falha na limpeza de retenção.</sys:String>
+    <sys:String x:Key="OpRetention">Limpeza de retenção</sys:String>
     <sys:String x:Key="ExportingData">Exportando dados...</sys:String>
     <sys:String x:Key="ExportCompleted">Arquivo exportado para: {0}</sys:String>
     <sys:String x:Key="LogExportFailed">Falha ao exportar dados.</sys:String>

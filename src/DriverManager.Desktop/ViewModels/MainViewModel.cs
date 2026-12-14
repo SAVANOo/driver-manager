@@ -15,6 +15,7 @@ using DriverManager.Core.Observability;
 using DriverManager.Core.Persistence;
 using DriverManager.Core.Presentation;
 using DriverManager.Core.Privacy;
+using DriverManager.Core.Retention;
 using DriverManager.Core.Security;
 using DriverManager.Core.Settings;
 using DriverManager.Core.System;
@@ -993,6 +994,53 @@ public sealed class MainViewModel : INotifyPropertyChanged
             StatusText = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpPrivacy"));
             AnnounceStatus(StatusText, StatusAnnouncementKind.Error, "privacy.erase.failed");
             return false;
+        }
+    }
+
+    public async Task<RetentionCleanupResult?> CleanupRetentionAsync(
+        int cacheRetentionDays,
+        int temporaryDownloadRetentionDays,
+        int maxBackups)
+    {
+        StatusText = Strings.Get("RetentionCleaning");
+        try
+        {
+            RetentionPolicy policy = new RetentionPolicy(
+                cacheRetentionDays,
+                temporaryDownloadRetentionDays,
+                maxBackups).Normalize();
+
+            _settings = _settings with
+            {
+                CacheRetentionDays = policy.CacheRetentionDays,
+                TemporaryDownloadRetentionDays = policy.TemporaryDownloadRetentionDays,
+                MaxBackups = policy.MaxBackups
+            };
+            await _settingsStore.SaveAsync(_settings);
+
+            RetentionCleanupResult result = await _services.RetentionCleanupService.CleanupAsync(policy);
+            if (!result.Succeeded)
+            {
+                StatusText = Strings.Format("RetentionCleanupPartial", result.TotalRemoved, result.Errors.Count);
+                AnnounceStatus(StatusText, StatusAnnouncementKind.Error, "retention.cleanup.partial");
+                return result;
+            }
+
+            StatusText = Strings.Format(
+                "RetentionCleaned",
+                result.TotalRemoved,
+                result.ExpiredCacheEntriesRemoved,
+                result.ExpiredBackupsRemoved,
+                result.TemporaryDownloadEntriesRemoved);
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Completed, "retention.cleanup");
+            return result;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("retention.cleanup", Strings.Get("LogRetentionFailed"), ex);
+            StatusText = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpRetention"));
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Error, "retention.cleanup.failed");
+            return null;
         }
     }
 

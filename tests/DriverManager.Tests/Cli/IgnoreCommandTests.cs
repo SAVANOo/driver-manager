@@ -142,10 +142,16 @@ public sealed class IgnoreCommandTests
         public Task<BackupRecord?> GetLatestBackupForDeviceAsync(string deviceId, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
 
+        public Task<bool> DeleteBackupAsync(long id, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
         public Task SetCacheAsync(CatalogCacheEntry entry, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
 
         public Task<CatalogCacheEntry?> GetValidCacheAsync(string cacheKey, DateTimeOffset now, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
+        public Task<IReadOnlyList<string>> PruneCacheAsync(DateTimeOffset now, TimeSpan maxAge, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
     }
 }

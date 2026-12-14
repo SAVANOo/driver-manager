@@ -177,6 +177,14 @@ public partial class MainWindow : Window
         }
     }
     private async void OnExportPrivacyClick(object sender, RoutedEventArgs e) => await _vm.ExportPrivacyDataAsync();
+    private async void OnCleanupRetentionClick(object sender, RoutedEventArgs e)
+    {
+        AppSettings settings = _vm.Settings;
+        await _vm.CleanupRetentionAsync(
+            ParsePositiveInt(RetentionCacheDaysBox.Text, settings.CacheRetentionDays),
+            ParsePositiveInt(RetentionDownloadDaysBox.Text, settings.TemporaryDownloadRetentionDays),
+            ParsePositiveInt(RetentionMaxBackupsBox.Text, settings.MaxBackups));
+    }
     private async void OnExportInventoryCsvClick(object sender, RoutedEventArgs e) =>
         await _vm.ExportInventoryDataAsync(ExportFormat.Csv);
     private async void OnExportInventoryJsonClick(object sender, RoutedEventArgs e) =>

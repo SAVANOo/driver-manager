@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 66 cartões concluídos (21 de 21 P0, 41 P1, 4 P2) · 26 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 67 cartões concluídos (21 de 21 P0, 42 P1, 4 P2) · 25 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -64,7 +64,6 @@
 | `PROD-11` | P2 | `PROD` | Busca/filtro no histórico + detalhe da operação (notas, backup, tempo) | Filtrar por dispositivo/status funciona; detalhe mostra dados sem expor caminho interno cru |
 | `DIST-05` | P2 | `DIST` | Empacotador (MSIX/Inno) com upgrade limpo e desinstalação que preserva dados do usuário | Instalar → atualizar → desinstalar testado; dados em `%LOCALAPPDATA%` preservados por padrão |
 | `DIST-06` | P2 | `DIST` | `CHANGELOG.md` + notas de release geradas a partir de conventional commits | Release publica notas coerentes com o histórico; `CHANGELOG` atualizado no PR de release |
-| `DATA-03` | P1 | `DATA` | Retenção e limpeza configuráveis (cache expirado, backups antigos, downloads temporários) | Configuração de retenção (dias/máx. itens) aplicada e testada; limpeza não remove backup com rollback disponível; log do que foi removido |
 | `DATA-04` | P2 | `DATA` | Export/import do estado (histórico, ignorados, backups) em JSON versionado | Round-trip export→import preserva registros (teste); arquivo com versão desconhecida é rejeitado com erro claro |
 
 ---
@@ -160,3 +159,4 @@
 | `PROD-06` | P1 | `PROD` | Tray icon + minimizar para bandeja coerente com `supportsTrayLaunch`/`--minimized` | `NotifyIconTrayIcon`/`TrayController`/`TraySession` (`ShutdownMode=OnExplicitShutdown`): fechar oculta na bandeja, duplo-clique/menu "Abrir" restaura, "Sair" encerra limpo, `--minimized` inicia oculto; `savano.app.json` com `supportsTrayLaunch: true`; `TraySessionTests` (9) + `SavanoManifestTests.Manifest_DeclaresTraySupportImplementedByDesktop`; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 326 verdes |
 | `DIST-03` | P1 | `DIST` | `dotnet publish` self-contained win-x64 single-file + ReadyToRun + versão/hash publicados | `scripts/publish.ps1` publica Desktop e CLI com `-r win-x64 --self-contained true -p:PublishSingleFile=true -p:PublishReadyToRun=true` e gera `SHA256SUMS.txt`/`release-info.json`; Desktop 0.5.0 = 78,28 MB (`c48615a0...a1bacfd`), CLI = 39,22 MB (`e8495d7a...125bfec`), hashes idênticos em duas execuções; smoke test nos binários publicados: `driver-manager 0.5.0`, `inventory --json --limit 5: OK (5 itens)`, `scan --json: OK`; tamanho/hash/como reproduzir em `docs/distribution.md` e README |
 | `DIST-04` | P1 | Assinatura Authenticode do executável (certificado ou autossignado documentado) | `scripts/sign-artifacts.ps1` + `scripts/publish.ps1` assinam Desktop/CLI com SHA-256 (autoassinado `CN=Driver Manager Self-Signed` por padrão, ou PFX/thumbprint/carimbo); `Get-AuthenticodeSignature` retorna `Valid` para ambos (`release-info.json` registra `SignatureStatus`/signatário); processo e verificação documentados em `docs/distribution.md`; `dotnet test -c Release` 338 verdes |
+| `DATA-03` | P1 | `DATA` | Retenção e limpeza configuráveis (cache expirado, backups antigos, downloads temporários) | `AppSettings` (`CacheRetentionDays`/`TemporaryDownloadRetentionDays` = 30, `MaxBackups` = 200) + `RetentionPolicy`/`RetentionCleanupService`; CLI `cleanup [--cache-days --download-days --max-backups]` e seção "Retenção & Limpeza" em Configurações salvam política e executam limpeza; cache expirado/antigo (`PruneCacheAsync`), downloads temporários antigos e backups acima do máximo são removidos, mas backup referenciado por histórico com `RollbackAvailable=true` é preservado; `OperationAudit`/`AppLog` registram `retention.cleanup` com chaves/IDs/nomes removidos (`RetentionCleanupServiceTests` 2 + `CleanupCommandTests` 5 + `JsonSettingsStoreTests`); `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 345 verdes |

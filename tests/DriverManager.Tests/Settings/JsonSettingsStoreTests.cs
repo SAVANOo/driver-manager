@@ -22,12 +22,18 @@ public sealed class JsonSettingsStoreTests : IDisposable
         Assert.Equal("dark", initial.Theme);
         Assert.True(initial.AutoScanOnStartup);
         Assert.False(initial.StartWithWindows);
+        Assert.Equal(30, initial.CacheRetentionDays);
+        Assert.Equal(30, initial.TemporaryDownloadRetentionDays);
+        Assert.Equal(200, initial.MaxBackups);
 
         AppSettings updated = initial with
         {
             Theme = "light",
             StartWithWindows = true,
-            IncludeOptionalInUpdateAll = true
+            IncludeOptionalInUpdateAll = true,
+            CacheRetentionDays = 7,
+            TemporaryDownloadRetentionDays = 14,
+            MaxBackups = 25
         };
         await store.SaveAsync(updated);
 
@@ -35,6 +41,9 @@ public sealed class JsonSettingsStoreTests : IDisposable
         Assert.Equal("light", reloaded.Theme);
         Assert.True(reloaded.StartWithWindows);
         Assert.True(reloaded.IncludeOptionalInUpdateAll);
+        Assert.Equal(7, reloaded.CacheRetentionDays);
+        Assert.Equal(14, reloaded.TemporaryDownloadRetentionDays);
+        Assert.Equal(25, reloaded.MaxBackups);
     }
 
     public void Dispose()

@@ -425,6 +425,23 @@ public sealed class SqliteStateRepository : IStateRepository
         return records.Count > 0 ? records[0] : null;
     }
 
+    public async Task<bool> DeleteBackupAsync(long id, CancellationToken cancellationToken = default)
+    {
+        await InitializeAsync(cancellationToken);
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM backup_records WHERE id = $id;";
+        command.Parameters.AddWithValue("$id", id);
+        int affected = await command.ExecuteNonQueryAsync(cancellationToken);
+        bool removed = affected > 0;
+        OperationAudit.Record(
+            "backup.remove",
+            removed ? "success" : "not-found",
+            new Dictionary<string, object?> { ["backupId"] = id });
+        return removed;
+    }
+
     public async Task SetCacheAsync(CatalogCacheEntry entry, CancellationToken cancellationToken = default)
     {
         await InitializeAsync(cancellationToken);
@@ -491,6 +508,59 @@ public sealed class SqliteStateRepository : IStateRepository
             PayloadJson: reader.GetString(2),
             CachedAt: DateTimeOffset.Parse(reader.GetString(3), CultureInfo.InvariantCulture),
             ExpiresAt: expiresAt);
+    }
+
+    public async Task<IReadOnlyList<string>> PruneCacheAsync(
+        DateTimeOffset now,
+        TimeSpan maxAge,
+        CancellationToken cancellationToken = default)
+    {
+        await InitializeAsync(cancellationToken);
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+
+        var expiredKeys = new List<string>();
+        DateTimeOffset threshold = now - maxAge;
+
+        await using (var select = connection.CreateCommand())
+        {
+            select.CommandText = "SELECT cache_key, cached_at, expires_at FROM catalog_cache;";
+            await using SqliteDataReader reader = await select.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                DateTimeOffset cachedAt = DateTimeOffset.Parse(reader.GetString(1), CultureInfo.InvariantCulture);
+                DateTimeOffset expiresAt = DateTimeOffset.Parse(reader.GetString(2), CultureInfo.InvariantCulture);
+                if (expiresAt <= now || cachedAt < threshold)
+                {
+                    expiredKeys.Add(reader.GetString(0));
+                }
+            }
+        }
+
+        if (expiredKeys.Count == 0)
+        {
+            return Array.Empty<string>();
+        }
+
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        foreach (string key in expiredKeys)
+        {
+            await using SqliteCommand delete = connection.CreateCommand();
+            delete.Transaction = (SqliteTransaction)transaction;
+            delete.CommandText = "DELETE FROM catalog_cache WHERE cache_key = $key;";
+            delete.Parameters.AddWithValue("$key", key);
+            await delete.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        OperationAudit.Record(
+            "cache.prune",
+            "success",
+            new Dictionary<string, object?>
+            {
+                ["removedCount"] = expiredKeys.Count,
+                ["removedCacheKeys"] = expiredKeys
+            });
+        return expiredKeys;
     }
 
     private static async Task ConfigureConnectionAsync(SqliteConnection connection, CancellationToken cancellationToken)

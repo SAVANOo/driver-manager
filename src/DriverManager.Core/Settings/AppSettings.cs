@@ -9,4 +9,7 @@ public sealed record AppSettings(
     string RankingPolicy = "StabilityFirst",
     bool IncludeOptionalInUpdateAll = false,
     bool OnlineWua = false,
-    bool IncludeCatalog = false);
+    bool IncludeCatalog = false,
+    int CacheRetentionDays = 30,
+    int TemporaryDownloadRetentionDays = 30,
+    int MaxBackups = 200);
