@@ -26,7 +26,8 @@ public sealed record ElevatedOperationRequest(
     string? CandidatesJson = null,
     string? DeviceId = null,
     long? HistoryId = null,
-    string? Description = null);
+    string? Description = null,
+    string? CorrelationId = null);
 
 public sealed record ElevationResult(
     bool Succeeded,

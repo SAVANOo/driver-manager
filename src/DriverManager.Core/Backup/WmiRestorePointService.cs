@@ -1,5 +1,6 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Management;
+using DriverManager.Core.Observability;
 
 namespace DriverManager.Core.Backup;
 
@@ -11,11 +12,11 @@ public sealed class WmiRestorePointService : IRestorePointService
     private const int DeviceDriverInstallType = 10;
     private const int BeginSystemChangeEvent = 100;
 
-    public Task<RestorePointResult> CreateRestorePointAsync(
+    public async Task<RestorePointResult> CreateRestorePointAsync(
         string description,
         CancellationToken cancellationToken = default)
     {
-        return Task.Run(() =>
+        RestorePointResult result = await Task.Run(() =>
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -52,5 +53,11 @@ public sealed class WmiRestorePointService : IRestorePointService
                     $"Falha ao criar ponto de restauraÃ§Ã£o: {ex.Message}");
             }
         }, cancellationToken);
+
+        OperationAudit.Record(
+            "restorepoint.create",
+            result.Outcome.ToString().ToLowerInvariant(),
+            new Dictionary<string, object?> { ["outcome"] = result.Outcome.ToString() });
+        return result;
     }
 }

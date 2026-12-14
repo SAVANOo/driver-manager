@@ -85,6 +85,11 @@ public sealed class ElevatedOperationRunner
             return ElevationResult.Failure("Não foi possível localizar o executável para elevação.");
         }
 
+        request = request with
+        {
+            CorrelationId = request.CorrelationId ?? OperationAudit.CorrelationId ?? OperationAudit.BeginCorrelation()
+        };
+
         string workDirectory = Path.Combine(
             Path.GetTempPath(),
             "DriverManager",

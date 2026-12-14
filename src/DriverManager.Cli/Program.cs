@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using DriverManager.Cli.Commands;
 using DriverManager.Core.Composition;
 using DriverManager.Core.Observability;
@@ -7,6 +7,8 @@ Console.OutputEncoding = Encoding.UTF8;
 
 using var logger = new FileAppLogger();
 AppLog.Current = logger;
+using var audit = new FileOperationAuditLogger();
+OperationAudit.Current = audit;
 
 if (args.Length == 0 || IsHelpFlag(args[0]))
 {
@@ -22,6 +24,7 @@ if (args[0] is "--version" or "-v")
 
 string command = args[0].ToLowerInvariant();
 string[] commandArgs = args[1..];
+OperationAudit.BeginCorrelation();
 
 AppLog.Info("cli.start", "Executando comando da CLI.", new Dictionary<string, object?> { ["command"] = command });
 

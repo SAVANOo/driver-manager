@@ -59,6 +59,45 @@ public sealed class DriverUpdateOrchestrator
         bool createRestorePoint = true,
         CancellationToken cancellationToken = default)
     {
+        string? correlationId = OperationAudit.CorrelationId ?? OperationAudit.BeginCorrelation();
+        try
+        {
+            OrchestrationResult result = await ApplyCandidateCoreAsync(candidate, dryRun, createRestorePoint, cancellationToken);
+            OperationAudit.Record(
+                "install.candidate",
+                ResultLabel(result, dryRun),
+                new Dictionary<string, object?>
+                {
+                    ["packageId"] = candidate.Package.PackageId,
+                    ["source"] = candidate.Package.Source.ToString(),
+                    ["dryRun"] = dryRun,
+                    ["historyId"] = result.HistoryId,
+                    ["rebootRequired"] = result.RebootRequired
+                },
+                correlationId);
+            return result;
+        }
+        catch (Exception ex)
+        {
+            OperationAudit.Record(
+                "install.candidate",
+                "failed",
+                new Dictionary<string, object?>
+                {
+                    ["packageId"] = candidate.Package.PackageId,
+                    ["errorType"] = ex.GetType().Name
+                },
+                correlationId);
+            throw;
+        }
+    }
+
+    private async Task<OrchestrationResult> ApplyCandidateCoreAsync(
+        DriverCandidate candidate,
+        bool dryRun,
+        bool createRestorePoint,
+        CancellationToken cancellationToken)
+    {
         string deviceId = candidate.InventoryItem?.Device.DeviceId ?? candidate.Package.PackageId;
         string deviceName = candidate.InventoryItem?.Device.Name ?? candidate.Package.Title;
         string? prevVersion = candidate.InventoryItem?.InstalledDriver?.DriverVersion;
@@ -265,6 +304,44 @@ public sealed class DriverUpdateOrchestrator
         bool createRestorePoint = true,
         CancellationToken cancellationToken = default)
     {
+        string? correlationId = OperationAudit.CorrelationId ?? OperationAudit.BeginCorrelation();
+        try
+        {
+            OrchestrationResult result = await InstallLocalPackageCoreAsync(localPath, dryRun, createRestorePoint, cancellationToken);
+            OperationAudit.Record(
+                "install.local",
+                ResultLabel(result, dryRun),
+                new Dictionary<string, object?>
+                {
+                    ["packageFile"] = Path.GetFileName(localPath),
+                    ["dryRun"] = dryRun,
+                    ["historyId"] = result.HistoryId,
+                    ["rebootRequired"] = result.RebootRequired
+                },
+                correlationId);
+            return result;
+        }
+        catch (Exception ex)
+        {
+            OperationAudit.Record(
+                "install.local",
+                "failed",
+                new Dictionary<string, object?>
+                {
+                    ["packageFile"] = Path.GetFileName(localPath),
+                    ["errorType"] = ex.GetType().Name
+                },
+                correlationId);
+            throw;
+        }
+    }
+
+    private async Task<OrchestrationResult> InstallLocalPackageCoreAsync(
+        string localPath,
+        bool dryRun,
+        bool createRestorePoint,
+        CancellationToken cancellationToken)
+    {
         if (string.IsNullOrWhiteSpace(localPath) || !File.Exists(localPath))
         {
             return new OrchestrationResult(false, false, null, $"Arquivo não encontrado: '{localPath}'.");
@@ -378,6 +455,42 @@ public sealed class DriverUpdateOrchestrator
         bool dryRun,
         CancellationToken cancellationToken = default)
     {
+        string? correlationId = OperationAudit.CorrelationId ?? OperationAudit.BeginCorrelation();
+        try
+        {
+            OrchestrationResult result = await RollbackCoreAsync(historyId, dryRun, cancellationToken);
+            OperationAudit.Record(
+                "rollback",
+                ResultLabel(result, dryRun),
+                new Dictionary<string, object?>
+                {
+                    ["historyId"] = historyId,
+                    ["dryRun"] = dryRun,
+                    ["rebootRequired"] = result.RebootRequired
+                },
+                correlationId);
+            return result;
+        }
+        catch (Exception ex)
+        {
+            OperationAudit.Record(
+                "rollback",
+                "failed",
+                new Dictionary<string, object?>
+                {
+                    ["historyId"] = historyId,
+                    ["errorType"] = ex.GetType().Name
+                },
+                correlationId);
+            throw;
+        }
+    }
+
+    private async Task<OrchestrationResult> RollbackCoreAsync(
+        long historyId,
+        bool dryRun,
+        CancellationToken cancellationToken)
+    {
         UpdateHistoryEntry? entry = await _repository.GetHistoryByIdAsync(historyId, cancellationToken);
         if (entry is null)
         {
@@ -433,6 +546,9 @@ public sealed class DriverUpdateOrchestrator
             HistoryId: historyId,
             Message: $"Rollback de '{entry.DeviceName}' concluído com sucesso.");
     }
+
+    private static string ResultLabel(OrchestrationResult result, bool dryRun) =>
+        !result.Succeeded ? "failed" : dryRun ? "dry-run" : "success";
 
     private async Task<OrchestrationResult> RecordFailureAsync(
         string deviceId,
