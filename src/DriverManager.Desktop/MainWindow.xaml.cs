@@ -2,6 +2,7 @@
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using DriverManager.Core.Composition;
 using DriverManager.Core.Diagnostics;
 using DriverManager.Core.Hardware;
@@ -21,6 +22,7 @@ public partial class MainWindow : Window
     private readonly IStartupManager _startupManager;
     private const int WmDeviceChange = 0x0219;
     private const int WmSettingChange = 0x001A;
+    private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(8) };
     private bool _isInitializingControls = true;
     public static RoutedCommand ScanNowCommand { get; } = new();
     public static RoutedCommand CancelScanCommand { get; } = new();
@@ -36,6 +38,11 @@ public partial class MainWindow : Window
         CommandBindings.Add(new CommandBinding(CancelScanCommand, (_, _) => _vm.CancelScan()));
         _vm.PropertyChanged += OnViewModelPropertyChanged;
         _vm.StatusAnnouncementRequested += OnStatusAnnouncementRequested;
+        _toastTimer.Tick += (_, _) =>
+        {
+            _toastTimer.Stop();
+            _vm.DismissToast();
+        };
         _vm.InitializeUiState();
         SourceInitialized += OnSourceInitialized;
         Loaded += async (_, _) => await _vm.InitializeAsync();
@@ -75,6 +82,13 @@ public partial class MainWindow : Window
                 if (InventoryListBox.SelectedItem is null && _vm.VisibleInventoryRows.Count > 0)
                 {
                     InventoryListBox.SelectedIndex = 0;
+                }
+                break;
+            case nameof(MainViewModel.IsToastVisible):
+                _toastTimer.Stop();
+                if (_vm.IsToastVisible)
+                {
+                    _toastTimer.Start();
                 }
                 break;
         }
@@ -162,6 +176,23 @@ public partial class MainWindow : Window
         }
     }
     private async void OnUndoIgnoreClick(object sender, RoutedEventArgs e) => await _vm.UndoLastIgnoreAsync();
+    private void OnScanRowOverflowClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { ContextMenu: { } menu } button)
+        {
+            menu.DataContext = button.DataContext;
+            menu.PlacementTarget = button;
+            menu.IsOpen = true;
+        }
+    }
+    private async void OnIgnoreScanRowClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { DataContext: ScanCandidateRow row })
+        {
+            await _vm.IgnoreScanRowAsync(row);
+        }
+    }
+    private async void OnUndoToastClick(object sender, RoutedEventArgs e) => await _vm.UndoLastIgnoreAsync();
     private void OnRestartAsAdminClick(object sender, RoutedEventArgs e)
     {
         if (!AdminRelauncher.TryRestartElevated(out Exception? error) && error is not null)

@@ -73,6 +73,7 @@
     <sys:String x:Key="IgnoreUndoUnavailable">Nada para desfazer na lista de ignorados.</sys:String>
     <sys:String x:Key="IgnoreUndoAdded">Ação desfeita: chave removida dos ignorados ({0}).</sys:String>
     <sys:String x:Key="IgnoreUndoRemoved">Ação desfeita: chave restaurada aos ignorados ({0}).</sys:String>
+    <sys:String x:Key="UpdateIgnoredToast">Atualização ignorada: {0}</sys:String>
     <sys:String x:Key="LogIgnoreFailed">Falha ao gerenciar itens ignorados.</sys:String>
     <sys:String x:Key="OpIgnore">Gerenciar itens ignorados</sys:String>
 

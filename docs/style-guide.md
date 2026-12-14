@@ -91,3 +91,11 @@
 - **Contraste:** todos os pares texto/fundo usados na UI atingem **≥ 7:1 (WCAG AAA)** — teste `HighContrastThemeTests`.
 - **Foco:** anel de foco `KeyboardFocusVisual` usa `Accent` amarelo com `2px`, visível sobre fundo preto.
 - **Screenshot comparativo:** `.goal/evidence/a11y04/` (dark vs. alto contraste).
+
+## 7. Ações Contextuais e Toast de Desfazer (`PROD-03`)
+
+- **Menu/overflow por linha:** o Scanner expõe um único botão overflow (`⋯`, estilo `OverflowButtonStyle`) à direita da ação primária. A ação "Ignorar esta atualização" vive no `ContextMenu` temático (`ThemedContextMenuStyle` / `ThemedMenuItemStyle`), nunca como botão "Ignorar" redundante ao lado de cada linha.
+- **Comportamento:** ao ignorar, o item (PackageId) sai imediatamente de `VisibleScanRows`, é persistido na tabela `ignored_updates` e o estado do scanner é recalculado (`ScanRowCount`/`UpdateAll`/empty state). O próximo scan também o exclui via ranking engine.
+- **Toast de desfazer:** overlay inferior central (`Surface3` + borda `BorderStrong`, raio `10px`, `z-index` acima do conteúdo) com mensagem `UpdateIgnoredToast` e ação primária "Desfazer". Auto-dismiss em 8s; "Desfazer" restaura o item no scan e remove a chave do repositório.
+- **Acessibilidade:** overflow com `AutomationProperties.Name` "Mais ações desta atualização", item de menu "Ignorar esta atualização" e toast com `AutomationProperties.Name`/`HelpText` no botão "Desfazer"; anúncio de status via `StatusAnnouncementRequested`.
+- **Contraste:** toast usa `Text` sobre `Surface3` e botão primário `BtnInk` sobre `Accent` (pares já auditados no §5).
