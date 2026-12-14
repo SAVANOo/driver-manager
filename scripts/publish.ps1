@@ -109,12 +109,20 @@ $records | Format-Table File, Version, SizeMB, Sha256 -AutoSize | Out-String | W
 $hashLines = $records | ForEach-Object { "$($_.Sha256)  $($_.RelativePath)" }
 Set-Content -Path (Join-Path $outDir 'SHA256SUMS.txt') -Value $hashLines -Encoding ascii
 
+$notesScript = Join-Path $PSScriptRoot 'release-notes.ps1'
+$notesFile = 'release-notes.md'
+& $notesScript -Version $version -OutputPath (Join-Path $outDir $notesFile) -RepositoryRoot $root
+if ($LASTEXITCODE -ne 0) {
+    exit $LASTEXITCODE
+}
+
 $releaseInfo = [ordered]@{
     version = $version
     runtime = $Runtime
     selfContained = $true
     singleFile = $true
     readyToRun = $true
+    releaseNotes = $notesFile
     artifacts = $records
 }
 $releaseInfo | ConvertTo-Json -Depth 5 | Set-Content -Path (Join-Path $outDir 'release-info.json') -Encoding utf8
