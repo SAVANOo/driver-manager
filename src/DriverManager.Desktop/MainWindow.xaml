@@ -126,7 +126,7 @@
                                 AutomationProperties.Name="Minimizar janela" AutomationProperties.HelpText="Minimiza a janela do Driver Manager">
                             <Path Data="M2,6 L10,6" Width="12" Height="12" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" />
                         </Button>
-                        <Button Style="{StaticResource CaptionButtonStyle}" Click="OnMaximizeRestoreClick" ToolTip="Maximizar / Restaurar"
+                        <Button x:Name="MaximizeRestoreButton" Style="{StaticResource CaptionButtonStyle}" Click="OnMaximizeRestoreClick" ToolTip="Maximizar / Restaurar"
                                 AutomationProperties.Name="Maximizar ou restaurar janela" AutomationProperties.HelpText="Alterna entre janela maximizada e normal">
                             <Path Data="M2,2 L10,2 L10,10 L2,10 Z" Width="12" Height="12" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.4" />
                         </Button>

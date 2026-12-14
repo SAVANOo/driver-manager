@@ -1,8 +1,10 @@
 ﻿using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 using DriverManager.Core.Composition;
 using DriverManager.Core.Diagnostics;
@@ -124,6 +126,29 @@ public partial class MainWindow : Window
     }
     private IntPtr OnWindowMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        switch (msg)
+        {
+            case WindowChromeInterop.WmGetMinMaxInfo:
+                ApplyWorkAreaMaximize(hwnd, lParam);
+                handled = true;
+                return IntPtr.Zero;
+            case WindowChromeInterop.WmNcHitTest:
+                if (IsOverMaximizeButton(lParam))
+                {
+                    handled = true;
+                    return (IntPtr)WindowChromeInterop.HtMaxButton;
+                }
+                break;
+            case WindowChromeInterop.WmNcLButtonDblClk:
+                if (wParam.ToInt64() == WindowChromeInterop.HtCaption)
+                {
+                    ToggleMaximizeRestore();
+                    handled = true;
+                    return IntPtr.Zero;
+                }
+                break;
+        }
+
         if (msg == WmDeviceChange && _services.Scanner is ICachedHardwareScanner cachedScanner)
         {
             cachedScanner.Invalidate();
@@ -135,6 +160,62 @@ public partial class MainWindow : Window
         }
 
         return IntPtr.Zero;
+    }
+
+    // UI-12: limita a maximização à área útil do monitor atual (exclui a taskbar em
+    // qualquer monitor, inclusive secundário com coordenadas negativas/offset).
+    private void ApplyWorkAreaMaximize(IntPtr hwnd, IntPtr lParam)
+    {
+        IntPtr monitor = WindowChromeInterop.MonitorFromWindow(hwnd, WindowChromeInterop.MonitorDefaultToNearest);
+        if (monitor == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var info = new WindowChromeInterop.NativeMonitorInfo
+        {
+            Size = Marshal.SizeOf<WindowChromeInterop.NativeMonitorInfo>()
+        };
+        if (!WindowChromeInterop.GetMonitorInfo(monitor, ref info))
+        {
+            return;
+        }
+
+        WindowChromeInterop.NativeMinMaxInfo mmi = Marshal.PtrToStructure<WindowChromeInterop.NativeMinMaxInfo>(lParam);
+        MaximizePlacement placement = WindowChromeInterop.ComputeMaximizePlacement(info.Monitor, info.Work);
+        mmi.MaxPosition.X = placement.X;
+        mmi.MaxPosition.Y = placement.Y;
+        mmi.MaxSize.X = placement.Width;
+        mmi.MaxSize.Y = placement.Height;
+
+        // Preserva os mínimos do WPF mesmo interceptando WM_GETMINMAXINFO.
+        DpiScale dpi = VisualTreeHelper.GetDpi(this);
+        if (MinWidth > 0)
+        {
+            mmi.MinTrackSize.X = Math.Max(mmi.MinTrackSize.X, (int)Math.Ceiling(MinWidth * dpi.DpiScaleX));
+        }
+
+        if (MinHeight > 0)
+        {
+            mmi.MinTrackSize.Y = Math.Max(mmi.MinTrackSize.Y, (int)Math.Ceiling(MinHeight * dpi.DpiScaleY));
+        }
+
+        Marshal.StructureToPtr(mmi, lParam, false);
+    }
+
+    private bool IsOverMaximizeButton(IntPtr lParam)
+    {
+        if (!IsLoaded || !MaximizeRestoreButton.IsVisible ||
+            MaximizeRestoreButton.ActualWidth <= 0 || MaximizeRestoreButton.ActualHeight <= 0)
+        {
+            return false;
+        }
+
+        Point topLeft = MaximizeRestoreButton.PointToScreen(new Point(0, 0));
+        Point bottomRight = MaximizeRestoreButton.PointToScreen(
+            new Point(MaximizeRestoreButton.ActualWidth, MaximizeRestoreButton.ActualHeight));
+        ScreenRect rect = ScreenRect.FromPoints(topLeft, bottomRight);
+        return rect.Contains(WindowChromeInterop.LParamX(lParam), WindowChromeInterop.LParamY(lParam));
     }
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -296,7 +377,8 @@ public partial class MainWindow : Window
         }
     }
     private void OnMinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
-    private void OnMaximizeRestoreClick(object sender, RoutedEventArgs e) =>
-        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    private void OnMaximizeRestoreClick(object sender, RoutedEventArgs e) => ToggleMaximizeRestore();
+    private void ToggleMaximizeRestore() =>
+        WindowState = WindowChromeInterop.ToggleMaximizeState(WindowState);
     private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
 }
