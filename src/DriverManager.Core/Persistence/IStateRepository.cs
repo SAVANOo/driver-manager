@@ -27,7 +27,9 @@ public interface IStateRepository
     Task<long> AddBackupAsync(BackupRecord record, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<BackupRecord>> GetBackupsAsync(string? deviceId = null, int limit = 200, CancellationToken cancellationToken = default);
     Task<BackupRecord?> GetLatestBackupForDeviceAsync(string deviceId, CancellationToken cancellationToken = default);
+    Task<bool> DeleteBackupAsync(long id, CancellationToken cancellationToken = default);
 
     Task SetCacheAsync(CatalogCacheEntry entry, CancellationToken cancellationToken = default);
     Task<CatalogCacheEntry?> GetValidCacheAsync(string cacheKey, DateTimeOffset now, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<string>> PruneCacheAsync(DateTimeOffset now, TimeSpan maxAge, CancellationToken cancellationToken = default);
 }

@@ -6,6 +6,7 @@ using DriverManager.Core.Hardware;
 using DriverManager.Core.Installation;
 using DriverManager.Core.Persistence;
 using DriverManager.Core.Privacy;
+using DriverManager.Core.Retention;
 using DriverManager.Core.Security;
 using DriverManager.Core.System;
 
@@ -32,6 +33,7 @@ public sealed class AppServiceGraph : IDisposable
         ISignatureValidator signatureValidator,
         DriverUpdateOrchestrator orchestrator,
         PrivacyService privacyService,
+        IRetentionCleanupService retentionCleanupService,
         IExportService exportService,
         HttpClient httpClient)
     {
@@ -48,6 +50,7 @@ public sealed class AppServiceGraph : IDisposable
         SignatureValidator = signatureValidator ?? throw new ArgumentNullException(nameof(signatureValidator));
         Orchestrator = orchestrator ?? throw new ArgumentNullException(nameof(orchestrator));
         PrivacyService = privacyService ?? throw new ArgumentNullException(nameof(privacyService));
+        RetentionCleanupService = retentionCleanupService ?? throw new ArgumentNullException(nameof(retentionCleanupService));
         ExportService = exportService ?? throw new ArgumentNullException(nameof(exportService));
         HttpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
     }
@@ -77,6 +80,8 @@ public sealed class AppServiceGraph : IDisposable
     public DriverUpdateOrchestrator Orchestrator { get; }
 
     public PrivacyService PrivacyService { get; }
+
+    public IRetentionCleanupService RetentionCleanupService { get; }
 
     public IExportService ExportService { get; }
 
@@ -129,6 +134,7 @@ public sealed class AppServiceGraph : IDisposable
             signatureValidator,
             orchestrator,
             new PrivacyService(repository),
+            new RetentionCleanupService(repository),
             new ExportService(),
             httpClient);
     }

@@ -28,6 +28,9 @@ public partial class MainWindow
         SwitchIncludeOptional.IsChecked = settings.IncludeOptionalInUpdateAll;
         SwitchOnlineWua.IsChecked = settings.OnlineWua;
         SwitchIncludeCatalog.IsChecked = settings.IncludeCatalog;
+        RetentionCacheDaysBox.Text = settings.CacheRetentionDays.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        RetentionDownloadDaysBox.Text = settings.TemporaryDownloadRetentionDays.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        RetentionMaxBackupsBox.Text = settings.MaxBackups.ToString(System.Globalization.CultureInfo.InvariantCulture);
         _isInitializingControls = false;
     }
     private async void OnThemeComboChanged(object sender, SelectionChangedEventArgs e)
@@ -51,6 +54,11 @@ public partial class MainWindow
             onlineWua: SwitchOnlineWua.IsChecked == true,
             includeCatalog: SwitchIncludeCatalog.IsChecked == true);
     }
+    private static int ParsePositiveInt(string? raw, int fallback) =>
+        int.TryParse(raw, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int value) && value > 0
+            ? value
+            : fallback;
+
     private void OnNavChecked(object sender, RoutedEventArgs e)
     {
         if (ViewScanner is null)

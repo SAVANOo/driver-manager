@@ -887,6 +887,46 @@
 
                             <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
                                 <StackPanel>
+                                    <TextBlock Text="Retenção &amp; Limpeza" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
+                                    <TextBlock Text="Define por quantos dias cache e downloads temporários são mantidos e o máximo de backups. Backups com rollback disponível nunca são removidos."
+                                               FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                    <Grid Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Cache (dias)" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,4" />
+                                            <TextBox x:Name="RetentionCacheDaysBox" Width="96" Style="{StaticResource CleanTextBoxStyle}"
+                                                     AutomationProperties.Name="Retenção de cache em dias"
+                                                     AutomationProperties.HelpText="Dias de retenção para cache do catálogo" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Downloads (dias)" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,4" />
+                                            <TextBox x:Name="RetentionDownloadDaysBox" Width="96" Style="{StaticResource CleanTextBoxStyle}"
+                                                     AutomationProperties.Name="Retenção de downloads em dias"
+                                                     AutomationProperties.HelpText="Dias de retenção para downloads temporários" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4">
+                                            <TextBlock Text="Máx. backups" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,4" />
+                                            <TextBox x:Name="RetentionMaxBackupsBox" Width="96" Style="{StaticResource CleanTextBoxStyle}"
+                                                     AutomationProperties.Name="Máximo de backups mantidos"
+                                                     AutomationProperties.HelpText="Quantidade máxima de backups retidos" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Button x:Name="BtnCleanupRetention" Content="Salvar e limpar dados antigos"
+                                            Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left" Margin="0,12,0,0"
+                                            AutomationProperties.Name="Salvar retenção e limpar dados antigos"
+                                            AutomationProperties.HelpText="Salva os limites de retenção e remove cache expirado, downloads antigos e backups além do máximo"
+                                            Click="OnCleanupRetentionClick" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
+                                <StackPanel>
                                     <TextBlock Text="Privacidade &amp; LGPD" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
                                     <TextBlock Text="Exporte histórico, ignorados e backups em JSON ou apague os dados locais (histórico, ignorados, cache e logs)."
                                                FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />

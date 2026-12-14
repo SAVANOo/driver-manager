@@ -22,6 +22,7 @@ public sealed class AppServiceGraphTests
         Assert.NotNull(graph.SignatureValidator);
         Assert.NotNull(graph.Orchestrator);
         Assert.NotNull(graph.PrivacyService);
+        Assert.NotNull(graph.RetentionCleanupService);
         Assert.NotNull(graph.ExportService);
         Assert.NotNull(graph.HttpClient);
     }

@@ -4,6 +4,8 @@ using DriverManager.Core;
 using DriverManager.Core.Composition;
 using DriverManager.Core.Diagnostics;
 using DriverManager.Core.Observability;
+using DriverManager.Core.Retention;
+using DriverManager.Core.Settings;
 
 Console.OutputEncoding = Encoding.UTF8;
 
@@ -52,6 +54,10 @@ try
         "history" => await HistoryCommand.RunAsync(commandArgs, services.Repository, services.ExportService),
         "ignore" => await IgnoreCommand.RunAsync(commandArgs, services.Repository),
         "privacy" => await PrivacyCommand.RunAsync(commandArgs, services.PrivacyService),
+        "cleanup" => await CleanupCommand.RunAsync(
+            commandArgs,
+            services.RetentionCleanupService,
+            RetentionPolicy.FromSettings(await new JsonSettingsStore().LoadAsync())),
         _ => HandleUnknownCommand(args[0])
     };
 
@@ -103,6 +109,7 @@ static void PrintHelp()
           history     Exibe histórico de instalações e rollbacks (export CSV/JSON)
           ignore      Gerencia dispositivos/pacotes ignorados
           privacy     Exporta ou apaga dados pessoais locais (LGPD)
+          cleanup     Aplica retenção configurável (cache, downloads temporários e backups)
           doctor      Diagnóstico somente leitura (versão, PnP, banco, fontes, rede, autostart)
 
         Opções globais:
