@@ -79,3 +79,15 @@
 | `Danger` / `Surface2` | `6.08:1` | `4.99:1` | AA |
 
 **Correções aplicadas:** Dark `Accent` `#E04848 → #D43C3C` (texto branco de botão primário 4.05→4.66) e `Danger` `#E04848 → #F27C7C` (badge de falha 4.15→6.36); Light `Ok` `#15803D → #127436` (badge WHQL 4.49→5.25 e versão alvo em card 4.32→5.05), `Warn` `#B45309 → #A64B08` (aviso em card 4.32→4.98) e `Danger` `#C83232 → #BE2E2E` (texto de falha em `Surface3` 4.21→4.60). `Muted` e `AccentText` já atendiam em todos os pares usados e foram mantidos.
+
+## 6. Alto Contraste (`A11Y-04`)
+
+> Quando `SystemParameters.HighContrast` está ativo no Windows, o `ThemeManager` aplica
+> `Themes/HighContrastTheme.xaml` com prioridade sobre a preferência salva (`dark`/`light`/`system`).
+> A troca é ao vivo via `SystemParameters.StaticPropertyChanged` (`HighContrast`) e `WM_SETTINGCHANGE`.
+
+- **Paleta:** fundo preto puro (`#000000`), texto branco (`#FFFFFF`), bordas brancas, foco/acento amarelo (`#FFFF00`), botão primário com texto preto sobre amarelo.
+- **Status/badges:** `Ok` verde `#00FF00`, `Warn` amarelo `#FFFF00`, `Danger` vermelho claro `#FF8A8A` sobre fundo preto.
+- **Contraste:** todos os pares texto/fundo usados na UI atingem **≥ 7:1 (WCAG AAA)** — teste `HighContrastThemeTests`.
+- **Foco:** anel de foco `KeyboardFocusVisual` usa `Accent` amarelo com `2px`, visível sobre fundo preto.
+- **Screenshot comparativo:** `.goal/evidence/a11y04/` (dark vs. alto contraste).
