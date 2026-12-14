@@ -9,7 +9,7 @@
     <SolidColorBrush x:Key="BorderStrongBrush" Color="#454959" />
     <SolidColorBrush x:Key="TextBrush" Color="#F1F2F5" />
     <SolidColorBrush x:Key="MutedBrush" Color="#9BA0AE" />
-    <SolidColorBrush x:Key="AccentBrush" Color="#E04848" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#D43C3C" />
     <SolidColorBrush x:Key="AccentHoverBrush" Color="#C83838" />
     <SolidColorBrush x:Key="AccentSoftBrush" Color="#291A1D" />
     <SolidColorBrush x:Key="AccentTextBrush" Color="#F27C7C" />
@@ -18,6 +18,6 @@
     <SolidColorBrush x:Key="OkSoftBrush" Color="#162A24" />
     <SolidColorBrush x:Key="WarnBrush" Color="#E5953F" />
     <SolidColorBrush x:Key="WarnSoftBrush" Color="#2A2218" />
-    <SolidColorBrush x:Key="DangerBrush" Color="#E04848" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#F27C7C" />
     <SolidColorBrush x:Key="DangerSoftBrush" Color="#2B181B" />
 </ResourceDictionary>

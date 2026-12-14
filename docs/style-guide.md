@@ -24,16 +24,16 @@
 | `BorderStrong` | `#454959` | `#B5BCC9` | Bordas de janela e foco secundário |
 | `Text` | `#F1F2F5` | `#111318` | Texto primário |
 | `Muted` | `#9BA0AE` | `#525866` | Metadados e legendas |
-| `Accent` | `#E04848` | `#C83232` | Ação primária e item ativo |
+| `Accent` | `#D43C3C` | `#C83232` | Ação primária e item ativo |
 | `AccentHover` | `#C83838` | `#AD2727` | Hover em botão primário |
 | `AccentSoft` | `#291A1D` | `#FCEAEA` | Fundo de item selecionado (derivado do accent sobre o fundo) |
 | `AccentText` | `#F27C7C` | `#B52626` | Texto/ícone em destaque |
 | `BtnInk` | `#FFFFFF` | `#FFFFFF` | Texto sobre botão primário |
-| `Ok` | `#2FB380` | `#15803D` | Saudável / WHQL / Atualizado |
+| `Ok` | `#2FB380` | `#127436` | Saudável / WHQL / Atualizado |
 | `OkSoft` | `#162A24` | `#E7F6EC` | Fundo de selo/badge saudável |
-| `Warn` | `#E5953F` | `#B45309` | Atualização / Atenção |
+| `Warn` | `#E5953F` | `#A64B08` | Atualização / Atenção |
 | `WarnSoft` | `#2A2218` | `#FEF3E2` | Fundo de selo/badge de atenção |
-| `Danger` | `#E04848` | `#C83232` | Ausente / Falha / Bloqueio |
+| `Danger` | `#F27C7C` | `#BE2E2E` | Ausente / Falha / Bloqueio |
 | `DangerSoft` | `#2B181B` | `#FCEAEA` | Fundo de selo/badge de falha |
 
 > **Fonte única:** os temas `Themes/DarkTheme.xaml` e `Themes/LightTheme.xaml` devem espelhar exatamente esta tabela (teste `ThemeTokenParityTests`).
@@ -49,3 +49,33 @@
 - **Skeleton loaders (`UI-07`):** `Themes/SkeletonList` exibe placeholders antes do primeiro dado em Scanner, Inventário e Histórico, com altura idêntica à linha real (**64px**, **46px** e **60px** respectivamente) para zero salto de layout; pulso de **0.9s**.
 - **Acessibilidade:** quando `SystemParameters.ClientAreaAnimation` está desativado no Windows (ou `prefers-reduced-motion: reduce` no preview), ícone e skeletons ficam estáticos e completos.
 - **Aprovação visual:** `docs/design-preview.html` (painel de scan, seção Splash/Loading e seção Skeleton Loaders).
+
+## 5. Auditoria de Contraste WCAG AA (`UI-10`)
+
+> Calculado com a fórmula de luminância relativa WCAG 2.1 `(L1 + 0.05) / (L2 + 0.05)` sobre os tokens de `DarkTheme.xaml` e `LightTheme.xaml`. Todos os textos da UI usam tamanhos `11px–18px` sem negrito de "texto grande" (≥18.66px bold ou ≥24px), portanto todos os pares exigem **≥ 4.5:1**. Teste de regressão: `WcagContrastTests`.
+
+| Par texto / fundo | Dark | Light | Resultado |
+| --- | --- | --- | --- |
+| `Text` / `Bg` | `16.99:1` | `16.88:1` | AA |
+| `Text` / `Surface` | `15.83:1` | `18.58:1` | AA |
+| `Text` / `Surface2` | `14.36:1` | `16.00:1` | AA |
+| `Text` / `Surface3` | `12.77:1` | `14.73:1` | AA |
+| `Text` / `AccentSoft` | `14.89:1` | `16.01:1` | AA |
+| `Text` / `WarnSoft` | `13.99:1` | `16.93:1` | AA |
+| `Muted` / `Bg` | `7.28:1` | `6.48:1` | AA |
+| `Muted` / `Surface` | `6.78:1` | `7.13:1` | AA |
+| `Muted` / `Surface2` | `6.15:1` | `6.14:1` | AA |
+| `Muted` / `Surface3` | `5.47:1` | `5.65:1` | AA |
+| `Muted` / `AccentSoft` | `6.38:1` | `6.14:1` | AA |
+| `AccentText` / `AccentSoft` | `6.31:1` | `5.53:1` | AA |
+| `BtnInk` / `Accent` | `4.66:1` | `5.31:1` | AA |
+| `BtnInk` / `AccentHover` | `5.15:1` | `6.78:1` | AA |
+| `Ok` / `OkSoft` | `5.67:1` | `5.25:1` | AA |
+| `Ok` / `Surface` | `6.65:1` | `5.87:1` | AA |
+| `Ok` / `Surface2` | `6.03:1` | `5.05:1` | AA |
+| `Warn` / `WarnSoft` | `6.49:1` | `5.27:1` | AA |
+| `Warn` / `Surface2` | `6.66:1` | `4.98:1` | AA |
+| `Danger` / `DangerSoft` | `6.36:1` | `5.00:1` | AA |
+| `Danger` / `Surface2` | `6.08:1` | `4.99:1` | AA |
+
+**Correções aplicadas:** Dark `Accent` `#E04848 → #D43C3C` (texto branco de botão primário 4.05→4.66) e `Danger` `#E04848 → #F27C7C` (badge de falha 4.15→6.36); Light `Ok` `#15803D → #127436` (badge WHQL 4.49→5.25 e versão alvo em card 4.32→5.05), `Warn` `#B45309 → #A64B08` (aviso em card 4.32→4.98) e `Danger` `#C83232 → #BE2E2E` (texto de falha em `Surface3` 4.21→4.60). `Muted` e `AccentText` já atendiam em todos os pares usados e foram mantidos.
