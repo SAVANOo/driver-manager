@@ -324,3 +324,21 @@ Esta rodada amplia o objetivo para **qualidade de produto**, não só funcionali
 4. Critério de verificação do cartão **evidenciado** (saída de comando, teste, screenshot ou diff de token).
 5. Docs afetados atualizados (`style-guide`, `roadmap`, `README`, este backlog, `kanban`).
 6. Sem regressão de privilégio: leitura continua funcionando sem Admin.
+
+---
+
+## 9. Decisões Registradas — Rodada 2 (defaults aprovados)
+
+O usuário autorizou seguir com os defaults recomendados no Goal Mode sem novas confirmações.
+
+1. **Runtime do desktop no contrato IDP:** manter `runtime: "bridge"` no `savano.app.json` (não há tipo `desktop-native` na Rule 7.1). Ajuste do contrato é mudança cross-repo no playbook/IDP, fora do escopo deste repositório.
+2. **Tray icon (`PROD-06`):** implementar com `NotifyIcon` (WinForms interop) e então atualizar `supportsTrayLaunch` para `true`; fechar minimiza para bandeja, duplo-clique restaura.
+3. **Assinatura de código (`DIST-04`, `SEC-09`):** usar certificado **autossignado documentado** e script de assinatura reproduzível; trocar por OV/EV no futuro é só apontar o certificado.
+4. **Empacotador (`DIST-05`):** Inno Setup (upgrade limpo, preserva `%LOCALAPPDATA%`, sem identidade MSIX/Store).
+5. **Publicação (`DIST-03`):** self-contained single-file win-x64 + ReadyToRun, com tamanho e SHA-256 documentados.
+6. **Aprovação visual (`UI-06`, `UI-08`):** conceito de assinatura animada `stroke-dashoffset` da Silicon Core e splash aprovados; respeitar `SystemParameters.ClientAreaAnimation`.
+7. **Fase 3 (`PROD-09`, `PROD-10`):** executar apenas **spikes documentados** (offline e dispositivos fantasma); nenhum código destrutivo sem plano aprovado.
+8. **Agendamento (`PROD-08`):** incluir, opt-in desligado por padrão, com criação/remoção da tarefa pelo app.
+9. **LGPD/privacidade (`SEC-08`):** `privacy erase` remove banco/ignorados/cache/logs; pastas de backup exportadas só são removidas com confirmação explícita (`--include-backups` / checkbox).
+10. **Retenção (`DATA-03`):** cache/downloads 30 dias; máximo 200 backups; nunca remover backup com rollback disponível.
+11. **Ordem do último P0:** implementar `PERF-02` (timings) como baseline e em seguida `PERF-01` (PnP nativo) com meta `< 300ms` warm / `< 700ms` cold.
