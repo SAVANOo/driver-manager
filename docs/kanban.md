@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 72 cartões concluídos (21 de 21 P0, 42 P1, 9 P2) · 20 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 73 cartões concluídos (21 de 21 P0, 42 P1, 10 P2) · 19 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -40,7 +40,6 @@
 
 | ID | Prioridade | Frente | Cartão | Critério de verificação |
 | --- | --- | --- | --- | --- |
-| `PERF-10` | P2 | `PERF` | Instrumentar orçamento de performance em CI (teste de regressão do parser/ranking) | Teste de performance determinístico (sem I/O) falha acima do orçamento definido; documentado no PR |
 | `UI-11` | P2 | `UI` | Substituir `MessageBox` por diálogo in-app temático, com `Owner`, foco inicial e `Esc` | `grep MessageBox` no Desktop vazio; diálogo navegável por teclado e testado (abrir/cancelar/confirmar) |
 | `UI-12` | P2 | `UI` | Corrigir `WindowChrome`: maximização vs taskbar, snap layouts e duplo-clique no título | Maximizar em 1 e 2 monitores não cobre a taskbar; hover no botão maximizar mostra snap layouts; duplo-clique alterna estado |
 | `UI-13` | P2 | `UI` | Auditar raios concêntricos (12/10/8/6) e remover valores avulsos | `grep CornerRadius` usa apenas tokens; auditoria visual dark/light registrada no PR |
@@ -99,6 +98,7 @@
 | `DATA-01` | P0 | Migrações versionadas (`PRAGMA user_version`) + backup | `SqliteSchema` v1/v2; `.v{n}.bak` antes do upgrade; 4 testes (novo, upgrade, idempotência, versão futura) |
 | `DIST-01` | P0 | Launcher + atalhos padronizados (`Rule 5.7`) | `scripts/launch-driver-manager.ps1` e `install-desktop-shortcut.ps1`; ambos validados por parser; README atualizado |
 | `ARCH-05` | P1 | Versão única em `Directory.Build.props` consumida por CLI `--version`, badge da UI e `savano.app.json` | `AppVersion` (Core) lê `AssemblyInformationalVersion` gerada por `Directory.Build.props` (`0.5.0`); CLI `--version` imprime `driver-manager 0.5.0`; badge da UI usa `{x:Static core:AppVersion.DesktopBadge}` (`v0.5.0 · Desktop`); `savano.app.json` declara `"version": "0.5.0"`; `AppVersionTests` (4) valida as 3 superfícies + CLI real e `OperationAudit` reutiliza `AppVersion`; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 283 verdes |
+| `PERF-10` | P2 | Instrumentar orçamento de performance em CI (teste de regressão do parser/ranking) | `CatalogPerformanceBudgetTests` (trait `Category=Performance`, sem I/O): parser 100 iterações × 32 linhas com orçamento 1500ms e ranking 100 iterações × 24 dispositivos/52 pacotes com orçamento 1500ms; `PerformanceBudget` rejeita tempo acima do limite (teste de borda 1499/1500/1501ms); passo dedicado `Performance budget (parser/ranking, no I/O)` no `.github/workflows/ci.yml`; orçamentos e comandos documentados em `docs/performance.md`; `dotnet test -c Release --filter "Category=Performance"` 3 verdes |
 | `SEC-08` | P1 | Privacidade (LGPD): exportar e apagar histórico/backups/ignorados (`privacy export` / `erase` + botões na UI) | `privacy export` gera JSON versionado (histórico/ignorados/backups); `privacy erase` remove banco/logs/cache e só apaga pastas de backup com `--include-backups`/checkbox; 279 testes verdes (Release), incluindo `PrivacyServiceTests`, `PrivacyCommandTests` e `MainViewModelTests`; botões "Exportar dados pessoais (JSON)" e "Apagar dados pessoais" em Configurações |
 | `DOC-01` | P0 | Roadmap alinhado à realidade (Desktop existe) | Estrutura com Desktop/Elevation/Observability/scripts; fases 1/2 concluídas, 3 backlog, 4 distribuição |
 | `UI-03` | P0 | Zero vazamento de erro na UI (SafeError) | `UserErrorMapper` sem caminho/stack; MainWindow loga e mostra mensagem segura; stdout do pnputil saiu da UI; 9 testes |
