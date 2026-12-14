@@ -50,6 +50,12 @@
     <sys:String x:Key="UpdateProgressMultiItem">Item {0} de {1}</sys:String>
     <sys:String x:Key="UpdateCancelled">Atualização cancelada pelo usuário.</sys:String>
     <sys:String x:Key="LogUpdateCancelled">Atualização cancelada pelo usuário.</sys:String>
+    <sys:String x:Key="UpdatePlanSummary">Plano de atualização: {0} item(ns) serão atualizados.</sys:String>
+    <sys:String x:Key="UpdatePlanBackupYes">Sim — driver anterior será exportado via pnputil.</sys:String>
+    <sys:String x:Key="UpdatePlanBackupNo">Não — nenhum item possui driver .inf instalado para backup.</sys:String>
+    <sys:String x:Key="UpdatePlanRestorePointYes">Sim — um Ponto de Restauração será criado antes do lote.</sys:String>
+    <sys:String x:Key="UpdatePlanRestorePointNo">Não — desativado nas Configurações.</sys:String>
+    <sys:String x:Key="UpdatePlanCancelled">Atualização em lote cancelada antes de instalar.</sys:String>
     <sys:String x:Key="ExportingDriver">Exportando driver com elevação...</sys:String>
     <sys:String x:Key="ExportingAllDrivers">Exportando todos os drivers instalados com elevação...</sys:String>
     <sys:String x:Key="CreatingRestorePoint">Criando Ponto de Restauração com elevação...</sys:String>

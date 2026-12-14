@@ -404,6 +404,159 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public void OpenUpdateAllPlan_ListsVersionsAndProtection_CancelDoesNotInstall()
+    {
+        using AppServiceGraph services = AppServiceGraph.Create();
+        var executor = new RecordingExecutor();
+        var runner = new ElevatedOperationRunner(executor, new AlwaysAdminPrivilegeChecker());
+        var vm = new MainViewModel(
+            services,
+            new JsonSettingsStore(Path.Combine(_tempDir, "settings.json")),
+            new FakeStartupManager(),
+            new AppSettings(CreateRestorePoint: true),
+            action => action(),
+            privacyService: null,
+            elevationRunner: runner);
+
+        var device = new Device(
+            @"PCI\VEN_10DE&DEV_5555",
+            "GPU Placa",
+            "NVIDIA",
+            "Display",
+            [@"PCI\VEN_10DE&DEV_5555"],
+            [],
+            DeviceStatus.Ok,
+            0);
+        var installed = new InstalledDriver("500.0", null, "NVIDIA", "nv_dispi.inf", true);
+        var inventory = new DeviceInventoryItem(device, installed);
+        var package = new DriverPackage(
+            "muc:plan-1",
+            ProviderSource.MicrosoftUpdateCatalog,
+            "Game Ready Driver",
+            "NVIDIA",
+            [@"PCI\VEN_10DE&DEV_5555"],
+            "999.0",
+            null,
+            null,
+            null,
+            SignatureStatus.Valid,
+            IsWhql: true);
+        var candidate = new DriverCandidate(inventory, package, UpdateClassification.Outdated, 200, "Hardware ID");
+        vm.ApplyCoordinatorSnapshot(new ScanCoordinatorResult([inventory], [candidate]));
+
+        bool opened = vm.OpenUpdateAllPlan();
+
+        Assert.True(opened);
+        Assert.True(vm.IsUpdatePlanVisible);
+        ScanCandidateRow item = Assert.Single(vm.UpdatePlanItems);
+        Assert.Equal("GPU Placa", item.Title);
+        Assert.Equal("500.0", item.CurrentVersion);
+        Assert.Equal("999.0", item.TargetVersion);
+        Assert.True(vm.UpdatePlanWillCreateBackup);
+        Assert.True(vm.UpdatePlanWillCreateRestorePoint);
+        Assert.NotEqual(string.Empty, vm.UpdatePlanBackupText);
+        Assert.NotEqual(string.Empty, vm.UpdatePlanRestorePointText);
+        Assert.Equal(0, executor.Calls);
+
+        vm.CancelUpdatePlan();
+
+        Assert.False(vm.IsUpdatePlanVisible);
+        Assert.Empty(vm.UpdatePlanItems);
+        Assert.Equal(0, executor.Calls);
+        Assert.False(vm.IsUpdating);
+        Assert.Equal(0, vm.UpdatePercent);
+        Assert.NotEqual(string.Empty, vm.StatusText);
+    }
+
+    [Fact]
+    public void OpenUpdateAllPlan_WithoutRestorePointSetting_ReportsNoRestorePoint()
+    {
+        using AppServiceGraph services = AppServiceGraph.Create();
+        var vm = new MainViewModel(
+            services,
+            new JsonSettingsStore(Path.Combine(_tempDir, "settings.json")),
+            new FakeStartupManager(),
+            new AppSettings(CreateRestorePoint: false),
+            action => action());
+
+        var device = new Device("DEV-NO-INF", "Runtime", "Microsoft", "Software", ["ID"], [], DeviceStatus.Ok, 0);
+        var inventory = new DeviceInventoryItem(device, null);
+        var package = new DriverPackage(
+            "winget:runtime-1",
+            ProviderSource.GameRuntime,
+            "Runtime",
+            "Microsoft",
+            ["ID"],
+            "2.0",
+            null,
+            null,
+            null,
+            SignatureStatus.Valid,
+            IsWhql: false);
+        var candidate = new DriverCandidate(inventory, package, UpdateClassification.Outdated, 100, "Runtime");
+        vm.ApplyCoordinatorSnapshot(new ScanCoordinatorResult([inventory], [candidate]));
+
+        bool opened = vm.OpenUpdateAllPlan();
+
+        Assert.True(opened);
+        Assert.False(vm.UpdatePlanWillCreateBackup);
+        Assert.False(vm.UpdatePlanWillCreateRestorePoint);
+        Assert.NotEqual(string.Empty, vm.UpdatePlanBackupText);
+        Assert.NotEqual(string.Empty, vm.UpdatePlanRestorePointText);
+        vm.CancelUpdatePlan();
+    }
+
+    [Fact]
+    public async Task ConfirmUpdateAllAsync_ExecutesPlanOnlyAfterConfirmation()
+    {
+        using AppServiceGraph services = AppServiceGraph.Create();
+        var executor = new BlockingProgressExecutor();
+        var runner = new ElevatedOperationRunner(executor, new AlwaysAdminPrivilegeChecker());
+        var vm = new MainViewModel(
+            services,
+            new JsonSettingsStore(Path.Combine(_tempDir, "settings.json")),
+            new FakeStartupManager(),
+            new AppSettings(),
+            action => action(),
+            privacyService: null,
+            elevationRunner: runner);
+
+        var device = new Device("DEV-CONFIRM", "GPU", "NVIDIA", "Display", ["ID"], [], DeviceStatus.Ok, 0);
+        var inventory = new DeviceInventoryItem(
+            device,
+            new InstalledDriver("1.0", null, "NVIDIA", "nv.inf", true));
+        var package = new DriverPackage(
+            "muc:confirm-1",
+            ProviderSource.MicrosoftUpdateCatalog,
+            "GPU Driver",
+            "NVIDIA",
+            ["ID"],
+            "2.0",
+            null,
+            null,
+            null,
+            SignatureStatus.Valid,
+            IsWhql: true);
+        var candidate = new DriverCandidate(inventory, package, UpdateClassification.Outdated, 200, "Hardware ID");
+        vm.ApplyCoordinatorSnapshot(new ScanCoordinatorResult([inventory], [candidate]));
+
+        Assert.True(vm.OpenUpdateAllPlan());
+        Assert.Equal(0, executor.Calls);
+
+        Task confirmTask = vm.ConfirmUpdateAllAsync();
+        await executor.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.False(vm.IsUpdatePlanVisible);
+        Assert.Equal(1, executor.Calls);
+        Assert.True(vm.IsUpdating);
+
+        vm.CancelUpdate();
+        await confirmTask.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.False(vm.IsUpdating);
+    }
+
+    [Fact]
     public async Task RemoveIgnoredAsync_UnknownKey_ReturnsFalse()
     {
         var repository = new SqliteStateRepository(Path.Combine(_tempDir, "ignored-missing.db"));
@@ -494,9 +647,30 @@ public sealed class MainViewModelTests : IDisposable
         public bool IsAdministrator() => true;
     }
 
+    private sealed class RecordingExecutor : IElevatedOperationExecutor
+    {
+        public int Calls { get; private set; }
+
+        public Task<ElevationResult> ExecuteAsync(
+            ElevatedOperationRequest request,
+            CancellationToken cancellationToken = default) =>
+            ExecuteAsync(request, progress: null, cancellationToken);
+
+        public Task<ElevationResult> ExecuteAsync(
+            ElevatedOperationRequest request,
+            IProgress<InstallProgress>? progress,
+            CancellationToken cancellationToken = default)
+        {
+            Calls++;
+            return Task.FromResult(new ElevationResult(true, false, null, "ok"));
+        }
+    }
+
     private sealed class BlockingProgressExecutor : IElevatedOperationExecutor
     {
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public int Calls { get; private set; }
 
         public Task<ElevationResult> ExecuteAsync(
             ElevatedOperationRequest request,
@@ -508,6 +682,7 @@ public sealed class MainViewModelTests : IDisposable
             IProgress<InstallProgress>? progress,
             CancellationToken cancellationToken = default)
         {
+            Calls++;
             progress?.Report(new InstallProgress(InstallPhase.Backup, "Backup em andamento"));
             Started.TrySetResult();
             await Task.Delay(Timeout.Infinite, cancellationToken);
