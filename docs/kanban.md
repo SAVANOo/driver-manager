@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 69 cartões concluídos (21 de 21 P0, 42 P1, 6 P2) · 23 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 70 cartões concluídos (21 de 21 P0, 42 P1, 7 P2) · 22 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -40,7 +40,6 @@
 
 | ID | Prioridade | Frente | Cartão | Critério de verificação |
 | --- | --- | --- | --- | --- |
-| `PERF-07` | P2 | `PERF` | Evitar rebind total do inventário a cada snapshot parcial (comparar hash/contagem + último item) | Teste de ViewModel confirma que `BindInventory` não reatribui `ItemsSource` quando o inventário é idêntico |
 | `PERF-08` | P2 | `PERF` | Reduzir cold start: inicialização assíncrona do SQLite/serviços e janela interativa antes do scan | Medição documentada `< 1.5s` até janela interativa; auto-scan continua em background sem travar a UI |
 | `PERF-09` | P2 | `PERF` | Cachear resultados WUA no `catalog_cache` com TTL e invalidação manual | Segundo scan dentro do TTL não executa COM WUA (mock com contador); botão "Forçar atualização" limpa cache |
 | `PERF-10` | P2 | `PERF` | Instrumentar orçamento de performance em CI (teste de regressão do parser/ranking) | Teste de performance determinístico (sem I/O) falha acima do orçamento definido; documentado no PR |
@@ -160,3 +159,4 @@
 | `DIST-04` | P1 | Assinatura Authenticode do executável (certificado ou autossignado documentado) | `scripts/sign-artifacts.ps1` + `scripts/publish.ps1` assinam Desktop/CLI com SHA-256 (autoassinado `CN=Driver Manager Self-Signed` por padrão, ou PFX/thumbprint/carimbo); `Get-AuthenticodeSignature` retorna `Valid` para ambos (`release-info.json` registra `SignatureStatus`/signatário); processo e verificação documentados em `docs/distribution.md`; `dotnet test -c Release` 338 verdes |
 | `DATA-03` | P1 | `DATA` | Retenção e limpeza configuráveis (cache expirado, backups antigos, downloads temporários) | `AppSettings` (`CacheRetentionDays`/`TemporaryDownloadRetentionDays` = 30, `MaxBackups` = 200) + `RetentionPolicy`/`RetentionCleanupService`; CLI `cleanup [--cache-days --download-days --max-backups]` e seção "Retenção & Limpeza" em Configurações salvam política e executam limpeza; cache expirado/antigo (`PruneCacheAsync`), downloads temporários antigos e backups acima do máximo são removidos, mas backup referenciado por histórico com `RollbackAvailable=true` é preservado; `OperationAudit`/`AppLog` registram `retention.cleanup` com chaves/IDs/nomes removidos (`RetentionCleanupServiceTests` 2 + `CleanupCommandTests` 5 + `JsonSettingsStoreTests`); `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 345 verdes |
 | `TYPE-05` | P2 | `TYPE` | Validar legibilidade/fallback em DPI 100/125/150% e com fonte indisponível | Fallback declarado em `Controls.xaml` (`Geist, Segoe UI Variable, Segoe UI` / `Geist Mono, Cascadia Mono, Consolas`), `app.manifest` com `PerMonitorV2` + `true/pm` e `MainWindow` ajustado à área útil; `TypographyFallbackTests` (3) + style guide §1; screenshots em `.goal/evidence/type05/` (`dpi100.png`, `dpi125.png`, `dpi150.png`, `fallback.png`) sem clipping; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 348 verdes |
+| `PERF-07` | P2 | `PERF` | Evitar rebind total do inventário a cada snapshot parcial (comparar hash/contagem + último item) | `MainViewModel.BindInventory` compara assinatura SHA-256 (contagem + todos os campos de cada item, incluindo o último) e retorna sem reatribuir `_allInventoryRows`/`VisibleInventoryRows` quando idêntico; `ApplyCoordinatorSnapshot` sempre delega ao `BindInventory` (sem gate só de contagem); `MainViewModelTests.BindInventory_WithIdenticalInventory_DoesNotReassignItemsSource` + `BindInventory_WithChangedInventory_ReassignsItemsSource`; `dotnet test` 355 verdes |
