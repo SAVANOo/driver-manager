@@ -77,6 +77,20 @@ public sealed record InventoryRow(
     }
 }
 
+public sealed record IgnoredUpdateRow(
+    IgnoredUpdate Item,
+    string TargetKey,
+    string ReasonText,
+    string CreatedAtText)
+{
+    public static IgnoredUpdateRow FromIgnored(IgnoredUpdate item) =>
+        new(
+            Item: item,
+            TargetKey: item.TargetKey,
+            ReasonText: string.IsNullOrWhiteSpace(item.Reason) ? "-" : item.Reason,
+            CreatedAtText: item.CreatedAt.LocalDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture));
+}
+
 public sealed record HistoryRow(
     UpdateHistoryEntry Entry,
     string DateText,

@@ -77,9 +77,11 @@ public sealed class AppServiceGraph : IDisposable
 
     public HttpClient HttpClient { get; }
 
-    public static AppServiceGraph Create(IHardwareScanner? hardwareScanner = null)
+    public static AppServiceGraph Create(
+        IHardwareScanner? hardwareScanner = null,
+        SqliteStateRepository? repository = null)
     {
-        var repository = new SqliteStateRepository();
+        repository ??= new SqliteStateRepository();
         IHardwareScanner innerScanner = hardwareScanner ?? new WmiHardwareScanner(PnpDataSourceSelector.CreateDefault());
         IHardwareScanner scanner = innerScanner is ICachedHardwareScanner
             ? innerScanner

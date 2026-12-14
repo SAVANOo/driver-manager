@@ -66,6 +66,16 @@
     <sys:String x:Key="LogPrivacyFailed">Falha na operação de privacidade.</sys:String>
     <sys:String x:Key="OpPrivacy">Operação de privacidade</sys:String>
 
+    <sys:String x:Key="IgnoreKeyRequired">Informe a chave (DeviceId, HardwareId ou PackageId) a ignorar.</sys:String>
+    <sys:String x:Key="IgnoreAdded">Chave adicionada à lista de ignorados: {0}</sys:String>
+    <sys:String x:Key="IgnoreRemoved">Chave removida da lista de ignorados: {0}</sys:String>
+    <sys:String x:Key="IgnoreNotFound">Chave não encontrada na lista de ignorados: {0}</sys:String>
+    <sys:String x:Key="IgnoreUndoUnavailable">Nada para desfazer na lista de ignorados.</sys:String>
+    <sys:String x:Key="IgnoreUndoAdded">Ação desfeita: chave removida dos ignorados ({0}).</sys:String>
+    <sys:String x:Key="IgnoreUndoRemoved">Ação desfeita: chave restaurada aos ignorados ({0}).</sys:String>
+    <sys:String x:Key="LogIgnoreFailed">Falha ao gerenciar itens ignorados.</sys:String>
+    <sys:String x:Key="OpIgnore">Gerenciar itens ignorados</sys:String>
+
     <sys:String x:Key="ErrorNotAdministrator">Operação bloqueada: privilégios de Administrador são obrigatórios.</sys:String>
     <sys:String x:Key="ErrorHistoryNotFound">Registro de histórico não encontrado.</sys:String>
     <sys:String x:Key="ErrorRollbackBackupUnavailable">Este registro não possui backup disponível para rollback.</sys:String>

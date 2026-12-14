@@ -72,6 +72,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private bool _hasInventoryLoaded;
     private bool _hasHistoryLoaded;
     private InventoryDetail? _selectedDetail;
+    private IReadOnlyList<IgnoredUpdateRow> _ignoredRows = [];
+    private bool _canUndoIgnore;
+    private IgnoreUndoState? _lastIgnoreAction;
+
+    private sealed record IgnoreUndoState(bool WasAdd, string TargetKey, string? Reason);
 
     public MainViewModel(
         AppServiceGraph services,
@@ -242,6 +247,18 @@ public sealed class MainViewModel : INotifyPropertyChanged
         private set => Set(ref _selectedDetail, value);
     }
 
+    public IReadOnlyList<IgnoredUpdateRow> IgnoredRows
+    {
+        get => _ignoredRows;
+        private set => Set(ref _ignoredRows, value);
+    }
+
+    public bool CanUndoIgnore
+    {
+        get => _canUndoIgnore;
+        private set => Set(ref _canUndoIgnore, value);
+    }
+
     public void InitializeUiState()
     {
         Raise(nameof(IsAdministrator));
@@ -264,6 +281,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public async Task InitializeAsync()
     {
         await LoadHistoryAsync();
+        await LoadIgnoredAsync();
         AppLog.Info("ui.init", "Estado inicial carregado.");
 
         if (_settings.AutoScanOnStartup)
@@ -607,8 +625,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
             }
 
             HistoryRows = [];
-            IsHistorySkeletonVisible = false;
+            IgnoredRows = [];
             _hasHistoryLoaded = true;
+            IsHistorySkeletonVisible = false;
+            _lastIgnoreAction = null;
+            CanUndoIgnore = false;
             StatusText = Strings.Get("PrivacyErased");
             AnnounceStatus(StatusText, StatusAnnouncementKind.Completed, "privacy.erase");
             return true;
@@ -618,6 +639,127 @@ public sealed class MainViewModel : INotifyPropertyChanged
             AppLog.Error("privacy.erase", Strings.Get("LogPrivacyFailed"), ex);
             StatusText = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpPrivacy"));
             AnnounceStatus(StatusText, StatusAnnouncementKind.Error, "privacy.erase.failed");
+            return false;
+        }
+    }
+
+    public async Task LoadIgnoredAsync()
+    {
+        try
+        {
+            IReadOnlyList<IgnoredUpdate> items = await _services.Repository.GetIgnoredAsync();
+            IgnoredRows = items.Select(IgnoredUpdateRow.FromIgnored).ToList();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("ignore.list", Strings.Get("LogIgnoreFailed"), ex);
+            StatusText = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpIgnore"));
+        }
+    }
+
+    public async Task<bool> AddIgnoredAsync(string targetKey, string? reason = null)
+    {
+        string key = targetKey?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            StatusText = Strings.Get("IgnoreKeyRequired");
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Error, "ignore.add.invalid");
+            return false;
+        }
+
+        string? normalizedReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        try
+        {
+            await _services.Repository.AddIgnoreAsync(key, normalizedReason);
+            _lastIgnoreAction = new IgnoreUndoState(WasAdd: true, key, normalizedReason);
+            CanUndoIgnore = true;
+            await LoadIgnoredAsync();
+            StatusText = Strings.Format("IgnoreAdded", key);
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Completed, "ignore.add");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("ignore.add", Strings.Get("LogIgnoreFailed"), ex);
+            StatusText = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpIgnore"));
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Error, "ignore.add.failed");
+            return false;
+        }
+    }
+
+    public async Task<bool> RemoveIgnoredAsync(string targetKey)
+    {
+        string key = targetKey?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            return false;
+        }
+
+        IgnoredUpdateRow? existing = IgnoredRows.FirstOrDefault(
+            row => string.Equals(row.TargetKey, key, StringComparison.OrdinalIgnoreCase));
+        string persistedKey = existing?.TargetKey ?? key;
+        string? reason = existing?.Item.Reason;
+
+        try
+        {
+            bool removed = await _services.Repository.RemoveIgnoreAsync(persistedKey);
+            if (!removed)
+            {
+                StatusText = Strings.Format("IgnoreNotFound", key);
+                AnnounceStatus(StatusText, StatusAnnouncementKind.Error, "ignore.remove.not-found");
+                return false;
+            }
+
+            _lastIgnoreAction = new IgnoreUndoState(WasAdd: false, persistedKey, reason);
+            CanUndoIgnore = true;
+            await LoadIgnoredAsync();
+            StatusText = Strings.Format("IgnoreRemoved", persistedKey);
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Completed, "ignore.remove");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("ignore.remove", Strings.Get("LogIgnoreFailed"), ex);
+            StatusText = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpIgnore"));
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Error, "ignore.remove.failed");
+            return false;
+        }
+    }
+
+    public async Task<bool> UndoLastIgnoreAsync()
+    {
+        IgnoreUndoState? state = _lastIgnoreAction;
+        if (state is null)
+        {
+            StatusText = Strings.Get("IgnoreUndoUnavailable");
+            return false;
+        }
+
+        try
+        {
+            if (state.WasAdd)
+            {
+                await _services.Repository.RemoveIgnoreAsync(state.TargetKey);
+            }
+            else
+            {
+                await _services.Repository.AddIgnoreAsync(state.TargetKey, state.Reason);
+            }
+
+            _lastIgnoreAction = null;
+            CanUndoIgnore = false;
+            await LoadIgnoredAsync();
+            StatusText = state.WasAdd
+                ? Strings.Format("IgnoreUndoAdded", state.TargetKey)
+                : Strings.Format("IgnoreUndoRemoved", state.TargetKey);
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Completed, "ignore.undo");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("ignore.undo", Strings.Get("LogIgnoreFailed"), ex);
+            StatusText = UserErrorMapper.ToUserMessage(ex, Strings.Get("OpIgnore"));
+            AnnounceStatus(StatusText, StatusAnnouncementKind.Error, "ignore.undo.failed");
             return false;
         }
     }
