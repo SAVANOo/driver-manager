@@ -69,6 +69,15 @@ public interface IStateRepository
     Task<bool> DeleteBackupAsync(long id, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Importa registros de histórico, ignorados e backups preservando ids e datas.
+    /// </summary>
+    Task ImportStateAsync(
+        IReadOnlyList<UpdateHistoryEntry> history,
+        IReadOnlyList<IgnoredUpdate> ignored,
+        IReadOnlyList<BackupRecord> backups,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Executes the set cache operation asynchronously.
     /// </summary>
     Task SetCacheAsync(CatalogCacheEntry entry, CancellationToken cancellationToken = default);

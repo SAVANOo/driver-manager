@@ -942,6 +942,9 @@ public sealed class MainViewModelTests : IDisposable
         public Task<string> ExportAsync(string? outputPath = null, CancellationToken cancellationToken = default) =>
             Task.FromResult(outputPath ?? "C:\\exports\\privacy.json");
 
+        public Task<DriverManager.Core.Privacy.StateImportResult> ImportAsync(string inputPath, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
         public Task<PrivacyEraseResult> EraseAsync(bool includeBackups, CancellationToken cancellationToken = default)
         {
             EraseCalls++;

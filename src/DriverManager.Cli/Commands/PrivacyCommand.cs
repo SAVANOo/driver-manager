@@ -1,4 +1,5 @@
 using DriverManager.Core.Privacy;
+using DriverManager.Core.Results;
 
 namespace DriverManager.Cli.Commands;
 
@@ -18,6 +19,7 @@ internal static class PrivacyCommand
         return action switch
         {
             "export" => await ExportAsync(rest, privacyService),
+            "import" => await ImportAsync(rest, privacyService),
             "erase" => await EraseAsync(rest, privacyService),
             _ => InvalidAction(args[0])
         };
@@ -48,6 +50,43 @@ internal static class PrivacyCommand
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Console.Error.WriteLine($"Erro ao exportar dados: {ex.Message}");
+            return 1;
+        }
+    }
+
+    private static async Task<int> ImportAsync(string[] args, IPrivacyService privacyService)
+    {
+        ParsedArgs parsed = ArgParser.Parse(args, [], ["--in", "--input"]);
+        if (!parsed.Succeeded)
+        {
+            Console.Error.WriteLine($"Erro: {parsed.Error}");
+            return 1;
+        }
+
+        if (parsed.ShowHelp)
+        {
+            PrintHelp();
+            return 0;
+        }
+
+        string? inputPath = parsed.GetValue("--in") ?? parsed.GetValue("--input");
+        if (string.IsNullOrWhiteSpace(inputPath))
+        {
+            Console.Error.WriteLine("Erro: informe o arquivo com --in <arquivo>.");
+            return 1;
+        }
+
+        try
+        {
+            StateImportResult result = await privacyService.ImportAsync(inputPath);
+            Console.WriteLine(
+                $"Estado importado: {result.HistoryImported} histórico(s), " +
+                $"{result.IgnoredImported} ignorado(s), {result.BackupsImported} backup(s).");
+            return 0;
+        }
+        catch (Exception ex) when (ex is OperationException or IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"Erro ao importar estado: {ex.Message}");
             return 1;
         }
     }
@@ -101,6 +140,7 @@ internal static class PrivacyCommand
 
             Subcomandos:
               export [--out <arquivo>]        Exporta histórico, ignorados e backups em JSON
+              import --in <arquivo>           Importa estado de um JSON exportado (versão validada)
               erase [--include-backups]       Apaga banco, cache, ignorados, histórico e logs
                                               (pastas de backup só são removidas com --include-backups)
             """);

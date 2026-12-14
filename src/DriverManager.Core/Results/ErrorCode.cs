@@ -224,6 +224,11 @@ public enum ErrorCode
     DatabaseNewerVersion,
 
     /// <summary>
+    /// Representa um arquivo de estado com versão de schema desconhecida.
+    /// </summary>
+    StateExportUnsupportedVersion,
+
+    /// <summary>
     /// Represents the cli unknown option value.
     /// </summary>
     CliUnknownOption,
