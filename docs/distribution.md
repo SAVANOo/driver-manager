@@ -20,11 +20,15 @@ O script:
    `-p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true`.
 2. Remove `.pdb`/símbolos e gera `dist/win-x64/SHA256SUMS.txt` e
    `dist/win-x64/release-info.json` (versão, tamanho em bytes/MB e SHA-256).
-3. Roda o smoke test nos binários publicados: `DriverManager.Cli.exe --version`,
+3. Assina os dois executáveis com Authenticode (SHA-256) e falha se a assinatura
+   não verificar como `Valid`; o status e o signatário entram no `release-info.json`.
+4. Roda o smoke test nos binários publicados: `DriverManager.Cli.exe --version`,
    `inventory --json --limit 5` e `scan --json`.
 
-Opções: `-SkipSmoke` pula o smoke test; `-Runtime` e `-Configuration` permitem
-outros alvos (o padrão documentado é `win-x64`/`Release`).
+Opções: `-SkipSmoke` pula o smoke test; `-SkipSign` pula a assinatura;
+`-CertificateThumbprint`, `-PfxPath` e `-TimestampServer` controlam o certificado;
+`-Runtime` e `-Configuration` permitem outros alvos (o padrão documentado é
+`win-x64`/`Release`).
 
 > `dist/` é ignorado pelo Git (Rule 3.4); os artefatos são reproduzíveis pelo
 > script. O build é determinístico (`Deterministic=true`): duas execuções locais
@@ -34,8 +38,8 @@ outros alvos (o padrão documentado é `win-x64`/`Release`).
 
 | Artefato | Versão | Tamanho | SHA-256 |
 | --- | --- | --- | --- |
-| `dist/win-x64/Desktop/DriverManager.exe` | `0.5.0` | 78,28 MB (82.080.100 bytes) | `c48615a0f2ff076fb2ab7c8ba69e15f638596ff32e09ae4f3987e99a4a1bacfd` |
-| `dist/win-x64/Cli/DriverManager.Cli.exe` | `0.5.0` | 39,22 MB (41.123.029 bytes) | `e8495d7a435edf3559cc7da3daf62fe8889fd983a63bc7fcc3651feb0125bfec` |
+| `dist/win-x64/Desktop/DriverManager.exe` | `0.5.0` | 78,28 MB (82.081.544 bytes) | `1242cb06b9b067210d6ffefecb2137d5ede297c3ef5c607a1032687032882853` |
+| `dist/win-x64/Cli/DriverManager.Cli.exe` | `0.5.0` | 39,22 MB (41.124.464 bytes) | `318522ebb3c55c9ff955299c5a106776699e1e81a22dc05b1f5790d7e8895c18` |
 
 Conferência de integridade:
 
@@ -58,11 +62,73 @@ Os binários foram executados diretamente de `dist/win-x64` (sem `dotnet` no
 processo): `--version` reportou `driver-manager 0.5.0`, `inventory --json`
 retornou dispositivos PnP e `scan --json` retornou JSON válido com exit code 0.
 
+## Assinatura Authenticode
+
+`scripts/publish.ps1` chama `scripts/sign-artifacts.ps1` para assinar
+`Desktop/DriverManager.exe` e `Cli/DriverManager.Cli.exe` com SHA-256 e exigir
+`Get-AuthenticodeSignature` com status `Valid`. O processo é reproduzível em
+qualquer máquina Windows sem privilégio de administrador.
+
+### Certificado autoassinado de desenvolvimento (padrão, sem segredos)
+
+Na primeira vez em cada máquina, crie e confie no certificado de code signing
+de desenvolvimento (`CN=Driver Manager Self-Signed`, válido por 3 anos):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/sign-artifacts.ps1 -TrustSelfSigned
+```
+
+O Windows exibe um único aviso de segurança ("Aviso de Segurança") para instalar
+o certificado raiz em `Cert:\CurrentUser\Root`; confirme em **Sim**. Depois:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/publish.ps1
+Get-AuthenticodeSignature dist\win-x64\Desktop\DriverManager.exe
+Get-AuthenticodeSignature dist\win-x64\Cli\DriverManager.Cli.exe
+```
+
+Ambos devem reportar `Status : Valid` e `SignerCertificate.Subject :
+CN=Driver Manager Self-Signed`. O certificado público pode ser exportado com
+`Export-Certificate` para confiar em outra máquina de teste; ele é apenas para
+desenvolvimento/testes internos, não para distribuição pública.
+
+### Certificado de produção (PFX ou repositório de certificados)
+
+Para usar um certificado de uma autoridade pública (ou interno da organização):
+
+```powershell
+# opção A: certificado já instalado em Cert:\CurrentUser\My
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/publish.ps1 `
+  -CertificateThumbprint <SHA1>
+
+# opção B: PFX fora do repositório, senha via variável de ambiente
+$env:DRIVER_MANAGER_SIGN_PFX_PASSWORD = '<senha>'
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/publish.ps1 `
+  -PfxPath C:\caminho\fora-do-repo\code-signing.pfx
+
+# opção C: PFX/thumbprint + carimbo de tempo RFC 3161 (recomendado em release)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/publish.ps1 `
+  -PfxPath C:\caminho\fora-do-repo\code-signing.pfx `
+  -TimestampServer http://timestamp.digicert.com
+```
+
+Nunca commite PFX, senha ou chave privada (`Rule 4.1`). Em CI sem certificado
+configurado, use `-SkipSign` ou rode apenas `dotnet build`/`dotnet test`.
+
+### Verificação
+
+```powershell
+Get-AuthenticodeSignature dist\win-x64\Desktop\DriverManager.exe | Format-List Status,StatusMessage,SignerCertificate
+Get-AuthenticodeSignature dist\win-x64\Cli\DriverManager.Cli.exe | Format-List Status,StatusMessage,SignerCertificate
+# ou, se disponível:
+sigcheck.exe -accepteula -nobanner -q -h dist\win-x64\Desktop\DriverManager.exe
+```
+
 ## Observações
 
-- **Assinatura Authenticode:** ainda não aplicada neste cartão (`DIST-04` cobre o
-  certificado/autossignado e o script reproduzível). O Windows SmartScreen pode
-  alertar em executável não assinado.
+- **Assinatura Authenticode:** executáveis publicados são assinados; o Windows
+  SmartScreen ainda pode alertar para certificado autoassinado de desenvolvimento
+  em máquinas sem o certificado confiado.
 - **Dados do usuário:** continuam em `%LOCALAPPDATA%\DriverManager`, preservados
   entre versões e independentes do diretório de publicação.
 - **Privilégios:** o Desktop segue `asInvoker`; elevação ocorre por operação.
