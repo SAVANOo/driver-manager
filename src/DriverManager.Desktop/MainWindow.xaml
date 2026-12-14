@@ -17,7 +17,7 @@
 
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="44"
-                            CornerRadius="12"
+                            CornerRadius="{StaticResource RadiusWindow}"
                             GlassFrameThickness="0"
                             ResizeBorderThickness="6"
                             UseAeroCaptionButtons="False" />
@@ -36,7 +36,7 @@
                     <ControlTemplate TargetType="ListBoxItem">
                         <Border x:Name="Bd"
                                 Background="Transparent"
-                                CornerRadius="8"
+                                CornerRadius="{StaticResource RadiusControl}"
                                 SnapsToDevicePixels="True">
                             <ContentPresenter />
                         </Border>
@@ -62,7 +62,7 @@
     <Border Background="{DynamicResource BgBrush}"
             BorderBrush="{DynamicResource BorderStrongBrush}"
             BorderThickness="1"
-            CornerRadius="12">
+            CornerRadius="{StaticResource RadiusWindow}">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="44" />
@@ -75,7 +75,7 @@
                     Background="{DynamicResource Surface2Brush}"
                     BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="0,0,0,1"
-                    CornerRadius="12,12,0,0"
+                    CornerRadius="{StaticResource RadiusWindowTop}"
                     Padding="14,0,6,0">
                 <Grid>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -97,7 +97,7 @@
                         <Border Background="{DynamicResource SurfaceBrush}"
                                 BorderBrush="{DynamicResource BorderBrush}"
                                 BorderThickness="1"
-                                CornerRadius="5"
+                                CornerRadius="{StaticResource RadiusBadge}"
                                 Padding="7,2"
                                 Margin="10,0,0,0"
                                 VerticalAlignment="Center">
@@ -112,7 +112,7 @@
                                 shell:WindowChrome.IsHitTestVisibleInChrome="True">
                         <Border x:Name="PrivilegeBadgeBorder"
                                 Background="{DynamicResource OkSoftBrush}"
-                                CornerRadius="6"
+                                CornerRadius="{StaticResource RadiusBadge}"
                                 Padding="9,3"
                                 Margin="0,0,10,0"
                                 VerticalAlignment="Center">
@@ -164,7 +164,7 @@
                                         <TextBlock Text="Scanner" VerticalAlignment="Center" />
                                     </StackPanel>
                                     <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                                            CornerRadius="5" Padding="6,1" HorizontalAlignment="Right">
+                                            CornerRadius="{StaticResource RadiusBadge}" Padding="6,1" HorizontalAlignment="Right">
                                         <TextBlock x:Name="NavScannerCount" Text="{Binding ScanRowCount}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeCaption}" />
                                     </Border>
                                 </Grid>
@@ -181,7 +181,7 @@
                                         <TextBlock Text="Inventário PnP" VerticalAlignment="Center" />
                                     </StackPanel>
                                     <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                                            CornerRadius="5" Padding="6,1" HorizontalAlignment="Right">
+                                            CornerRadius="{StaticResource RadiusBadge}" Padding="6,1" HorizontalAlignment="Right">
                                         <TextBlock x:Name="NavInventoryCount" Text="{Binding InventoryRowCount}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeCaption}" />
                                     </Border>
                                 </Grid>
@@ -214,7 +214,7 @@
                                 Background="{DynamicResource SurfaceBrush}"
                                 BorderBrush="{DynamicResource BorderBrush}"
                                 BorderThickness="1"
-                                CornerRadius="8"
+                                CornerRadius="{StaticResource RadiusControl}"
                                 Padding="10">
                             <StackPanel>
                                 <TextBlock Text="Proteção Ativa" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold" />
@@ -288,7 +288,7 @@
                                 Background="{DynamicResource WarnSoftBrush}"
                                 BorderBrush="{DynamicResource WarnBrush}"
                                 BorderThickness="1"
-                                CornerRadius="10"
+                                CornerRadius="{StaticResource RadiusCard}"
                                 Padding="14,10"
                                 Margin="0,0,0,12">
                             <Grid>
@@ -316,7 +316,7 @@
                                 Background="{DynamicResource Surface2Brush}"
                                 BorderBrush="{DynamicResource AccentBrush}"
                                 BorderThickness="1"
-                                CornerRadius="10"
+                                CornerRadius="{StaticResource RadiusCard}"
                                 Padding="16,14"
                                 Margin="0,0,0,12">
                             <Grid>
@@ -351,7 +351,7 @@
                                 Background="{DynamicResource Surface2Brush}"
                                 BorderBrush="{DynamicResource AccentBrush}"
                                 BorderThickness="1"
-                                CornerRadius="10"
+                                CornerRadius="{StaticResource RadiusCard}"
                                 Padding="16,14"
                                 Margin="0,0,0,12">
                             <Grid>
@@ -390,7 +390,7 @@
                                 Background="{DynamicResource Surface2Brush}"
                                 BorderBrush="{DynamicResource BorderBrush}"
                                 BorderThickness="1"
-                                CornerRadius="10"
+                                CornerRadius="{StaticResource RadiusCard}"
                                 Padding="10,7"
                                 Margin="0,0,0,12">
                             <Grid>
@@ -402,7 +402,7 @@
                                     <RadioButton x:Name="FilterOptional" Content="Opcionais" Style="{StaticResource FilterChipStyle}" Checked="OnScanFilterChanged" AutomationProperties.Name="Filtro: opcionais" />
                                 </StackPanel>
 
-                                <Border Background="{DynamicResource OkSoftBrush}" CornerRadius="6" Padding="8,3" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Border Background="{DynamicResource OkSoftBrush}" CornerRadius="{StaticResource RadiusBadge}" Padding="8,3" HorizontalAlignment="Right" VerticalAlignment="Center">
                                     <TextBlock Text="Authenticode Obrigatório" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{DynamicResource OkBrush}" />
                                 </Border>
                             </Grid>
@@ -418,7 +418,7 @@
                                                     Background="{DynamicResource Surface2Brush}"
                                                     BorderBrush="{DynamicResource BorderBrush}"
                                                     BorderThickness="1"
-                                                    CornerRadius="10"
+                                                    CornerRadius="{StaticResource RadiusCard}"
                                                     Padding="14,11"
                                                     Margin="0,0,0,8">
                                                 <Grid>
@@ -434,11 +434,11 @@
                                                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                                             <TextBlock Text="{Binding SourceLabel}" FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                                             <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                                                                    CornerRadius="5" Padding="7,1" Margin="0,0,6,0">
+                                                                    CornerRadius="{StaticResource RadiusBadge}" Padding="7,1" Margin="0,0,6,0">
                                                                 <TextBlock Text="{Binding PriorityLabel}" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" />
                                                             </Border>
                                                             <Border Visibility="{Binding IsWhql, Converter={StaticResource BoolToVis}}"
-                                                                    Background="{DynamicResource OkSoftBrush}" CornerRadius="5" Padding="7,1">
+                                                                    Background="{DynamicResource OkSoftBrush}" CornerRadius="{StaticResource RadiusBadge}" Padding="7,1">
                                                                 <TextBlock Text="WHQL" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{DynamicResource OkBrush}" />
                                                             </Border>
                                                         </StackPanel>
@@ -493,7 +493,7 @@
                                     Background="{DynamicResource Surface2Brush}"
                                     BorderBrush="{DynamicResource BorderBrush}"
                                     BorderThickness="1"
-                                    CornerRadius="10"
+                                    CornerRadius="{StaticResource RadiusCard}"
                                     Padding="28"
                                     VerticalAlignment="Top">
                                 <StackPanel HorizontalAlignment="Center" MaxWidth="440">
@@ -568,7 +568,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
 
-                            <Border Grid.Column="0" Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="8">
+                            <Border Grid.Column="0" Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="8">
                                 <Grid>
                                     <ListBox x:Name="InventoryListBox" ItemsSource="{Binding VisibleInventoryRows}"
                                              Background="Transparent" BorderThickness="0"
@@ -589,7 +589,7 @@
                                                             <TextBlock Text="{Binding Subtitle}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
                                                         </StackPanel>
                                                         <Border Grid.Column="1" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                                                                CornerRadius="5" Padding="7,2" VerticalAlignment="Center" Margin="8,0,0,0">
+                                                                CornerRadius="{StaticResource RadiusBadge}" Padding="7,2" VerticalAlignment="Center" Margin="8,0,0,0">
                                                             <TextBlock Text="{Binding StatusText}" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" />
                                                         </Border>
                                                     </Grid>
@@ -608,7 +608,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Grid.Column="2" Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="16">
+                            <Border Grid.Column="2" Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="16">
                                 <Grid>
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
@@ -626,7 +626,7 @@
                                         <TextBlock x:Name="DetailInf" Text="{Binding SelectedDetail.Inf, FallbackValue=INF: -}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeBody}" />
                                     </StackPanel>
 
-                                    <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10">
+                                    <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusControl}" Padding="10">
                                         <TextBox x:Name="DetailHardwareIdsBox" Text="{Binding SelectedDetail.HardwareIds}"
                                                  IsReadOnly="True" TextWrapping="Wrap"
                                                  Background="Transparent" BorderThickness="0"
@@ -683,7 +683,7 @@
                                 <ItemsControl x:Name="HistoryItemsControl" ItemsSource="{Binding HistoryRows}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border Height="60" Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14,11" Margin="0,0,0,8">
+                                            <Border Height="60" Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="14,11" Margin="0,0,0,8">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*" />
@@ -732,7 +732,7 @@
                             <TextBlock Text="Tema visual, inicialização automática com o Windows e políticas de proteção"
                                        FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,16" />
 
-                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
+                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="14" Margin="0,0,0,10">
                                 <Grid>
                                     <StackPanel>
                                         <TextBlock Text="Tema da Interface" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
@@ -749,7 +749,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
+                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="14" Margin="0,0,0,10">
                                 <Grid>
                                     <StackPanel>
                                         <TextBlock Text="Iniciar automaticamente com o Windows" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
@@ -761,7 +761,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
+                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="14" Margin="0,0,0,10">
                                 <Grid>
                                     <StackPanel>
                                         <TextBlock Text="Executar verificação inicial ao abrir" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
@@ -773,7 +773,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
+                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="14" Margin="0,0,0,10">
                                 <Grid>
                                     <StackPanel>
                                         <TextBlock Text="Backup e Ponto de Restauração automáticos" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
@@ -785,7 +785,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
+                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="14" Margin="0,0,0,10">
                                 <Grid>
                                     <StackPanel>
                                         <TextBlock Text="Consultar Windows Update online" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
@@ -797,7 +797,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
+                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="14" Margin="0,0,0,10">
                                 <Grid>
                                     <StackPanel>
                                         <TextBlock Text="Incluir Microsoft Update Catalog" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
@@ -809,7 +809,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
+                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="14" Margin="0,0,0,10">
                                 <Grid>
                                     <StackPanel>
                                         <TextBlock Text="Incluir componentes opcionais em 'Atualizar Todos'" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
@@ -821,7 +821,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
+                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="14" Margin="0,0,0,10">
                                 <StackPanel>
                                     <TextBlock Text="Itens ignorados" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
                                     <TextBlock Text="Dispositivos, Hardware IDs ou pacotes excluídos das recomendações. As alterações valem para o próximo scan."
@@ -865,7 +865,7 @@
                                     <ItemsControl ItemsSource="{Binding IgnoredRows}" Margin="0,10,0,0">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,6">
+                                                <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusControl}" Padding="10,8" Margin="0,0,0,6">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*"/>
@@ -891,7 +891,7 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
+                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="14" Margin="0,0,0,10">
                                 <StackPanel>
                                     <TextBlock Text="Retenção &amp; Limpeza" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
                                     <TextBlock Text="Define por quantos dias cache e downloads temporários são mantidos e o máximo de backups. Backups com rollback disponível nunca são removidos."
@@ -931,7 +931,7 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
+                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="14" Margin="0,0,0,10">
                                 <StackPanel>
                                     <TextBlock Text="Privacidade &amp; LGPD" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
                                     <TextBlock Text="Exporte histórico, ignorados e backups em JSON ou apague os dados locais (histórico, ignorados, cache e logs)."
@@ -967,7 +967,7 @@
                             Background="{DynamicResource Surface3Brush}"
                             BorderBrush="{DynamicResource BorderStrongBrush}"
                             BorderThickness="1"
-                            CornerRadius="10"
+                            CornerRadius="{StaticResource RadiusCard}"
                             Padding="14,10"
                             Panel.ZIndex="20">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -996,7 +996,7 @@
                     Background="{DynamicResource Surface2Brush}"
                     BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="0,1,0,0"
-                    CornerRadius="0,0,12,12"
+                    CornerRadius="{StaticResource RadiusWindowBottom}"
                     Padding="14,0">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -1035,7 +1035,7 @@
                         Background="{DynamicResource Surface2Brush}"
                         BorderBrush="{DynamicResource BorderStrongBrush}"
                         BorderThickness="1"
-                        CornerRadius="12"
+                        CornerRadius="{StaticResource RadiusWindow}"
                         Padding="20">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -1059,7 +1059,7 @@
                                 Background="{DynamicResource SurfaceBrush}"
                                 BorderBrush="{DynamicResource BorderBrush}"
                                 BorderThickness="1"
-                                CornerRadius="10"
+                                CornerRadius="{StaticResource RadiusCard}"
                                 Padding="12,10"
                                 Margin="0,0,0,12">
                             <StackPanel>
@@ -1082,7 +1082,7 @@
                                 Background="{DynamicResource SurfaceBrush}"
                                 BorderBrush="{DynamicResource BorderBrush}"
                                 BorderThickness="1"
-                                CornerRadius="10"
+                                CornerRadius="{StaticResource RadiusCard}"
                                 Padding="8">
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <ItemsControl x:Name="UpdatePlanItemsControl" ItemsSource="{Binding UpdatePlanItems}">
@@ -1091,7 +1091,7 @@
                                             <Border Background="{DynamicResource Surface2Brush}"
                                                     BorderBrush="{DynamicResource BorderBrush}"
                                                     BorderThickness="1"
-                                                    CornerRadius="8"
+                                                    CornerRadius="{StaticResource RadiusControl}"
                                                     Padding="10,8"
                                                     Margin="0,0,0,6">
                                                 <Grid>
@@ -1127,7 +1127,7 @@
                                                     </StackPanel>
                                                     <Border Grid.Column="2" Background="{DynamicResource SurfaceBrush}"
                                                             BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                                                            CornerRadius="5" Padding="7,2" VerticalAlignment="Center">
+                                                            CornerRadius="{StaticResource RadiusBadge}" Padding="7,2" VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding ActionLabel}"
                                                                    FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" />
                                                     </Border>
@@ -1168,7 +1168,7 @@
                 <Border Background="{DynamicResource SurfaceBrush}"
                         BorderBrush="{DynamicResource BorderStrongBrush}"
                         BorderThickness="1"
-                        CornerRadius="12"
+                        CornerRadius="{StaticResource RadiusWindow}"
                         Padding="28,24"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center">

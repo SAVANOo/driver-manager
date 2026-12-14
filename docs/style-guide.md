@@ -41,7 +41,7 @@
 > **Fonte única:** os temas `Themes/DarkTheme.xaml` e `Themes/LightTheme.xaml` devem espelhar exatamente esta tabela (teste `ThemeTokenParityTests`).
 
 ## 3. Raios Concêntricos & Regras Anti-AI-Slop (`Rule 8.0`)
-- **Raios:** Janela (`12px`), Painéis/Cards (`10px`), Botões/Itens (`8px`), Badges (`6px`).
+- **Raios:** Janela (`RadiusWindow` = `12px`), Painéis/Cards (`RadiusCard` = `10px`), Botões/Itens/Controles (`RadiusControl` = `8px`), Badges/Chips (`RadiusBadge` = `6px`). Tokens declarados em `Themes/Controls.xaml`; `RadiusWindowTop`/`RadiusWindowBottom` cobrem o chrome superior/inferior. Valores literais de `CornerRadius` são proibidos no XAML (`RadiusTokenTests`).
 - **Proibido:** emojis em UI, gradientes roxos, glow neon, botões "Ignorar" redundantes nas linhas de atualização.
 - **Diferenciação clara:** todo item no Scanner exibe selo explícito **`Essencial`** ou **`Opcional`** além de **`WHQL`** quando aplicável.
 

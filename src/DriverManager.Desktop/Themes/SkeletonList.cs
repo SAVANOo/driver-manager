@@ -169,7 +169,7 @@ public sealed class SkeletonList : StackPanel
         {
             Height = RowHeight,
             Margin = new Thickness(0, 0, 0, RowGap),
-            CornerRadius = card ? new CornerRadius(10) : new CornerRadius(0),
+            CornerRadius = card ? ResolveRadius("RadiusCard") : default,
             BorderThickness = card ? new Thickness(1) : new Thickness(0),
             Padding = card ? new Thickness(14, 11, 14, 11) : new Thickness(8, 5, 8, 5),
             SnapsToDevicePixels = true
@@ -197,7 +197,7 @@ public sealed class SkeletonList : StackPanel
         grid.Children.Add(textColumn);
 
         var badge = BuildBar(BadgeWidth, 20);
-        badge.CornerRadius = new CornerRadius(6);
+        badge.CornerRadius = ResolveRadius("RadiusBadge");
         badge.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(badge, 1);
         grid.Children.Add(badge);
@@ -212,10 +212,13 @@ public sealed class SkeletonList : StackPanel
         {
             Width = width,
             Height = height,
-            CornerRadius = new CornerRadius(4),
+            CornerRadius = ResolveRadius("RadiusBadge"),
             HorizontalAlignment = HorizontalAlignment.Left
         };
         bar.SetResourceReference(Border.BackgroundProperty, "Surface3Brush");
         return bar;
     }
+
+    private static CornerRadius ResolveRadius(string tokenKey) =>
+        Application.Current?.TryFindResource(tokenKey) is CornerRadius radius ? radius : default;
 }
