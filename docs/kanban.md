@@ -1,4 +1,4 @@
-# Kanban — driver-manager
+﻿# Kanban — driver-manager
 
 > **Rule 3.2:** cada cartão tem ID, prioridade (`P0`/`P1`/`P2`), descrição acionável e critério de verificação objetivo.
 > **Regra de fluxo:** um cartão por commit/PR (`Rule 3.3`, `Rule 3.7`). Só vai para **Concluído** com evidência do critério + `dotnet build`/`dotnet test` verdes (`Rule 5.6`).
@@ -21,9 +21,9 @@
 | `PROD` | Paridade CLI↔Desktop, tray, progresso, export, agenda | 11 | 1 | 6 | 4 |
 | `DIST` | Launcher/atalho, publish self-contained, assinatura | 6 | 1 | 3 | 2 |
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
-| **Total** | | **92** | **20** | **41** | **28** |
+| **Total** | | **92** | **21** | **42** | **29** |
 
-> **Progresso:** 92 cartões concluídos (21 de 21 P0, 42 P1, 29 P2) · 1 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 92 cartões concluídos (21 P0, 42 P1, 29 P2) · 0 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
