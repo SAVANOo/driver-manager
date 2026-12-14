@@ -1,4 +1,4 @@
-<Window x:Class="DriverManager.Desktop.MessageDialog"
+﻿<Window x:Class="DriverManager.Desktop.MessageDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Driver Manager"
@@ -22,7 +22,7 @@
     <Border Background="{DynamicResource Surface2Brush}"
             BorderBrush="{DynamicResource BorderStrongBrush}"
             BorderThickness="1"
-            CornerRadius="12"
+            CornerRadius="{StaticResource RadiusWindow}"
             Padding="22">
         <Grid>
             <Grid.RowDefinitions>
