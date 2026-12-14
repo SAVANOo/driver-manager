@@ -21,6 +21,8 @@
     <sys:String x:Key="HistoryLoadingDescription">Lendo operações, backups e pontos de restauração salvos.</sys:String>
     <sys:String x:Key="EmptyHistoryTitle">Nenhuma operação registrada</sys:String>
     <sys:String x:Key="EmptyHistoryDescription">Atualizações, backups e rollbacks aparecerão aqui após a primeira operação.</sys:String>
+    <sys:String x:Key="EmptyHistoryFilteredTitle">Nenhuma operação neste filtro</sys:String>
+    <sys:String x:Key="EmptyHistoryFilteredDescription">Ajuste a busca por dispositivo ou o filtro de status para ver o histórico completo.</sys:String>
     <sys:String x:Key="HistoryErrorTitle">Falha ao carregar histórico</sys:String>
     <sys:String x:Key="ScanErrorTitle">Falha na verificação</sys:String>
     <sys:String x:Key="DiagnosticsSummary">Hardware: {0} ms · Total do scan: {1} ms</sys:String>

@@ -307,6 +307,25 @@ public partial class MainWindow : Window
         _ = RunSafeAsync(() => _vm.RefreshInventoryAsync(), "ui.inventory");
     private void OnInventorySelectionChanged(object sender, SelectionChangedEventArgs e) =>
         _vm.SelectInventory(InventoryListBox.SelectedItem as InventoryRow);
+    private void OnHistoryFilterChanged(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializingControls || HistorySearchBox is null || HistoryStatusCombo is null)
+        {
+            return;
+        }
+
+        string statusTag = HistoryStatusCombo.SelectedItem is ComboBoxItem { Tag: string tag }
+            ? tag
+            : string.Empty;
+        _vm.SetHistoryFilter(HistorySearchBox.Text, statusTag);
+    }
+    private void OnHistoryDetailsClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: HistoryRow row })
+        {
+            _vm.SelectHistory(row);
+        }
+    }
     private void OnApplySingleClick(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: ScanCandidateRow row })

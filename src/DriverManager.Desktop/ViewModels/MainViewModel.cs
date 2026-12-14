@@ -43,6 +43,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private readonly IExportService _exportService;
     private readonly Action<Action> _dispatch;
     private readonly ScanFilterState _filters = new(ResourceStringProvider.Instance);
+    private readonly HistoryFilterState _historyFilters = new();
 
     private AppSettings _settings;
     private List<ScanCandidateRow> _allScanRows = [];
@@ -71,7 +72,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private int _inventoryRowCount;
     private IReadOnlyList<ScanCandidateRow> _visibleScanRows = [];
     private IReadOnlyList<InventoryRow> _visibleInventoryRows = [];
+    private IReadOnlyList<HistoryRow> _allHistoryRows = [];
     private IReadOnlyList<HistoryRow> _historyRows = [];
+    private HistoryDetail? _selectedHistory;
     private ScanEmptyState _emptyState = new(false, string.Empty, string.Empty);
     private StateViewState _scanState = StateViewState.Hidden;
     private StateViewState _inventoryState = StateViewState.Hidden;
@@ -298,6 +301,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
         private set => Set(ref _historyRows, value);
     }
 
+    public HistoryDetail? SelectedHistory
+    {
+        get => _selectedHistory;
+        private set => Set(ref _selectedHistory, value);
+    }
+
     public ScanEmptyState EmptyState
     {
         get => _emptyState;
@@ -487,6 +496,20 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _filters.InventorySearch = search ?? string.Empty;
         _filters.FaultyOnly = faultyOnly;
         RefreshInventoryPresentation();
+    }
+
+    public void SetHistoryFilter(string search, string? statusTag)
+    {
+        _historyFilters.DeviceSearch = search ?? string.Empty;
+        _historyFilters.Status = Enum.TryParse<OperationStatus>(statusTag, ignoreCase: true, out OperationStatus parsed)
+            ? parsed
+            : null;
+        RefreshHistoryPresentation();
+    }
+
+    public void SelectHistory(HistoryRow? row)
+    {
+        SelectedHistory = row is null ? null : HistoryDetail.FromEntry(row.Entry);
     }
 
     public void SelectInventory(InventoryRow? row)
@@ -1065,7 +1088,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 return false;
             }
 
+            _allHistoryRows = [];
             HistoryRows = [];
+            SelectedHistory = null;
             IgnoredRows = [];
             _hasHistoryLoaded = true;
             _historyError = string.Empty;
@@ -1327,7 +1352,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             IReadOnlyList<UpdateHistoryEntry> entries = await Task.Run(
                 () => _services.Repository.GetHistoryAsync(50));
-            HistoryRows = entries.Select(HistoryRow.FromEntry).ToList();
+            _allHistoryRows = entries.Select(HistoryRow.FromEntry).ToList();
             _hasHistoryLoaded = true;
             _historyError = string.Empty;
         }
@@ -1487,6 +1512,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     private void RefreshHistoryPresentation()
     {
+        IReadOnlyList<HistoryRow> filtered = _historyFilters.VisibleHistoryRows(_allHistoryRows);
+        HistoryRows = filtered;
+
         if (IsHistorySkeletonVisible)
         {
             HistoryState = StateViewState.Loading(
@@ -1497,11 +1525,17 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             HistoryState = StateViewState.Error(Strings.Get("HistoryErrorTitle"), _historyError);
         }
-        else if (HistoryRows.Count == 0)
+        else if (_allHistoryRows.Count == 0)
         {
             HistoryState = StateViewState.Empty(
                 Strings.Get("EmptyHistoryTitle"),
                 Strings.Get("EmptyHistoryDescription"));
+        }
+        else if (filtered.Count == 0)
+        {
+            HistoryState = StateViewState.Empty(
+                Strings.Get("EmptyHistoryFilteredTitle"),
+                Strings.Get("EmptyHistoryFilteredDescription"));
         }
         else
         {
