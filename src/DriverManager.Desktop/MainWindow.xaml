@@ -640,10 +640,11 @@
                     <Grid x:Name="ViewBackup" Visibility="Collapsed" Margin="22,20">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
 
-                        <Grid Grid.Row="0" Margin="0,0,0,14">
+                        <Grid Grid.Row="0" Margin="0,0,0,12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -669,52 +670,109 @@
                             </StackPanel>
                         </Grid>
 
-                        <Grid Grid.Row="1">
-                            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                <ItemsControl x:Name="HistoryItemsControl" ItemsSource="{Binding HistoryRows}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border Height="60" Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="14,11" Margin="0,0,0,8">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="210" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Entry.DeviceName}" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
-                                                        <TextBlock FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0">
-                                                            <Run Text="{Binding DateText, Mode=OneWay}" />
-                                                            <Run Text=" · " />
-                                                            <Run Text="{Binding Entry.Status, Mode=OneWay}" />
-                                                        </TextBlock>
-                                                    </StackPanel>
-                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding PreviousVersionText}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" />
-                                                        <TextBlock Text=" → " FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" />
-                                                        <TextBlock Text="{Binding NewVersionText}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeBody}" />
-                                                    </StackPanel>
-                                                    <Button Grid.Column="2" Content="Restaurar Anterior"
-                                                            Style="{StaticResource SecondaryButtonStyle}"
-                                                            Visibility="{Binding Entry.RollbackAvailable, Converter={StaticResource BoolToVis}}"
-                                                            Tag="{Binding Entry.Id}" Click="OnRollbackClick" />
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </ScrollViewer>
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
+                            <TextBox x:Name="HistorySearchBox" Width="240" Style="{StaticResource CleanTextBoxStyle}"
+                                     AutomationProperties.Name="Buscar no histórico" AutomationProperties.HelpText="Filtra o historico por nome ou identificador do dispositivo"
+                                     TextChanged="OnHistoryFilterChanged" Margin="0,0,10,0"
+                                     ToolTip="Buscar por nome ou identificador do dispositivo" />
+                            <ComboBox x:Name="HistoryStatusCombo" Width="180" Height="34" Style="{StaticResource ThemedComboBoxStyle}"
+                                      AutomationProperties.Name="Filtrar histórico por status" AutomationProperties.HelpText="Filtra o historico pelo status da operacao"
+                                      SelectedIndex="0" SelectionChanged="OnHistoryFilterChanged">
+                                <ComboBoxItem Content="Todos os status" Tag="" />
+                                <ComboBoxItem Content="Sucesso" Tag="Success" />
+                                <ComboBoxItem Content="Falha" Tag="Failed" />
+                                <ComboBoxItem Content="Rollback" Tag="RolledBack" />
+                                <ComboBoxItem Content="Simulação" Tag="DryRun" />
+                            </ComboBox>
+                        </StackPanel>
 
-                            <!-- StateView reutilizável (UI-14): loading (skeleton), vazio e erro -->
-                            <themes:StateView State="{Binding HistoryState}">
-                                    <!-- Skeleton loader (Rule 5.7): mesma altura da linha real (60px) -->
-                                    <ScrollViewer VerticalScrollBarVisibility="Disabled"
-                                                  Visibility="{Binding IsHistorySkeletonVisible, Converter={StaticResource BoolToVis}}">
-                                        <themes:SkeletonList x:Name="HistorySkeleton"
-                                                             RowCount="4" RowHeight="60" RowGap="8" IsCard="True"
-                                                             AutomationProperties.Name="Carregando histórico de rollback" />
-                                    </ScrollViewer>
-                            </themes:StateView>
+                        <Grid Grid.Row="2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.4*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Grid Grid.Column="0">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl x:Name="HistoryItemsControl" ItemsSource="{Binding HistoryRows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Height="60" Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="14,11" Margin="0,0,0,8">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="170" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Entry.DeviceName}" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0">
+                                                                <Run Text="{Binding DateText, Mode=OneWay}" />
+                                                                <Run Text=" · " />
+                                                                <Run Text="{Binding StatusText, Mode=OneWay}" />
+                                                            </TextBlock>
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding PreviousVersionText}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" />
+                                                            <TextBlock Text=" → " FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" />
+                                                            <TextBlock Text="{Binding NewVersionText}" FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeBody}" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <Button Content="Detalhes" Style="{StaticResource SecondaryButtonStyle}"
+                                                                    AutomationProperties.Name="Ver detalhes da operação"
+                                                                    AutomationProperties.HelpText="Mostra notas, backup e horario da operacao selecionada"
+                                                                    Tag="{Binding}" Click="OnHistoryDetailsClick" Margin="0,0,8,0" />
+                                                            <Button Content="Restaurar Anterior"
+                                                                    Style="{StaticResource SecondaryButtonStyle}"
+                                                                    Visibility="{Binding Entry.RollbackAvailable, Converter={StaticResource BoolToVis}}"
+                                                                    Tag="{Binding Entry.Id}" Click="OnRollbackClick" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+
+                                <!-- StateView reutilizável (UI-14): loading (skeleton), vazio e erro -->
+                                <themes:StateView State="{Binding HistoryState}">
+                                        <!-- Skeleton loader (Rule 5.7): mesma altura da linha real (60px) -->
+                                        <ScrollViewer VerticalScrollBarVisibility="Disabled"
+                                                      Visibility="{Binding IsHistorySkeletonVisible, Converter={StaticResource BoolToVis}}">
+                                            <themes:SkeletonList x:Name="HistorySkeleton"
+                                                                 RowCount="4" RowHeight="60" RowGap="8" IsCard="True"
+                                                                 AutomationProperties.Name="Carregando histórico de rollback" />
+                                        </ScrollViewer>
+                                </themes:StateView>
+                            </Grid>
+
+                            <Border Grid.Column="2" Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusCard}" Padding="16">
+                                <StackPanel>
+                                    <TextBlock x:Name="HistoryDetailDevice" Text="{Binding SelectedHistory.DeviceName, FallbackValue=Selecione uma operação}"
+                                               FontSize="{StaticResource FontSizeTitle}" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,12" />
+                                    <TextBlock x:Name="HistoryDetailDate" Text="{Binding SelectedHistory.DateText, StringFormat=Data/hora: {0}, FallbackValue=-}"
+                                               FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular"
+                                               FontSize="{StaticResource FontSizeBody}" Margin="0,0,0,6" />
+                                    <TextBlock x:Name="HistoryDetailStatus" Text="{Binding SelectedHistory.StatusText, StringFormat=Status: {0}, FallbackValue=-}"
+                                               FontSize="{StaticResource FontSizeBody}" Margin="0,0,0,6" />
+                                    <TextBlock x:Name="HistoryDetailVersions" Text="{Binding SelectedHistory.VersionsText, StringFormat=Versões: {0}, FallbackValue=-}"
+                                               FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular"
+                                               FontSize="{StaticResource FontSizeBody}" Margin="0,0,0,6" />
+                                    <TextBlock x:Name="HistoryDetailBackup" Text="{Binding SelectedHistory.BackupText, StringFormat=Backup: {0}, FallbackValue=-}"
+                                               FontSize="{StaticResource FontSizeBody}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                                    <TextBlock x:Name="HistoryDetailRollback" Text="{Binding SelectedHistory.RollbackText, StringFormat=Rollback: {0}, FallbackValue=-}"
+                                               FontSize="{StaticResource FontSizeBody}" Margin="0,0,0,12" />
+                                    <TextBlock Text="Notas" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,4" />
+                                    <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusControl}" Padding="10">
+                                        <TextBox x:Name="HistoryDetailNotes" Text="{Binding SelectedHistory.NotesText, FallbackValue=-}"
+                                                 IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0"
+                                                 Foreground="{DynamicResource TextBrush}" FontSize="{StaticResource FontSizeBody}"
+                                                 VerticalScrollBarVisibility="Auto" MaxHeight="140" />
+                                    </Border>
+                                </StackPanel>
+                            </Border>
                         </Grid>
                     </Grid>
 
