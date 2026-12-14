@@ -8,6 +8,7 @@ public static class ThemeManager
     public const string DarkPreference = "dark";
     public const string LightPreference = "light";
     public const string SystemPreference = "system";
+    public const string HighContrastPreference = "highcontrast";
 
     private const string PersonalizeKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
     private const string AppsUseLightThemeValue = "AppsUseLightTheme";
@@ -17,6 +18,8 @@ public static class ThemeManager
     public static string CurrentTheme { get; private set; } = DarkPreference;
 
     internal static Func<string> WindowsThemeReader { get; set; } = ReadWindowsTheme;
+
+    internal static Func<bool> HighContrastReader { get; set; } = () => SystemParameters.HighContrast;
 
     public static string NormalizePreference(string? themeName) =>
         themeName?.Trim().ToLowerInvariant() switch
@@ -28,6 +31,11 @@ public static class ThemeManager
 
     public static string ResolveTheme(string preference)
     {
+        if (HighContrastReader())
+        {
+            return HighContrastPreference;
+        }
+
         string normalized = NormalizePreference(preference);
         return normalized == SystemPreference
             ? NormalizePreference(WindowsThemeReader())
@@ -60,17 +68,13 @@ public static class ThemeManager
     }
 
     /// <summary>
-    /// Reavalia o tema do Windows quando a preferência é "system".
+    /// Reavalia o tema efetivo: modo Alto Contraste do Windows tem prioridade
+    /// sobre a preferência salva, e "system" acompanha o tema do Windows.
     /// Retorna true se o tema efetivo mudou.
     /// </summary>
     public static bool RefreshSystemTheme()
     {
-        if (Preference != SystemPreference)
-        {
-            return false;
-        }
-
-        string resolved = ResolveTheme(SystemPreference);
+        string resolved = ResolveTheme(Preference);
         if (string.Equals(resolved, CurrentTheme, StringComparison.Ordinal))
         {
             return false;
@@ -82,9 +86,12 @@ public static class ThemeManager
 
     private static void ApplyResolvedTheme(string normalized)
     {
-        string uriString = normalized == LightPreference
-            ? "Themes/LightTheme.xaml"
-            : "Themes/DarkTheme.xaml";
+        string uriString = normalized switch
+        {
+            HighContrastPreference => "Themes/HighContrastTheme.xaml",
+            LightPreference => "Themes/LightTheme.xaml",
+            _ => "Themes/DarkTheme.xaml"
+        };
 
         CurrentTheme = normalized;
 
@@ -98,7 +105,8 @@ public static class ThemeManager
         ResourceDictionary? existingTheme = merged.FirstOrDefault(d =>
             d.Source is not null &&
             (d.Source.OriginalString.Contains("DarkTheme.xaml", StringComparison.OrdinalIgnoreCase) ||
-             d.Source.OriginalString.Contains("LightTheme.xaml", StringComparison.OrdinalIgnoreCase)));
+             d.Source.OriginalString.Contains("LightTheme.xaml", StringComparison.OrdinalIgnoreCase) ||
+             d.Source.OriginalString.Contains("HighContrastTheme.xaml", StringComparison.OrdinalIgnoreCase)));
 
         if (existingTheme is not null)
         {

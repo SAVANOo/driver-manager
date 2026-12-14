@@ -59,6 +59,7 @@ public partial class App : Application
         var settingsStore = new JsonSettingsStore();
         AppSettings settings = await settingsStore.LoadAsync();
         ThemeManager.ApplyTheme(settings.Theme);
+        SystemParameters.StaticPropertyChanged += OnSystemParametersChanged;
 
         var splash = new SplashWindow();
         splash.Show();
@@ -129,8 +130,17 @@ public partial class App : Application
         e.Handled = true;
     }
 
+    private void OnSystemParametersChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SystemParameters.HighContrast))
+        {
+            ThemeManager.RefreshSystemTheme();
+        }
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
+        SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
         AppLog.Info("desktop.exit", "Aplicação desktop encerrada.", new Dictionary<string, object?> { ["exitCode"] = e.ApplicationExitCode });
         _singleInstance?.Dispose();
         _logger?.Dispose();

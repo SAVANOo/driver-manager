@@ -6,10 +6,17 @@ namespace DriverManager.Tests.Desktop;
 public sealed class ThemeManagerTests : IDisposable
 {
     private readonly Func<string> _originalReader = ThemeManager.WindowsThemeReader;
+    private readonly Func<bool> _originalHighContrastReader = ThemeManager.HighContrastReader;
+
+    public ThemeManagerTests()
+    {
+        ThemeManager.HighContrastReader = static () => false;
+    }
 
     public void Dispose()
     {
         ThemeManager.WindowsThemeReader = _originalReader;
+        ThemeManager.HighContrastReader = _originalHighContrastReader;
         ThemeManager.ApplyTheme("dark");
     }
 

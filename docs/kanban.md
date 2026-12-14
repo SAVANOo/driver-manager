@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 49 cartões concluídos (21 de 21 P0, 24 P1, 4 P2) · 43 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 50 cartões concluídos (21 de 21 P0, 25 P1, 4 P2) · 42 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -50,7 +50,6 @@
 | `UI-12` | P2 | `UI` | Corrigir `WindowChrome`: maximização vs taskbar, snap layouts e duplo-clique no título | Maximizar em 1 e 2 monitores não cobre a taskbar; hover no botão maximizar mostra snap layouts; duplo-clique alterna estado |
 | `UI-13` | P2 | `UI` | Auditar raios concêntricos (12/10/8/6) e remover valores avulsos | `grep CornerRadius` usa apenas tokens; auditoria visual dark/light registrada no PR |
 | `UI-14` | P2 | `UI` | Unificar estados vazio/erro/loading em um controle reutilizável (`StateView`) | Os 3 estados do Scanner/Inventário/Histórico usam o mesmo controle; testes de ViewModel cobrem visibilidade e textos |
-| `A11Y-04` | P1 | `A11Y` | Suporte a alto contraste (`SystemParameters.HighContrast`): tema alternativo legível | Em modo Alto Contraste o app permanece utilizável (texto/foco/badges legíveis); screenshot comparativo |
 | `SEC-05` | P1 | `SEC` | Isolar scraping: `HttpClient` dedicado com timeout/tamanho máximo, allowlist `catalog.update.microsoft.com` e limite de paginação | Testes de provedor com handler falso cobrem timeout, corpo grande e host inválido; cache continua funcionando |
 | `SEC-07` | P1 | `SEC` | Auditoria append-only (`operations.log` JSONL) com `correlationId`, operação, resultado e versão | Toda operação de escrita gera linha no log; teste valida campos e ausência de secrets/caminhos sensíveis |
 | `SEC-08` | P1 | `SEC` | Privacidade (LGPD): exportar e apagar histórico/backups/ignorados (`privacy export\ | erase` + botões na UI) |
@@ -160,3 +159,4 @@
 | `UI-09` | P1 | `UI` | Tema "Seguir o sistema" e reação a mudança de tema do Windows em runtime | `ThemeManager` com preferência `system` (lê `AppsUseLightTheme` do registro) + `WM_SETTINGCHANGE` (`0x001A`) no `MainWindow` chama `RefreshSystemTheme()`; combo com 3 opções (`dark`/`light`/`system`) e persistência em `settings.json`; `ThemeManagerTests` (5) + `dotnet build -c Release` 0 warnings + `dotnet test -c Release` 225 verdes |
 | `UI-10` | P1 | Auditoria de contraste WCAG AA nos 2 temas (`Muted`/`AccentText`/badges) | Tabela de contraste calculada em `docs/style-guide.md` §5 (21 pares texto/fundo, todos ≥ 4.5:1; sem textos grandes); tokens corrigidos (`Dark`: `Accent #D43C3C`, `Danger #F27C7C`; `Light`: `Ok #127436`, `Warn #A64B08`, `Danger #BE2E2E`); `WcagContrastTests` (2) + `dotnet test` 227 verdes |
 | `A11Y-03` | P1 | Anunciar mudanças de status (fim de scan, erro, progresso) via `AutomationPeer.RaiseNotificationEvent` | `MainViewModel` emite `StatusAnnouncementRequested` (`Completed`/`Error`/`Cancelled`/`Progress` em marcos de 25%); `StatusAnnouncementRegion` + `StatusAnnouncementAutomationPeer` chamam `RaiseNotificationEvent`; `StatusAnnouncementTests` (6) + teste manual com Narrator documentado em `docs/a11y-03-status-announcements.md`; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 233 verdes |
+| `A11Y-04` | P1 | Suporte a alto contraste (`SystemParameters.HighContrast`): tema alternativo legível | `HighContrastTheme.xaml` (fundo `#000000`, texto `#FFFFFF`, foco/acento `#FFFF00`, badges verde/amarelo/vermelho) aplicado com prioridade sobre a preferência salva e reação ao vivo via `SystemParameters.StaticPropertyChanged` (`HighContrast`) + `WM_SETTINGCHANGE`; `HighContrastThemeTests` (7: override, toggle on/off, paridade de tokens, 21 pares ≥ 7:1 WCAG AAA, startup e style guide) + `ThemeManagerTests` (6); screenshots comparativos em `.goal/evidence/a11y04/dark.png` e `high-contrast.png` (janela principal legível em HC); `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 259 verdes |

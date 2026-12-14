@@ -1,0 +1,24 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Alto Contraste (Windows High Contrast / SystemParameters.HighContrast) -->
+    <!-- Fundo preto puro, texto branco e acento amarelo: contraste >= 7:1 em todos os pares. -->
+    <SolidColorBrush x:Key="BgBrush" Color="#000000" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#000000" />
+    <SolidColorBrush x:Key="Surface2Brush" Color="#000000" />
+    <SolidColorBrush x:Key="Surface3Brush" Color="#1A1A1A" />
+    <SolidColorBrush x:Key="BorderBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="#FFFF00" />
+    <SolidColorBrush x:Key="TextBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="MutedBrush" Color="#E6E6E6" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#FFFF00" />
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#FFE600" />
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#000000" />
+    <SolidColorBrush x:Key="AccentTextBrush" Color="#FFFF00" />
+    <SolidColorBrush x:Key="BtnInkBrush" Color="#000000" />
+    <SolidColorBrush x:Key="OkBrush" Color="#00FF00" />
+    <SolidColorBrush x:Key="OkSoftBrush" Color="#000000" />
+    <SolidColorBrush x:Key="WarnBrush" Color="#FFFF00" />
+    <SolidColorBrush x:Key="WarnSoftBrush" Color="#000000" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#FF8A8A" />
+    <SolidColorBrush x:Key="DangerSoftBrush" Color="#000000" />
+</ResourceDictionary>
