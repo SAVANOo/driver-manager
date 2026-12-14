@@ -25,6 +25,9 @@ public sealed class DoctorServiceTests
         Assert.Equal(DoctorStatus.Ok, report.Fonts.Status);
         Assert.Equal(DoctorStatus.Ok, report.Network.Status);
         Assert.Equal(DoctorStatus.Ok, report.Autostart.Status);
+        Assert.Equal(DoctorStatus.Ok, report.Binary.Status);
+        Assert.Equal("abc123", report.Binary.Sha256);
+        Assert.Equal("Valid", report.Binary.AuthenticodeStatus);
     }
 
     [Fact]
@@ -37,7 +40,8 @@ public sealed class DoctorServiceTests
             new FakeDatabaseProbe(new DoctorDatabaseResult(true, 2, 2, false, DoctorStatus.Error, "corrompido")),
             new FakeFontProbe(new DoctorCheckResult(DoctorStatus.Warning, "fonte ausente")),
             new FakeNetworkProbe(new DoctorCheckResult(DoctorStatus.Warning, "offline")),
-            new FakeStartupManager(true));
+            new FakeStartupManager(true),
+            new FakeBinaryProbe(new DoctorBinaryResult("x.exe", "abc123", "Valid", DoctorStatus.Ok, "ok")));
 
         DoctorReport report = await service.CreateReportAsync();
 
@@ -48,6 +52,48 @@ public sealed class DoctorServiceTests
         Assert.Equal(DoctorStatus.Warning, report.Fonts.Status);
         Assert.Equal(DoctorStatus.Warning, report.Network.Status);
         Assert.Equal(DoctorStatus.Ok, report.Autostart.Status);
+        Assert.Equal(DoctorStatus.Ok, report.Binary.Status);
+    }
+
+    [Fact]
+    public async Task CreateReport_WithInvalidBinarySignature_IsolatesErrorAndMarksUnhealthy()
+    {
+        DoctorService service = new(
+            "0.5.0",
+            new FakePrivilegeChecker(true),
+            new FakePnpDataSource(5),
+            new FakeDatabaseProbe(new DoctorDatabaseResult(true, 2, 2, true, DoctorStatus.Ok, "ok")),
+            new FakeFontProbe(new DoctorCheckResult(DoctorStatus.Ok, "ok")),
+            new FakeNetworkProbe(new DoctorCheckResult(DoctorStatus.Ok, "ok")),
+            new FakeStartupManager(true),
+            new FakeBinaryProbe(new DoctorBinaryResult("x.exe", "deadbeef", "Invalid", DoctorStatus.Error, "bad")));
+
+        DoctorReport report = await service.CreateReportAsync();
+
+        Assert.False(report.Healthy);
+        Assert.Equal(DoctorStatus.Error, report.Binary.Status);
+        Assert.Equal("Invalid", report.Binary.AuthenticodeStatus);
+        Assert.Equal("deadbeef", report.Binary.Sha256);
+    }
+
+    [Fact]
+    public async Task CreateReport_WithThrowingBinaryProbe_IsolatesAsWarning()
+    {
+        DoctorService service = new(
+            "0.5.0",
+            new FakePrivilegeChecker(true),
+            new FakePnpDataSource(5),
+            new FakeDatabaseProbe(new DoctorDatabaseResult(true, 2, 2, true, DoctorStatus.Ok, "ok")),
+            new FakeFontProbe(new DoctorCheckResult(DoctorStatus.Ok, "ok")),
+            new FakeNetworkProbe(new DoctorCheckResult(DoctorStatus.Ok, "ok")),
+            new FakeStartupManager(true),
+            new ThrowingBinaryProbe());
+
+        DoctorReport report = await service.CreateReportAsync();
+
+        Assert.True(report.Healthy);
+        Assert.Equal(DoctorStatus.Warning, report.Binary.Status);
+        Assert.Contains("InvalidOperationException", report.Binary.Summary, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -70,6 +116,23 @@ public sealed class DoctorServiceTests
         Assert.Contains("\"fonts\"", json, StringComparison.Ordinal);
         Assert.Contains("\"network\"", json, StringComparison.Ordinal);
         Assert.Contains("\"autostart\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"binary\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"sha256\": \"abc123\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"authenticodeStatus\": \"Valid\"", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task DoctorCommand_WithBinary_ReportsHashAndAuthenticodeInHumanOutput()
+    {
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+
+        int exitCode = await DoctorCommand.RunAsync([], CreateService(), output, error);
+
+        Assert.Equal(0, exitCode);
+        string text = output.ToString();
+        Assert.Contains("sha256=abc123", text, StringComparison.Ordinal);
+        Assert.Contains("authenticode=Valid", text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -82,7 +145,8 @@ public sealed class DoctorServiceTests
             new FakeDatabaseProbe(new DoctorDatabaseResult(false, null, 2, null, DoctorStatus.Warning, "ausente")),
             new FakeFontProbe(new DoctorCheckResult(DoctorStatus.Ok, "ok")),
             new FakeNetworkProbe(new DoctorCheckResult(DoctorStatus.Ok, "ok")),
-            new FakeStartupManager(false));
+            new FakeStartupManager(false),
+            new FakeBinaryProbe(new DoctorBinaryResult("x.exe", "abc123", "Valid", DoctorStatus.Ok, "ok")));
         using var output = new StringWriter();
         using var error = new StringWriter();
 
@@ -124,7 +188,8 @@ public sealed class DoctorServiceTests
             new FakeDatabaseProbe(new DoctorDatabaseResult(true, 2, 2, true, DoctorStatus.Ok, "ok")),
             new FakeFontProbe(new DoctorCheckResult(DoctorStatus.Ok, "ok")),
             new FakeNetworkProbe(new DoctorCheckResult(DoctorStatus.Ok, "ok")),
-            new FakeStartupManager(true));
+            new FakeStartupManager(true),
+            new FakeBinaryProbe(new DoctorBinaryResult("x.exe", "abc123", "Valid", DoctorStatus.Ok, "ok")));
 
     private sealed class FakePrivilegeChecker(bool isAdmin) : IPrivilegeChecker
     {
@@ -166,6 +231,18 @@ public sealed class DoctorServiceTests
     {
         public Task<DoctorCheckResult> CheckAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(result);
+    }
+
+    private sealed class FakeBinaryProbe(DoctorBinaryResult result) : IDoctorBinaryProbe
+    {
+        public Task<DoctorBinaryResult> InspectAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(result);
+    }
+
+    private sealed class ThrowingBinaryProbe : IDoctorBinaryProbe
+    {
+        public Task<DoctorBinaryResult> InspectAsync(CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("binary failed");
     }
 
     private sealed class FakeStartupManager(bool enabled) : IStartupManager

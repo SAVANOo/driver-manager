@@ -115,6 +115,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/publish.ps1 `
 Nunca commite PFX, senha ou chave privada (`Rule 4.1`). Em CI sem certificado
 configurado, use `-SkipSign` ou rode apenas `dotnet build`/`dotnet test`.
 
+### Publicação de hash e assinatura no release
+
+`scripts/publish.ps1` grava os dois dados no diretório de saída a cada release:
+
+- `dist/win-x64/SHA256SUMS.txt` — uma linha `<sha256>  <caminho-relativo>` por
+  executável (`Desktop/DriverManager.exe`, `Cli/DriverManager.Cli.exe`).
+- `dist/win-x64/release-info.json` — para cada artefato: `sha256`, `bytes`,
+  `version`, `signatureStatus` (`Valid`, `NotSigned`, ...), `signerSubject` e
+  `signerThumbprint`, além de `version`/`runtime` no topo.
+
 ### Verificação
 
 ```powershell
@@ -123,6 +133,44 @@ Get-AuthenticodeSignature dist\win-x64\Cli\DriverManager.Cli.exe | Format-List S
 # ou, se disponível:
 sigcheck.exe -accepteula -nobanner -q -h dist\win-x64\Desktop\DriverManager.exe
 ```
+
+### Validação manual documentada (`doctor`)
+
+O próprio executável publicado reporta o SHA-256 e o status Authenticode do
+binário em execução (`doctor` é somente leitura):
+
+```powershell
+dist\win-x64\Cli\DriverManager.Cli.exe doctor
+dist\win-x64\Cli\DriverManager.Cli.exe doctor --json
+```
+
+Saída humana esperada (exemplo de build assinado com certificado de
+desenvolvimento confiado):
+
+```text
+Binário: [Ok] Executável com assinatura Authenticode válida. sha256=<64 hex minúsculos> authenticode=Valid
+```
+
+No JSON, o campo `binary` traz `path`, `sha256`, `authenticodeStatus` e
+`status`. Mapeamento de status: `Valid` → `Ok`; `Unsigned`/`Unknown` →
+`Warning` (build local sem assinatura não marca o ambiente como falha);
+`Invalid` → `Error` (deixa `healthy=false` e exit code 1).
+
+Passo a passo de validação manual em uma release:
+
+1. Rode `scripts/publish.ps1` (sem `-SkipSign`).
+2. Execute `dist\win-x64\Cli\DriverManager.Cli.exe doctor --json` e copie
+   `binary.sha256` e `binary.authenticodeStatus`.
+3. Compare `binary.sha256` com a linha correspondente em
+   `dist/win-x64/SHA256SUMS.txt`, com `Get-FileHash -Algorithm SHA256` e com
+   `sha256` de `release-info.json` — os três devem ser idênticos.
+4. Compare `binary.authenticodeStatus` com `signatureStatus` de
+   `release-info.json` e com `Get-AuthenticodeSignature` — todos devem reportar
+   `Valid` (ou `NotSigned`/`Unsigned` quando `-SkipSign` foi usado).
+
+Evidência local (2026-12): `DriverManager.Cli.exe doctor --json` reportou
+`"binary": { "sha256": ..., "authenticodeStatus": "Unsigned", "status": "Warning" }`
+para o binário de build local, consistente com `Get-FileHash`.
 
 ## Observações
 

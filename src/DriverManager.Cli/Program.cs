@@ -110,7 +110,7 @@ static void PrintHelp()
           ignore      Gerencia dispositivos/pacotes ignorados
           privacy     Exporta ou apaga dados pessoais locais (LGPD)
           cleanup     Aplica retenção configurável (cache, downloads temporários e backups)
-          doctor      Diagnóstico somente leitura (versão, PnP, banco, fontes, rede, autostart)
+          doctor      Diagnóstico somente leitura (versão, PnP, banco, fontes, rede, autostart, binário)
 
         Opções globais:
           -h, --help      Exibe esta ajuda

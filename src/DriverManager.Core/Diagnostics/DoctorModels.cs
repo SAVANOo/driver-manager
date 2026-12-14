@@ -23,6 +23,14 @@ public sealed record DoctorDatabaseResult(
     DoctorStatus Status,
     string Summary);
 
+/// <summary>Resultado da verificação do próprio executável (SHA-256 e Authenticode).</summary>
+public sealed record DoctorBinaryResult(
+    string Path,
+    string Sha256,
+    string AuthenticodeStatus,
+    DoctorStatus Status,
+    string Summary);
+
 /// <summary>Relatório completo emitido pelo comando <c>driver-manager doctor</c>.</summary>
 public sealed record DoctorReport(
     string Version,
@@ -32,4 +40,5 @@ public sealed record DoctorReport(
     DoctorCheckResult Fonts,
     DoctorCheckResult Network,
     DoctorCheckResult Autostart,
+    DoctorBinaryResult Binary,
     bool Healthy);
