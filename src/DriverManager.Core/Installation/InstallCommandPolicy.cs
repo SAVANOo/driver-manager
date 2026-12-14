@@ -34,6 +34,9 @@ public static partial class InstallCommandPolicy
 
     private static readonly SearchValues<char> ForbiddenCharacters = SearchValues.Create("&|;<>^\"'`%!\r\n()");
 
+    /// <summary>
+    /// Executes the validate operation.
+    /// </summary>
     public static OperationResult<string> Validate(string? commandLine)
     {
         if (string.IsNullOrWhiteSpace(commandLine))
@@ -108,6 +111,9 @@ public static partial class InstallCommandPolicy
         return OperationResult.Success<string>(commandLine);
     }
 
+    /// <summary>
+    /// Executes the try validate operation.
+    /// </summary>
     public static bool TryValidate(string? commandLine, out string? reason)
     {
         OperationResult<string> result = Validate(commandLine);

@@ -10,6 +10,9 @@ namespace DriverManager.Core.Persistence;
 /// </summary>
 public static class SqliteSchema
 {
+    /// <summary>
+    /// Holds the current version value.
+    /// </summary>
     public const int CurrentVersion = 2;
 
     private static readonly IReadOnlyList<(int Version, string Sql)> Migrations =
@@ -65,6 +68,9 @@ public static class SqliteSchema
             """)
     ];
 
+    /// <summary>
+    /// Executes the get version operation asynchronously.
+    /// </summary>
     public static async Task<int> GetVersionAsync(SqliteConnection connection, CancellationToken cancellationToken = default)
     {
         await using SqliteCommand command = connection.CreateCommand();
@@ -73,6 +79,9 @@ public static class SqliteSchema
         return Convert.ToInt32(result, CultureInfo.InvariantCulture);
     }
 
+    /// <summary>
+    /// Executes the apply operation asynchronously.
+    /// </summary>
     public static async Task ApplyAsync(SqliteConnection connection, CancellationToken cancellationToken = default)
     {
         int currentVersion = await GetVersionAsync(connection, cancellationToken);

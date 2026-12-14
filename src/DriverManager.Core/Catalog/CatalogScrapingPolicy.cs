@@ -11,22 +11,49 @@ public sealed record CatalogScrapingPolicy
         "catalog.update.microsoft.com"
     ];
 
+    /// <summary>
+    /// Gets or sets the default.
+    /// </summary>
     public static CatalogScrapingPolicy Default { get; } = new();
 
+    /// <summary>
+    /// Gets or sets the allowed hosts.
+    /// </summary>
     public IReadOnlyCollection<string> AllowedHosts { get; init; } = DefaultAllowedHosts;
 
+    /// <summary>
+    /// Gets or sets the base uri.
+    /// </summary>
     public Uri BaseUri { get; init; } = new("https://catalog.update.microsoft.com/");
 
+    /// <summary>
+    /// Gets or sets the request timeout.
+    /// </summary>
     public TimeSpan RequestTimeout { get; init; } = TimeSpan.FromSeconds(15);
 
+    /// <summary>
+    /// Gets or sets the max response bytes.
+    /// </summary>
     public long MaxResponseBytes { get; init; } = 2L * 1024 * 1024;
 
+    /// <summary>
+    /// Gets or sets the max search pages.
+    /// </summary>
     public int MaxSearchPages { get; init; } = 3;
 
+    /// <summary>
+    /// Gets or sets the search page size.
+    /// </summary>
     public int SearchPageSize { get; init; } = 10;
 
+    /// <summary>
+    /// Gets or sets the max results per query.
+    /// </summary>
     public int MaxResultsPerQuery { get; init; } = 3;
 
+    /// <summary>
+    /// Executes the is host allowed operation.
+    /// </summary>
     public bool IsHostAllowed(Uri? uri)
     {
         if (uri is null || !uri.IsAbsoluteUri)

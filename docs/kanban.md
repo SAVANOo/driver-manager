@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 81 cartões concluídos (21 de 21 P0, 42 P1, 18 P2) · 12 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 82 cartões concluídos (21 de 21 P0, 42 P1, 19 P2) · 11 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -40,7 +40,6 @@
 
 | ID | Prioridade | Frente | Cartão | Critério de verificação |
 | --- | --- | --- | --- | --- |
-| `ARCH-10` | P2 | `ARCH` | Limpeza de `WmiHardwareScanner` (indentação, extração de método) e XML docs nos tipos públicos do `Core` | Build com `GenerateDocumentationFile` sem warnings CS1591 nos tipos públicos; diff sem mudança de comportamento |
 | `ARCH-11` | P2 | `ARCH` | Padronizar nomenclatura/arquivos (1 tipo por arquivo, nomes de interface/implementação consistentes) | Auditoria lista arquivos com múltiplos tipos; correção mecânica com build/testes verdes |
 | `TEST-06` | P2 | `TEST` | Fixtures versionadas reais do Update Catalog (5+ snapshots) e teste offline do parser | Parser testado contra fixtures em `tests/Fixtures/catalog/`; nenhum teste acessa a rede |
 | `OBS-04` | P2 | `OBS` | Exibir timings/falhas de provedor em uma tela "Diagnóstico" no Desktop | Tela lista provedor, tempo, status e último erro; dados vêm de `PERF-02`; screenshot/login documentado |
@@ -160,3 +159,4 @@
 | `SEC-09` | P2 | `SEC` | Publicar SHA-256 do executável e verificar assinatura do próprio binário no `doctor` | `IDoctorBinaryProbe`/`SelfBinaryDoctorProbe` + `DoctorBinaryResult` no Core: `doctor` (humano e `--json`, campo `binary`) reporta `sha256` e `authenticodeStatus` do executável em execução (mapeamento `Valid`→`Ok`, `Unsigned`/`Unknown`→`Warning`, `Invalid`→`Error`); `release-info.json`/`SHA256SUMS.txt` do `publish.ps1` publicam hash e status/signatário; validação manual documentada em `docs/distribution.md`; evidência local: `DriverManager.Cli.exe doctor --json` → `binary.sha256=f87808682c3fd202b480e7c02d2e290b22cb2911b7c94ffe03f60f625e6efc71` idêntico ao `Get-FileHash`, `authenticodeStatus=Unsigned`/`Warning`; `DoctorServiceTests` (+4) e `SelfBinaryDoctorProbeTests` (3); `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 397 verdes |
 | `ARCH-08` | P2 | `ARCH` | Revisar `VersionRankingEngine`/`VersionComparer`: eliminar ramos duplicados e usar tabelas/mapas (`Rule 6.5`) | `VersionRankingEngine` substitui o `switch` de classificação e os `if` de status/política por mapas estáticos (`BaseScores`, `DirectStatusClassifications`, `StabilitySourceBonuses`/`StabilitySignatureBonuses`/`LatestSignatureBonuses`, `PolicyBonuses`), com `FindMatch`/`IsDeviceIgnored`/`CreateCandidate` sem ramos duplicados; `VersionComparer` usa comparação única de vazios e `ParseToken`/`SegmentAt`; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 402 verdes (inclui `VersionComparerTests` e `VersionRankingEngineTests`) |
 | `ARCH-09` | P2 | `ARCH` | Eliminar `async void`: handlers retornam `Task`/usam comando com try-catch central | `SafeExecute.RunAsync` (Core/Diagnostics) centraliza try/catch com `GlobalExceptionHandler` e callback de mensagem segura; todos os handlers assíncronos de `MainWindow` viraram `void` disparando `RunSafeAsync`/`Task`, e o único `async void` restante é o top-level `App.OnStartup` que delega a `SafeExecute.RunAsync`; `SafeExecuteTests` (2) simulam exceção sem crash (log de erro, mensagem sem caminho interno) e caminho feliz; `grep -rn "async void" --include="*.cs" src tests --exclude-dir=obj --exclude-dir=bin` → apenas `App.xaml.cs:24`; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 404 verdes |
+| `ARCH-10` | P2 | `ARCH` | Limpeza de `WmiHardwareScanner` (indentação, extração de método) e XML docs nos tipos públicos do `Core` | `GenerateDocumentationFile=true` no `DriverManager.Core.csproj`; XML docs adicionadas nos tipos/membros públicos do Core (121 arquivos, 0 warnings CS1591); `WmiHardwareScanner` com indentação corrigida e extração de `ReadSourceAsync`/`BuildDriversByDeviceId`/`BuildItems`/`CreateItem`/`CompareItems` sem mudança de comportamento; `dotnet build DriverManager.sln --no-incremental` 0 warnings e `dotnet test DriverManager.sln --no-build` 404 verdes |

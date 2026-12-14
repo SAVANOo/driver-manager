@@ -6,6 +6,9 @@ namespace DriverManager.Core.Observability;
 /// </summary>
 public interface IAppLogger
 {
+    /// <summary>
+    /// Executes the log operation.
+    /// </summary>
     void Log(
         LogLevel level,
         string operation,

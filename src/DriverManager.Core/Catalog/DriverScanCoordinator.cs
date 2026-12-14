@@ -6,12 +6,31 @@ using System.Diagnostics;
 
 namespace DriverManager.Core.Catalog;
 
+/// <summary>
+/// Represents the scan progress record.
+/// </summary>
+/// <param name="Stage">The stage value.</param>
+/// <param name="Percentage">The percentage value.</param>
+/// <param name="DevicesScanned">The devices scanned value.</param>
+/// <param name="TotalDevices">The total devices value.</param>
+/// <summary>
+/// Represents the scan progress record.
+/// </summary>
 public sealed record ScanProgress(
     string Stage,
     int Percentage,
     int DevicesScanned,
     int TotalDevices);
 
+/// <summary>
+/// Represents the scan coordinator result record.
+/// </summary>
+/// <param name="Inventory">The inventory value.</param>
+/// <param name="Candidates">The candidates value.</param>
+/// <param name="Timings">The timings value.</param>
+/// <summary>
+/// Represents the scan coordinator result record.
+/// </summary>
 public sealed record ScanCoordinatorResult(
     IReadOnlyList<DeviceInventoryItem> Inventory,
     IReadOnlyList<DriverCandidate> Candidates,
@@ -27,6 +46,9 @@ public sealed class DriverScanCoordinator
     private readonly IVersionRankingEngine _rankingEngine;
     private readonly IAppLogger _logger;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="DriverScanCoordinator"/>.
+    /// </summary>
     public DriverScanCoordinator(
         IHardwareScanner scanner,
         IStateRepository repository,
@@ -39,6 +61,9 @@ public sealed class DriverScanCoordinator
         _logger = logger ?? AmbientAppLogger.Instance;
     }
 
+    /// <summary>
+    /// Executes the scan operation asynchronously.
+    /// </summary>
     public async Task<ScanCoordinatorResult> ScanAsync(
         IReadOnlyList<IDriverCatalogProvider> providers,
         RankingPolicy policy,

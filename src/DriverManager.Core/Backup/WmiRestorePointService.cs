@@ -13,6 +13,9 @@ public sealed class WmiRestorePointService : IRestorePointService
     private const int DeviceDriverInstallType = 10;
     private const int BeginSystemChangeEvent = 100;
 
+    /// <summary>
+    /// Executes the create restore point operation asynchronously.
+    /// </summary>
     public async Task<RestorePointResult> CreateRestorePointAsync(
         string description,
         CancellationToken cancellationToken = default)

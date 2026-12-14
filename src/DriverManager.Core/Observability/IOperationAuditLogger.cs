@@ -6,5 +6,8 @@ namespace DriverManager.Core.Observability;
 /// </summary>
 public interface IOperationAuditLogger
 {
+    /// <summary>
+    /// Executes the record operation.
+    /// </summary>
     void Record(OperationAuditEntry entry);
 }

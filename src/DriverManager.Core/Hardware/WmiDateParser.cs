@@ -7,6 +7,9 @@ namespace DriverManager.Core.Hardware;
 /// </summary>
 public static class WmiDateParser
 {
+    /// <summary>
+    /// Executes the parse date only operation.
+    /// </summary>
     public static DateOnly? ParseDateOnly(string? dmtfDate)
     {
         if (string.IsNullOrWhiteSpace(dmtfDate))

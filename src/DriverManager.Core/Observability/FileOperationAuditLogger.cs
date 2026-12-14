@@ -11,6 +11,9 @@ namespace DriverManager.Core.Observability;
 /// </summary>
 public sealed class FileOperationAuditLogger : IOperationAuditLogger, IDisposable
 {
+    /// <summary>
+    /// Holds the file name value.
+    /// </summary>
     public const string FileName = "operations.log";
 
     private static readonly JsonSerializerOptions SerializerOptions = new()
@@ -24,6 +27,9 @@ public sealed class FileOperationAuditLogger : IOperationAuditLogger, IDisposabl
     private readonly TimeProvider _timeProvider;
     private bool _disposed;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="FileOperationAuditLogger"/>.
+    /// </summary>
     public FileOperationAuditLogger(
         string? directory = null,
         TimeProvider? timeProvider = null)
@@ -37,8 +43,14 @@ public sealed class FileOperationAuditLogger : IOperationAuditLogger, IDisposabl
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
+    /// <summary>
+    /// Gets or sets the file path.
+    /// </summary>
     public string FilePath => _filePath;
 
+    /// <summary>
+    /// Executes the record operation.
+    /// </summary>
     public void Record(OperationAuditEntry entry)
     {
         if (_disposed)
@@ -66,6 +78,9 @@ public sealed class FileOperationAuditLogger : IOperationAuditLogger, IDisposabl
         }
     }
 
+    /// <summary>
+    /// Executes the dispose operation.
+    /// </summary>
     public void Dispose()
     {
         _disposed = true;

@@ -19,6 +19,9 @@ namespace DriverManager.Core.Composition;
 /// </summary>
 public sealed class AppServiceGraph : IDisposable
 {
+    /// <summary>
+    /// Initializes a new instance of <see cref="AppServiceGraph"/>.
+    /// </summary>
     public AppServiceGraph(
         SqliteStateRepository repository,
         IHardwareScanner scanner,
@@ -55,38 +58,89 @@ public sealed class AppServiceGraph : IDisposable
         HttpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
     }
 
+    /// <summary>
+    /// Gets or sets the repository.
+    /// </summary>
     public SqliteStateRepository Repository { get; }
 
+    /// <summary>
+    /// Gets or sets the scanner.
+    /// </summary>
     public IHardwareScanner Scanner { get; }
 
+    /// <summary>
+    /// Gets or sets the ranking engine.
+    /// </summary>
     public IVersionRankingEngine RankingEngine { get; }
 
+    /// <summary>
+    /// Gets or sets the scan coordinator.
+    /// </summary>
     public DriverScanCoordinator ScanCoordinator { get; }
 
+    /// <summary>
+    /// Gets or sets the privilege checker.
+    /// </summary>
     public IPrivilegeChecker PrivilegeChecker { get; }
 
+    /// <summary>
+    /// Gets or sets the restore point service.
+    /// </summary>
     public IRestorePointService RestorePointService { get; }
 
+    /// <summary>
+    /// Gets or sets the backup service.
+    /// </summary>
     public IBackupService BackupService { get; }
 
+    /// <summary>
+    /// Gets or sets the downloader.
+    /// </summary>
     public IResumableDownloader Downloader { get; }
 
+    /// <summary>
+    /// Gets or sets the extractor.
+    /// </summary>
     public IPackageExtractor Extractor { get; }
 
+    /// <summary>
+    /// Gets or sets the installer.
+    /// </summary>
     public IDriverInstaller Installer { get; }
 
+    /// <summary>
+    /// Gets or sets the signature validator.
+    /// </summary>
     public ISignatureValidator SignatureValidator { get; }
 
+    /// <summary>
+    /// Gets or sets the orchestrator.
+    /// </summary>
     public DriverUpdateOrchestrator Orchestrator { get; }
 
+    /// <summary>
+    /// Gets or sets the privacy service.
+    /// </summary>
     public PrivacyService PrivacyService { get; }
 
+    /// <summary>
+    /// Gets or sets the retention cleanup service.
+    /// </summary>
     public IRetentionCleanupService RetentionCleanupService { get; }
 
+    /// <summary>
+    /// Gets or sets the export service.
+    /// </summary>
     public IExportService ExportService { get; }
 
+    /// <summary>
+    /// Gets or sets the http client.
+    /// </summary>
     public HttpClient HttpClient { get; }
 
+    /// <summary>
+    /// Executes the create operation.
+    /// </summary>
     public static AppServiceGraph Create(
         IHardwareScanner? hardwareScanner = null,
         SqliteStateRepository? repository = null)
@@ -139,5 +193,8 @@ public sealed class AppServiceGraph : IDisposable
             httpClient);
     }
 
+    /// <summary>
+    /// Executes the dispose operation.
+    /// </summary>
     public void Dispose() => HttpClient.Dispose();
 }

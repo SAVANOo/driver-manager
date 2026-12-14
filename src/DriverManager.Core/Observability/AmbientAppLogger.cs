@@ -6,12 +6,18 @@ namespace DriverManager.Core.Observability;
 /// </summary>
 public sealed class AmbientAppLogger : IAppLogger
 {
+    /// <summary>
+    /// Gets or sets the instance.
+    /// </summary>
     public static AmbientAppLogger Instance { get; } = new();
 
     private AmbientAppLogger()
     {
     }
 
+    /// <summary>
+    /// Executes the log operation.
+    /// </summary>
     public void Log(
         LogLevel level,
         string operation,

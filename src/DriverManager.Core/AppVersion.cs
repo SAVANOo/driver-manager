@@ -8,10 +8,19 @@ namespace DriverManager.Core;
 /// </summary>
 public static class AppVersion
 {
+    /// <summary>
+    /// Gets or sets the value.
+    /// </summary>
     public static string Value { get; } = Resolve();
 
+    /// <summary>
+    /// Gets or sets the cli text.
+    /// </summary>
     public static string CliText => $"driver-manager {Value}";
 
+    /// <summary>
+    /// Gets or sets the desktop badge.
+    /// </summary>
     public static string DesktopBadge => $"v{Value} · Desktop";
 
     private static string Resolve()

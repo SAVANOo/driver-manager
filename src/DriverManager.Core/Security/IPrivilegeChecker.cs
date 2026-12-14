@@ -5,5 +5,8 @@ namespace DriverManager.Core.Security;
 /// </summary>
 public interface IPrivilegeChecker
 {
+    /// <summary>
+    /// Executes the is administrator operation.
+    /// </summary>
     bool IsAdministrator();
 }

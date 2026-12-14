@@ -19,6 +19,9 @@ public sealed class ResumableHttpDownloader : IResumableDownloader
     private readonly DownloadPolicy _policy;
     private readonly IAppLogger _logger;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="ResumableHttpDownloader"/>.
+    /// </summary>
     public ResumableHttpDownloader(
         HttpClient httpClient,
         ISignatureValidator signatureValidator,
@@ -31,6 +34,9 @@ public sealed class ResumableHttpDownloader : IResumableDownloader
         _logger = logger ?? AmbientAppLogger.Instance;
     }
 
+    /// <summary>
+    /// Executes the download operation asynchronously.
+    /// </summary>
     public async Task<string> DownloadAsync(
         string url,
         string destinationPath,

@@ -7,6 +7,17 @@ using DriverManager.Core.Security;
 
 namespace DriverManager.Core.Installation;
 
+/// <summary>
+/// Represents the orchestration result record.
+/// </summary>
+/// <param name="Succeeded">The succeeded value.</param>
+/// <param name="RebootRequired">The reboot required value.</param>
+/// <param name="HistoryId">The history id value.</param>
+/// <param name="Message">The message value.</param>
+/// <param name="ErrorCode">The error code value.</param>
+/// <summary>
+/// Represents the orchestration result record.
+/// </summary>
 public sealed record OrchestrationResult(
     bool Succeeded,
     bool RebootRequired,
@@ -31,6 +42,9 @@ public sealed class DriverUpdateOrchestrator
     private readonly IWuaInstaller _wuaInstaller;
     private readonly IAppLogger _logger;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="DriverUpdateOrchestrator"/>.
+    /// </summary>
     public DriverUpdateOrchestrator(
         IPrivilegeChecker privilegeChecker,
         IBackupService backupService,
@@ -55,6 +69,9 @@ public sealed class DriverUpdateOrchestrator
         _logger = logger ?? AmbientAppLogger.Instance;
     }
 
+    /// <summary>
+    /// Executes the apply candidate operation asynchronously.
+    /// </summary>
     public async Task<OrchestrationResult> ApplyCandidateAsync(
         DriverCandidate candidate,
         bool dryRun,
@@ -329,6 +346,9 @@ public sealed class DriverUpdateOrchestrator
                 : installResult.ErrorCode == ErrorCode.None ? ErrorCode.InstallFailed : installResult.ErrorCode);
     }
 
+    /// <summary>
+    /// Executes the install local package operation asynchronously.
+    /// </summary>
     public async Task<OrchestrationResult> InstallLocalPackageAsync(
         string localPath,
         bool dryRun,
@@ -496,6 +516,9 @@ public sealed class DriverUpdateOrchestrator
                 : result.ErrorCode == ErrorCode.None ? ErrorCode.InstallFailed : result.ErrorCode);
     }
 
+    /// <summary>
+    /// Executes the rollback operation asynchronously.
+    /// </summary>
     public async Task<OrchestrationResult> RollbackAsync(
         long historyId,
         bool dryRun,

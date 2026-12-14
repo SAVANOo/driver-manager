@@ -11,6 +11,9 @@ namespace DriverManager.Core.Hardware;
 /// </summary>
 public sealed class CachedHardwareScanner : ICachedHardwareScanner
 {
+    /// <summary>
+    /// Holds the default ttl value.
+    /// </summary>
     public static readonly TimeSpan DefaultTtl = TimeSpan.FromSeconds(60);
 
     private readonly IHardwareScanner _inner;
@@ -22,6 +25,9 @@ public sealed class CachedHardwareScanner : ICachedHardwareScanner
     private DateTimeOffset _expiresAt = DateTimeOffset.MinValue;
     private long _version;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="CachedHardwareScanner"/>.
+    /// </summary>
     public CachedHardwareScanner(
         IHardwareScanner inner,
         TimeSpan? cacheTtl = null,
@@ -37,8 +43,14 @@ public sealed class CachedHardwareScanner : ICachedHardwareScanner
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
+    /// <summary>
+    /// Gets or sets the cache ttl.
+    /// </summary>
     public TimeSpan CacheTtl { get; }
 
+    /// <summary>
+    /// Executes the scan operation asynchronously.
+    /// </summary>
     public async Task<IReadOnlyList<DeviceInventoryItem>> ScanAsync(CancellationToken cancellationToken = default)
     {
         if (TryGetCached(out IReadOnlyList<DeviceInventoryItem> cached))
@@ -49,12 +61,18 @@ public sealed class CachedHardwareScanner : ICachedHardwareScanner
         return await EnumerateAsync(forceRefresh: false, cancellationToken);
     }
 
+    /// <summary>
+    /// Executes the refresh operation asynchronously.
+    /// </summary>
     public async Task<IReadOnlyList<DeviceInventoryItem>> RefreshAsync(CancellationToken cancellationToken = default)
     {
         Invalidate();
         return await EnumerateAsync(forceRefresh: true, cancellationToken);
     }
 
+    /// <summary>
+    /// Executes the invalidate operation.
+    /// </summary>
     public void Invalidate()
     {
         lock (_cacheGate)

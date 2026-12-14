@@ -7,6 +7,9 @@ namespace DriverManager.Core.Catalog;
 /// </summary>
 public interface IVersionRankingEngine
 {
+    /// <summary>
+    /// Executes the evaluate operation.
+    /// </summary>
     IReadOnlyList<DriverCandidate> Evaluate(
         IReadOnlyList<DeviceInventoryItem> inventory,
         IReadOnlyList<DriverPackage> packages,

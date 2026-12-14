@@ -5,6 +5,9 @@ namespace DriverManager.Core.Catalog;
 /// </summary>
 public static class VersionComparer
 {
+    /// <summary>
+    /// Executes the compare versions operation.
+    /// </summary>
     public static int CompareVersions(string? left, string? right)
     {
         bool leftEmpty = string.IsNullOrWhiteSpace(left);
@@ -31,6 +34,9 @@ public static class VersionComparer
         return StringComparer.OrdinalIgnoreCase.Compare(left!.Trim(), right!.Trim());
     }
 
+    /// <summary>
+    /// Executes the is newer operation.
+    /// </summary>
     public static bool IsNewer(
         string? candidateVersion,
         DateOnly? candidateDate,

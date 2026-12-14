@@ -12,6 +12,9 @@ public sealed class ReadOnlyDatabaseProbe : IDoctorDatabaseProbe
 {
     private readonly string _databasePath;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="ReadOnlyDatabaseProbe"/>.
+    /// </summary>
     public ReadOnlyDatabaseProbe(string databasePath)
     {
         _databasePath = string.IsNullOrWhiteSpace(databasePath)
@@ -19,6 +22,9 @@ public sealed class ReadOnlyDatabaseProbe : IDoctorDatabaseProbe
             : databasePath;
     }
 
+    /// <summary>
+    /// Executes the inspect operation asynchronously.
+    /// </summary>
     public async Task<DoctorDatabaseResult> InspectAsync(CancellationToken cancellationToken = default)
     {
         int expected = SqliteSchema.CurrentVersion;

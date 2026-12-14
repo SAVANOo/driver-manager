@@ -13,6 +13,9 @@ public sealed class SelfBinaryDoctorProbe : IDoctorBinaryProbe
     private readonly string? _executablePath;
     private readonly ISignatureValidator _signatureValidator;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="SelfBinaryDoctorProbe"/>.
+    /// </summary>
     public SelfBinaryDoctorProbe(
         string? executablePath = null,
         ISignatureValidator? signatureValidator = null)
@@ -21,6 +24,9 @@ public sealed class SelfBinaryDoctorProbe : IDoctorBinaryProbe
         _signatureValidator = signatureValidator ?? new AuthenticodeSignatureValidator();
     }
 
+    /// <summary>
+    /// Executes the inspect operation asynchronously.
+    /// </summary>
     public async Task<DoctorBinaryResult> InspectAsync(CancellationToken cancellationToken = default)
     {
         string? path = string.IsNullOrWhiteSpace(_executablePath)

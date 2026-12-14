@@ -12,6 +12,9 @@ namespace DriverManager.Core.Catalog;
 /// </summary>
 public sealed partial class WuaCatalogProvider : IDriverCatalogProvider
 {
+    /// <summary>
+    /// Holds the default cache ttl value.
+    /// </summary>
     public static readonly TimeSpan DefaultCacheTtl = TimeSpan.FromHours(1);
 
     private readonly IWuaSearcher _searcher;
@@ -19,21 +22,33 @@ public sealed partial class WuaCatalogProvider : IDriverCatalogProvider
     private readonly IStateRepository? _repository;
     private readonly TimeProvider _timeProvider;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="WuaCatalogProvider"/>.
+    /// </summary>
     public WuaCatalogProvider(bool online = false)
         : this(new ComWuaSearcher(), online, repository: null, cacheTtl: null, timeProvider: null, comTimeout: null)
     {
     }
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="WuaCatalogProvider"/>.
+    /// </summary>
     public WuaCatalogProvider(bool online, IStateRepository repository)
         : this(new ComWuaSearcher(), online, repository, cacheTtl: null, timeProvider: null, comTimeout: null)
     {
     }
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="WuaCatalogProvider"/>.
+    /// </summary>
     public WuaCatalogProvider(IWuaSearcher searcher, bool online = false)
         : this(searcher, online, repository: null, cacheTtl: null, timeProvider: null)
     {
     }
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="WuaCatalogProvider"/>.
+    /// </summary>
     public WuaCatalogProvider(
         IWuaSearcher searcher,
         bool online,
@@ -60,14 +75,29 @@ public sealed partial class WuaCatalogProvider : IDriverCatalogProvider
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
+    /// <summary>
+    /// Gets or sets the source.
+    /// </summary>
     public ProviderSource Source => ProviderSource.WindowsUpdate;
 
+    /// <summary>
+    /// Gets or sets the is online.
+    /// </summary>
     public bool IsOnline => _online;
 
+    /// <summary>
+    /// Gets or sets the cache ttl.
+    /// </summary>
     public TimeSpan CacheTtl { get; }
 
+    /// <summary>
+    /// Gets or sets the com timeout.
+    /// </summary>
     public TimeSpan ComTimeout { get; }
 
+    /// <summary>
+    /// Executes the search operation asynchronously.
+    /// </summary>
     public async Task<IReadOnlyList<DriverPackage>> SearchAsync(
         IReadOnlyList<DeviceInventoryItem> inventory,
         CancellationToken cancellationToken = default)

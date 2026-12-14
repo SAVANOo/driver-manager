@@ -8,8 +8,14 @@ namespace DriverManager.Core.Catalog;
 /// </summary>
 public static class WuaComRunner
 {
+    /// <summary>
+    /// Holds the default timeout value.
+    /// </summary>
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// Executes the run operation asynchronously.
+    /// </summary>
     public static async Task<T> RunAsync<T>(
         Func<T> operation,
         TimeSpan? timeout = null,
@@ -79,6 +85,9 @@ public static class WuaComRunner
         }
     }
 
+    /// <summary>
+    /// Executes the run operation asynchronously.
+    /// </summary>
     public static Task<T> RunAsync<T>(Func<T> operation, CancellationToken cancellationToken) =>
         RunAsync(operation, DefaultTimeout, cancellationToken);
 }

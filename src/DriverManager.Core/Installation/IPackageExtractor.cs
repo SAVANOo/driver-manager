@@ -5,6 +5,9 @@ namespace DriverManager.Core.Installation;
 /// </summary>
 public interface IPackageExtractor
 {
+    /// <summary>
+    /// Executes the extract and find inf files operation asynchronously.
+    /// </summary>
     Task<IReadOnlyList<string>> ExtractAndFindInfFilesAsync(
         string packagePath,
         string extractDirectory,

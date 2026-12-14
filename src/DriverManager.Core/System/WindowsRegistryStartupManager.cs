@@ -11,12 +11,18 @@ public sealed class WindowsRegistryStartupManager : IStartupManager
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string ValueName = "DriverManager";
 
+    /// <summary>
+    /// Executes the is enabled operation.
+    /// </summary>
     public bool IsEnabled()
     {
         using RegistryKey? key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: false);
         return key?.GetValue(ValueName) is string value && !string.IsNullOrWhiteSpace(value);
     }
 
+    /// <summary>
+    /// Executes the set enabled operation.
+    /// </summary>
     public void SetEnabled(bool enabled, string? executablePath = null)
     {
         using RegistryKey? key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: true)

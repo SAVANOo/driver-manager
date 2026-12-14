@@ -7,6 +7,9 @@ namespace DriverManager.Core.Security;
 /// </summary>
 public sealed class WindowsPrivilegeChecker : IPrivilegeChecker
 {
+    /// <summary>
+    /// Executes the is administrator operation.
+    /// </summary>
     public bool IsAdministrator()
     {
         using WindowsIdentity identity = WindowsIdentity.GetCurrent();
