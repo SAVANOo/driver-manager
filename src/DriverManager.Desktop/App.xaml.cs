@@ -9,6 +9,7 @@ using DriverManager.Core.Settings;
 using DriverManager.Desktop.Elevation;
 using DriverManager.Desktop.Infrastructure;
 using DriverManager.Desktop.Themes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DriverManager.Desktop;
 
@@ -17,6 +18,7 @@ public partial class App : Application
     private FileAppLogger? _logger;
     private FileOperationAuditLogger? _audit;
     private SingleInstance? _singleInstance;
+    private ServiceProvider? _services;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -65,6 +67,10 @@ public partial class App : Application
         ThemeManager.ApplyTheme(settings.Theme);
         SystemParameters.StaticPropertyChanged += OnSystemParametersChanged;
 
+        _services = DesktopComposition
+            .CreateServices(settingsStore, settings, action => Dispatcher.Invoke(action))
+            .BuildServiceProvider();
+
         var splash = new SplashWindow();
         splash.Show();
         // Garante o primeiro frame renderizado do splash antes de montar a janela principal.
@@ -75,7 +81,7 @@ public partial class App : Application
 
         try
         {
-            mainWindow = new MainWindow(settingsStore, settings);
+            mainWindow = _services.GetRequiredService<MainWindow>();
             if (startMinimized)
             {
                 mainWindow.WindowState = WindowState.Minimized;
@@ -147,6 +153,7 @@ public partial class App : Application
         SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
         AppLog.Info("desktop.exit", "Aplicação desktop encerrada.", new Dictionary<string, object?> { ["exitCode"] = e.ApplicationExitCode });
         _singleInstance?.Dispose();
+        _services?.Dispose();
         _audit?.Dispose();
         _logger?.Dispose();
         base.OnExit(e);
