@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Threading;
@@ -54,28 +55,54 @@ public partial class App : Application
                 ["startMinimized"] = startMinimized
             });
 
+        // Tema aplicado antes do splash para evitar troca de paleta visível (flicker).
+        var settingsStore = new JsonSettingsStore();
+        AppSettings settings = await settingsStore.LoadAsync();
+        ThemeManager.ApplyTheme(settings.Theme);
+
         var splash = new SplashWindow();
         splash.Show();
+        // Garante o primeiro frame renderizado do splash antes de montar a janela principal.
+        await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.Render);
+        var splashClock = Stopwatch.StartNew();
+        TimeSpan prepareDuration = TimeSpan.Zero;
+        MainWindow? mainWindow = null;
 
         try
         {
-            var settingsStore = new JsonSettingsStore();
-            AppSettings settings = await settingsStore.LoadAsync();
-            ThemeManager.ApplyTheme(settings.Theme);
-
-            var mainWindow = new MainWindow(settingsStore, settings);
+            mainWindow = new MainWindow(settingsStore, settings);
             if (startMinimized)
             {
                 mainWindow.WindowState = WindowState.Minimized;
             }
 
+            // Registra a janela principal antes de fechar o splash para não encerrar o app.
             MainWindow = mainWindow;
-            mainWindow.Show();
+            prepareDuration = splashClock.Elapsed;
+            TimeSpan closeDelay = SplashSchedule.CloseDelayAfter(prepareDuration);
+            if (closeDelay > TimeSpan.Zero)
+            {
+                await Task.Delay(closeDelay);
+            }
         }
         finally
         {
+            splashClock.Stop();
+            TimeSpan visibleFor = splashClock.Elapsed;
+            AppLog.Info(
+                "desktop.splash",
+                "Splash exibido.",
+                new Dictionary<string, object?>
+                {
+                    ["visibleMs"] = (int)visibleFor.TotalMilliseconds,
+                    ["prepareMs"] = (int)prepareDuration.TotalMilliseconds,
+                    ["withinBudget"] = SplashSchedule.IsWithinBudget(visibleFor)
+                });
+            // Fecha antes de renderizar a janela principal para manter o splash dentro do orçamento de 800ms.
             splash.Close();
         }
+
+        mainWindow?.Show();
     }
 
     private void RegisterGlobalExceptionHandlers()

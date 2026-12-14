@@ -330,7 +330,7 @@
                                                    FontFamily="{StaticResource MonoFont}" Typography.NumeralAlignment="Tabular" FontSize="{StaticResource FontSizeBody}"
                                                    Foreground="{DynamicResource MutedBrush}" />
                                     </Grid>
-                                    <ProgressBar x:Name="ScanProgressBar" Height="6" Minimum="0" Maximum="100" Value="{Binding ScanPercent}"
+                                    <ProgressBar x:Name="ScanProgressBar" Height="6" Minimum="0" Maximum="100" Value="{Binding ScanPercent, Mode=OneWay}"
                                                  Foreground="{DynamicResource AccentBrush}"
                                                  Background="{DynamicResource SurfaceBrush}" BorderThickness="0" />
                                 </StackPanel>
