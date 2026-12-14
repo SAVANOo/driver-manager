@@ -737,6 +737,76 @@
 
                             <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
                                 <StackPanel>
+                                    <TextBlock Text="Itens ignorados" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
+                                    <TextBlock Text="Dispositivos, Hardware IDs ou pacotes excluídos das recomendações. As alterações valem para o próximo scan."
+                                               FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                    <Grid Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="IgnoreKeyBox" Grid.Column="0" Style="{StaticResource CleanTextBoxStyle}"
+                                                 AutomationProperties.Name="Chave a ignorar"
+                                                 AutomationProperties.HelpText="Informe DeviceId, HardwareId ou PackageId que deve ser ignorado no scanner" />
+                                        <TextBox x:Name="IgnoreReasonBox" Grid.Column="2" Style="{StaticResource CleanTextBoxStyle}"
+                                                 AutomationProperties.Name="Motivo opcional do bloqueio"
+                                                 AutomationProperties.HelpText="Motivo opcional para documentar por que o item foi ignorado" />
+                                        <Button x:Name="BtnAddIgnore" Grid.Column="4" Content="Adicionar" Click="OnAddIgnoreClick"
+                                                Style="{StaticResource PrimaryButtonStyle}"
+                                                AutomationProperties.Name="Adicionar item ignorado"
+                                                AutomationProperties.HelpText="Adiciona a chave informada à lista de ignorados" />
+                                    </Grid>
+                                    <Button x:Name="BtnUndoIgnore" Content="Desfazer" Click="OnUndoIgnoreClick"
+                                            Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left" Margin="0,10,0,0"
+                                            IsEnabled="{Binding CanUndoIgnore}"
+                                            AutomationProperties.Name="Desfazer última alteração nos ignorados"
+                                            AutomationProperties.HelpText="Reverte a última adição ou remoção da lista de ignorados" />
+                                    <TextBlock Text="Nenhuma chave ignorada." FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,0">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IgnoredRows.Count}" Value="0">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <ItemsControl ItemsSource="{Binding IgnoredRows}" Margin="0,10,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,6">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0">
+                                                            <TextBlock Text="{Binding TargetKey}" FontFamily="{StaticResource MonoFont}" FontSize="{StaticResource FontSizeBody}"
+                                                                       Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                                                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                                                <TextBlock Text="{Binding ReasonText}" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource MutedBrush}" />
+                                                                <TextBlock Text="{Binding CreatedAtText}" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource MutedBrush}" Margin="10,0,0,0" />
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                        <Button Grid.Column="1" Content="Remover" Tag="{Binding TargetKey}" Click="OnRemoveIgnoreClick"
+                                                                Style="{StaticResource SecondaryButtonStyle}" VerticalAlignment="Center"
+                                                                AutomationProperties.Name="Remover item ignorado"
+                                                                AutomationProperties.HelpText="Remove esta chave da lista de ignorados" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
+                                <StackPanel>
                                     <TextBlock Text="Privacidade &amp; LGPD" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
                                     <TextBlock Text="Exporte histórico, ignorados e backups em JSON ou apague os dados locais (histórico, ignorados, cache e logs)."
                                                FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />

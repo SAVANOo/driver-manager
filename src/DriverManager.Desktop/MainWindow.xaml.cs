@@ -145,6 +145,23 @@ public partial class MainWindow : Window
     private async void OnExportPrivacyClick(object sender, RoutedEventArgs e) => await _vm.ExportPrivacyDataAsync();
     private async void OnErasePrivacyClick(object sender, RoutedEventArgs e) =>
         await _vm.ErasePrivacyDataAsync(SwitchEraseBackups.IsChecked == true);
+    private async void OnAddIgnoreClick(object sender, RoutedEventArgs e)
+    {
+        string? reason = string.IsNullOrWhiteSpace(IgnoreReasonBox.Text) ? null : IgnoreReasonBox.Text;
+        if (await _vm.AddIgnoredAsync(IgnoreKeyBox.Text, reason))
+        {
+            IgnoreKeyBox.Text = string.Empty;
+            IgnoreReasonBox.Text = string.Empty;
+        }
+    }
+    private async void OnRemoveIgnoreClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string key })
+        {
+            await _vm.RemoveIgnoredAsync(key);
+        }
+    }
+    private async void OnUndoIgnoreClick(object sender, RoutedEventArgs e) => await _vm.UndoLastIgnoreAsync();
     private void OnRestartAsAdminClick(object sender, RoutedEventArgs e)
     {
         if (!AdminRelauncher.TryRestartElevated(out Exception? error) && error is not null)

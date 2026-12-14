@@ -1,4 +1,4 @@
-﻿using DriverManager.Core.Catalog;
+using DriverManager.Core.Catalog;
 using DriverManager.Core.Hardware;
 using DriverManager.Core.Models;
 using DriverManager.Core.Persistence;
@@ -58,6 +58,43 @@ public sealed class DriverScanCoordinatorTests : IDisposable
         Assert.Contains(reports, r => r.Percentage == 100);
         Assert.True(partialCounts.Count >= 2);
         Assert.Contains(1, partialCounts);
+    }
+
+    [Fact]
+    public async Task ScanAsync_ReflectsIgnoredAddedAndRemovedOnNextScan()
+    {
+        var coordinator = new DriverScanCoordinator(new FakeScanner(), _repository, new VersionRankingEngine());
+        var provider = new StaticProvider(ProviderSource.WindowsUpdate,
+        [
+            new DriverPackage(
+                "wua:1",
+                ProviderSource.WindowsUpdate,
+                "GPU Driver",
+                "NVIDIA",
+                ["PCI\\DEV1"],
+                "2.0.0.0",
+                null,
+                null,
+                null,
+                SignatureStatus.Valid,
+                false,
+                null,
+                IsOptional: false)
+        ]);
+
+        ScanCoordinatorResult before = await coordinator.ScanAsync(
+            [provider], RankingPolicy.StabilityFirst, null, null, CancellationToken.None);
+        Assert.Single(before.Candidates);
+
+        await _repository.AddIgnoreAsync(@"PCI\DEV1");
+        ScanCoordinatorResult ignored = await coordinator.ScanAsync(
+            [provider], RankingPolicy.StabilityFirst, null, null, CancellationToken.None);
+        Assert.Empty(ignored.Candidates);
+
+        await _repository.RemoveIgnoreAsync(@"PCI\DEV1");
+        ScanCoordinatorResult restored = await coordinator.ScanAsync(
+            [provider], RankingPolicy.StabilityFirst, null, null, CancellationToken.None);
+        Assert.Single(restored.Candidates);
     }
 
     public void Dispose()

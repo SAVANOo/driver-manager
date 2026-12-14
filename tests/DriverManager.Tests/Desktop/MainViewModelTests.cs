@@ -1,7 +1,8 @@
-﻿using DriverManager.Core.Composition;
+using DriverManager.Core.Composition;
 using DriverManager.Core.Hardware;
 using DriverManager.Core.Models;
 using DriverManager.Core.Presentation;
+using DriverManager.Core.Persistence;
 using DriverManager.Core.Privacy;
 using DriverManager.Core.Settings;
 using DriverManager.Core.System;
@@ -201,6 +202,96 @@ public sealed class MainViewModelTests : IDisposable
         Assert.True(erased);
         Assert.True(privacy.IncludeBackups);
         Assert.Equal(1, privacy.EraseCalls);
+        Assert.NotEqual(string.Empty, vm.StatusText);
+    }
+
+    [Fact]
+    public async Task AddIgnoredAsync_PersistsAndReflectsInListAndRepository()
+    {
+        var repository = new SqliteStateRepository(Path.Combine(_tempDir, "ignored-add.db"));
+        using AppServiceGraph services = AppServiceGraph.Create(repository: repository);
+        MainViewModel vm = CreateViewModel(services);
+
+        bool added = await vm.AddIgnoredAsync(" PCI\\VEN_10DE ", " falha conhecida ");
+
+        Assert.True(added);
+        IgnoredUpdateRow row = Assert.Single(vm.IgnoredRows);
+        Assert.Equal(@"PCI\VEN_10DE", row.TargetKey);
+        Assert.Equal("falha conhecida", row.ReasonText);
+        Assert.True(await repository.IsIgnoredAsync([@"pci\ven_10de"]));
+        Assert.True(vm.CanUndoIgnore);
+        Assert.NotEqual(string.Empty, vm.StatusText);
+    }
+
+    [Fact]
+    public async Task AddIgnoredAsync_WithEmptyKey_DoesNotPersist()
+    {
+        var repository = new SqliteStateRepository(Path.Combine(_tempDir, "ignored-empty.db"));
+        using AppServiceGraph services = AppServiceGraph.Create(repository: repository);
+        MainViewModel vm = CreateViewModel(services);
+
+        bool added = await vm.AddIgnoredAsync("   ", "motivo");
+
+        Assert.False(added);
+        Assert.Empty(vm.IgnoredRows);
+        Assert.Empty(await repository.GetIgnoredAsync());
+        Assert.False(vm.CanUndoIgnore);
+    }
+
+    [Fact]
+    public async Task RemoveIgnoredAsync_RemovesAndUndoRestoresReason()
+    {
+        var repository = new SqliteStateRepository(Path.Combine(_tempDir, "ignored-remove.db"));
+        await repository.AddIgnoreAsync(@"PCI\VEN_8086&DEV_A7AB", "regressao conhecida");
+        using AppServiceGraph services = AppServiceGraph.Create(repository: repository);
+        MainViewModel vm = CreateViewModel(services);
+        await vm.LoadIgnoredAsync();
+
+        bool removed = await vm.RemoveIgnoredAsync(@"PCI\VEN_8086&DEV_A7AB");
+
+        Assert.True(removed);
+        Assert.Empty(vm.IgnoredRows);
+        Assert.False(await repository.IsIgnoredAsync([@"PCI\VEN_8086&DEV_A7AB"]));
+        Assert.True(vm.CanUndoIgnore);
+
+        bool undone = await vm.UndoLastIgnoreAsync();
+
+        Assert.True(undone);
+        IgnoredUpdateRow restored = Assert.Single(vm.IgnoredRows);
+        Assert.Equal(@"PCI\VEN_8086&DEV_A7AB", restored.TargetKey);
+        Assert.Equal("regressao conhecida", restored.ReasonText);
+        Assert.True(await repository.IsIgnoredAsync([@"pci\ven_8086&dev_a7ab"]));
+        Assert.False(vm.CanUndoIgnore);
+    }
+
+    [Fact]
+    public async Task UndoLastIgnoreAsync_AfterAdd_RemovesKeyFromRepository()
+    {
+        var repository = new SqliteStateRepository(Path.Combine(_tempDir, "ignored-undo-add.db"));
+        using AppServiceGraph services = AppServiceGraph.Create(repository: repository);
+        MainViewModel vm = CreateViewModel(services);
+        await vm.AddIgnoredAsync("muc:123", "teste");
+
+        bool undone = await vm.UndoLastIgnoreAsync();
+
+        Assert.True(undone);
+        Assert.Empty(vm.IgnoredRows);
+        Assert.False(await repository.IsIgnoredAsync(["MUC:123"]));
+        Assert.False(vm.CanUndoIgnore);
+        Assert.False(await vm.UndoLastIgnoreAsync());
+    }
+
+    [Fact]
+    public async Task RemoveIgnoredAsync_UnknownKey_ReturnsFalse()
+    {
+        var repository = new SqliteStateRepository(Path.Combine(_tempDir, "ignored-missing.db"));
+        using AppServiceGraph services = AppServiceGraph.Create(repository: repository);
+        MainViewModel vm = CreateViewModel(services);
+
+        bool removed = await vm.RemoveIgnoredAsync("nao-existe");
+
+        Assert.False(removed);
+        Assert.False(vm.CanUndoIgnore);
         Assert.NotEqual(string.Empty, vm.StatusText);
     }
 

@@ -1,4 +1,4 @@
-﻿using DriverManager.Core.Models;
+using DriverManager.Core.Models;
 using DriverManager.Core.Persistence;
 
 namespace DriverManager.Tests.Persistence;
@@ -63,6 +63,20 @@ public sealed class SqliteStateRepositoryTests : IDisposable
         bool removed = await _repository.RemoveIgnoreAsync(@"PCI\VEN_8086&DEV_A7AB");
         Assert.True(removed);
         Assert.False(await _repository.IsIgnoredAsync([@"PCI\VEN_8086&DEV_A7AB"]));
+    }
+
+    [Fact]
+    public async Task IgnoreCrud_RemoveThenReAdd_RestoresKeyAndReason()
+    {
+        await _repository.AddIgnoreAsync(@"PCI\VEN_1234", "inicial");
+        Assert.True(await _repository.RemoveIgnoreAsync(@"PCI\VEN_1234"));
+        Assert.False(await _repository.IsIgnoredAsync([@"PCI\VEN_1234"]));
+
+        await _repository.AddIgnoreAsync(@"PCI\VEN_1234", "restaurado no undo");
+
+        Assert.True(await _repository.IsIgnoredAsync([@"pci\ven_1234"]));
+        IgnoredUpdate ignored = Assert.Single(await _repository.GetIgnoredAsync());
+        Assert.Equal("restaurado no undo", ignored.Reason);
     }
 
     [Fact]
