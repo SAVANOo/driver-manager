@@ -106,6 +106,63 @@ public sealed class MainViewModelTests : IDisposable
         Assert.Equal(1, vm.InventoryRowCount);
     }
 
+
+    [Fact]
+    public async Task InitializeUiState_ShowsInventoryAndHistorySkeletonsUntilFirstData()
+    {
+        using AppServiceGraph services = AppServiceGraph.Create(new CountingScanner());
+        MainViewModel vm = CreateViewModel(services);
+
+        vm.InitializeUiState();
+
+        Assert.False(vm.IsScanSkeletonVisible);
+        Assert.True(vm.IsInventorySkeletonVisible);
+        Assert.True(vm.IsHistorySkeletonVisible);
+
+        await vm.LoadHistoryAsync();
+        Assert.False(vm.IsHistorySkeletonVisible);
+
+        await vm.LoadInventoryOnlyAsync();
+        Assert.False(vm.IsInventorySkeletonVisible);
+        Assert.Equal(1, vm.InventoryRowCount);
+    }
+
+    [Fact]
+    public async Task LoadInventoryOnlyAsync_KeepsSkeletonVisibleUntilDataArrives()
+    {
+        var scanner = new PendingScanner();
+        using AppServiceGraph services = AppServiceGraph.Create(scanner);
+        MainViewModel vm = CreateViewModel(services);
+        vm.InitializeUiState();
+
+        Task loading = vm.LoadInventoryOnlyAsync();
+
+        Assert.True(vm.IsInventorySkeletonVisible);
+        scanner.Complete();
+        await loading;
+
+        Assert.False(vm.IsInventorySkeletonVisible);
+        Assert.Equal(1, vm.InventoryRowCount);
+    }
+
+    [Fact]
+    public async Task RunScanAsync_ShowsSkeletonUntilScanFinishesWithoutData()
+    {
+        var scanner = new PendingScanner();
+        using AppServiceGraph services = AppServiceGraph.Create(scanner);
+        MainViewModel vm = CreateViewModel(services);
+        vm.InitializeUiState();
+
+        Task scanning = vm.RunScanAsync("StabilityFirst");
+
+        Assert.True(vm.IsScanSkeletonVisible);
+        Assert.False(vm.EmptyState.IsVisible);
+        scanner.Cancel();
+        await scanning;
+
+        Assert.False(vm.IsScanSkeletonVisible);
+    }
+
     private MainViewModel CreateViewModel(AppServiceGraph services) =>
         new(
             services,
@@ -121,6 +178,26 @@ public sealed class MainViewModelTests : IDisposable
         {
             Directory.Delete(_tempDir, recursive: true);
         }
+    }
+
+    private sealed class PendingScanner : IHardwareScanner
+    {
+        private static readonly DeviceInventoryItem[] Inventory =
+        [
+            new(
+                new Device("DEV1", "GPU", "NVIDIA", "Display", ["PCI\\DEV1"], [], DeviceStatus.Ok, 0),
+                null)
+        ];
+
+        private readonly TaskCompletionSource<IReadOnlyList<DeviceInventoryItem>> _completion =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<IReadOnlyList<DeviceInventoryItem>> ScanAsync(CancellationToken cancellationToken = default) =>
+            _completion.Task;
+
+        public void Complete() => _completion.TrySetResult(Inventory);
+
+        public void Cancel() => _completion.TrySetException(new OperationCanceledException());
     }
 
     private sealed class CountingScanner : IHardwareScanner
