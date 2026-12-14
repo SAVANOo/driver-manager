@@ -447,6 +447,11 @@
                                 <CheckBox x:Name="InventoryFaultyCheck" Content="Somente com falha"
                                           Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"
                                           Checked="OnInventoryFilterChanged" Unchecked="OnInventoryFilterChanged" />
+                                <Button x:Name="BtnRefreshInventory" Content="Atualizar inventário"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        AutomationProperties.Name="Atualizar inventário" AutomationProperties.HelpText="Forca nova enumeracao PnP ignorando o cache em memoria"
+                                        ToolTip="Força uma nova enumeração PnP, ignorando o cache em memória."
+                                        Margin="10,0,0,0" Click="OnRefreshInventoryClick" />
                             </StackPanel>
                         </Grid>
 

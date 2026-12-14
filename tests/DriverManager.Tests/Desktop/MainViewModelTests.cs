@@ -1,4 +1,6 @@
 ﻿using DriverManager.Core.Composition;
+using DriverManager.Core.Hardware;
+using DriverManager.Core.Models;
 using DriverManager.Core.Presentation;
 using DriverManager.Core.Settings;
 using DriverManager.Core.System;
@@ -88,6 +90,22 @@ public sealed class MainViewModelTests : IDisposable
         Assert.True(File.Exists(Path.Combine(_tempDir, "settings.json")));
     }
 
+    [Fact]
+    public async Task RefreshInventoryAsync_ForcesHardwareReenumeration()
+    {
+        var scanner = new CountingScanner();
+        using AppServiceGraph services = AppServiceGraph.Create(scanner);
+        MainViewModel vm = CreateViewModel(services);
+
+        await vm.LoadInventoryOnlyAsync();
+        await vm.LoadInventoryOnlyAsync();
+        Assert.Equal(1, scanner.Calls);
+
+        await vm.RefreshInventoryAsync();
+        Assert.Equal(2, scanner.Calls);
+        Assert.Equal(1, vm.InventoryRowCount);
+    }
+
     private MainViewModel CreateViewModel(AppServiceGraph services) =>
         new(
             services,
@@ -102,6 +120,24 @@ public sealed class MainViewModelTests : IDisposable
         if (Directory.Exists(_tempDir))
         {
             Directory.Delete(_tempDir, recursive: true);
+        }
+    }
+
+    private sealed class CountingScanner : IHardwareScanner
+    {
+        private static readonly DeviceInventoryItem[] Inventory =
+        [
+            new(
+                new Device("DEV1", "GPU", "NVIDIA", "Display", ["PCI\\DEV1"], [], DeviceStatus.Ok, 0),
+                null)
+        ];
+
+        public int Calls { get; private set; }
+
+        public Task<IReadOnlyList<DeviceInventoryItem>> ScanAsync(CancellationToken cancellationToken = default)
+        {
+            Calls++;
+            return Task.FromResult<IReadOnlyList<DeviceInventoryItem>>(Inventory);
         }
     }
 

@@ -1,8 +1,10 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using DriverManager.Core.Composition;
 using DriverManager.Core.Diagnostics;
+using DriverManager.Core.Hardware;
 using DriverManager.Core.Observability;
 using DriverManager.Core.Presentation;
 using DriverManager.Core.Settings;
@@ -16,6 +18,7 @@ public partial class MainWindow : Window
     private readonly AppServiceGraph _services;
     private readonly MainViewModel _vm;
     private readonly ScanRadarAnimation _radar;
+    private const int WmDeviceChange = 0x0219;
     private bool _isInitializingControls = true;
     public static RoutedCommand ScanNowCommand { get; } = new();
     public static RoutedCommand CancelScanCommand { get; } = new();
@@ -32,8 +35,25 @@ public partial class MainWindow : Window
         CommandBindings.Add(new CommandBinding(CancelScanCommand, (_, _) => _vm.CancelScan()));
         _vm.PropertyChanged += OnViewModelPropertyChanged;
         _vm.InitializeUiState();
+        SourceInitialized += OnSourceInitialized;
         Loaded += async (_, _) => await _vm.InitializeAsync();
         Closed += (_, _) => _services.Dispose();
+    }
+    private void OnSourceInitialized(object? sender, EventArgs e)
+    {
+        if (PresentationSource.FromVisual(this) is HwndSource source)
+        {
+            source.AddHook(OnWindowMessage);
+        }
+    }
+    private IntPtr OnWindowMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WmDeviceChange && _services.Scanner is ICachedHardwareScanner cachedScanner)
+        {
+            cachedScanner.Invalidate();
+        }
+
+        return IntPtr.Zero;
     }
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -76,6 +96,8 @@ public partial class MainWindow : Window
     }
     private void OnInventoryFilterChanged(object sender, RoutedEventArgs e) =>
         _vm.SetInventoryFilter(InventorySearchBox.Text, InventoryFaultyCheck.IsChecked == true);
+    private void OnRefreshInventoryClick(object sender, RoutedEventArgs e) =>
+        _ = _vm.RefreshInventoryAsync();
     private void OnInventorySelectionChanged(object sender, SelectionChangedEventArgs e) =>
         _vm.SelectInventory(InventoryListBox.SelectedItem as InventoryRow);
     private async void OnApplySingleClick(object sender, RoutedEventArgs e)

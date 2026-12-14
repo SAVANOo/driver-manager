@@ -350,12 +350,18 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
-    public async Task LoadInventoryOnlyAsync()
+    public Task LoadInventoryOnlyAsync() => LoadInventoryAsync(forceRefresh: false);
+
+    public Task RefreshInventoryAsync() => LoadInventoryAsync(forceRefresh: true);
+
+    private async Task LoadInventoryAsync(bool forceRefresh)
     {
         try
         {
             StatusText = Strings.Get("InventoryLoading");
-            IReadOnlyList<DeviceInventoryItem> inventory = await _services.Scanner.ScanAsync();
+            IReadOnlyList<DeviceInventoryItem> inventory = forceRefresh && _services.Scanner is ICachedHardwareScanner cachedScanner
+                ? await cachedScanner.RefreshAsync()
+                : await _services.Scanner.ScanAsync();
             BindInventory(inventory);
             StatusText = Strings.Format("InventoryLoaded", inventory.Count);
         }
