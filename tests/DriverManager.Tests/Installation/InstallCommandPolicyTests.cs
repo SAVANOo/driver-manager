@@ -1,4 +1,5 @@
 using DriverManager.Core.Installation;
+using DriverManager.Core.Results;
 
 namespace DriverManager.Tests.Installation;
 
@@ -32,8 +33,10 @@ public sealed class InstallCommandPolicyTests
     [InlineData("winget.exe install")]
     public void TryValidate_RejectsNonAllowlistedCommands(string command)
     {
-        Assert.False(InstallCommandPolicy.TryValidate(command, out string? reason));
-        Assert.False(string.IsNullOrWhiteSpace(reason));
+        OperationResult<string> result = InstallCommandPolicy.Validate(command);
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorCode.InstallCommandRejected, result.ErrorCode);
+        Assert.False(string.IsNullOrWhiteSpace(result.Message));
     }
 
     [Theory]
@@ -42,7 +45,9 @@ public sealed class InstallCommandPolicyTests
     [InlineData("   ")]
     public void TryValidate_RejectsEmptyCommand(string? command)
     {
-        Assert.False(InstallCommandPolicy.TryValidate(command, out _));
+        OperationResult<string> result = InstallCommandPolicy.Validate(command);
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorCode.InstallCommandRejected, result.ErrorCode);
     }
 
     [Theory]
@@ -51,6 +56,8 @@ public sealed class InstallCommandPolicyTests
     [InlineData("id with space")]
     public void TryValidate_RejectsInvalidPackageId(string packageId)
     {
-        Assert.False(InstallCommandPolicy.TryValidate($"winget.exe install --id {packageId}", out _));
+        OperationResult<string> result = InstallCommandPolicy.Validate($"winget.exe install --id {packageId}");
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorCode.InstallCommandRejected, result.ErrorCode);
     }
 }

@@ -1,6 +1,7 @@
 ﻿using System.Net;
 using System.Security.Cryptography;
 using DriverManager.Core.Installation;
+using DriverManager.Core.Results;
 using DriverManager.Core.Security;
 
 namespace DriverManager.Tests.Installation;
@@ -67,8 +68,10 @@ public sealed class ResumableHttpDownloaderTests : IDisposable
         var downloader = new ResumableHttpDownloader(httpClient, new AuthenticodeSignatureValidator(), TestPolicy);
         string destination = Path.Combine(_tempDir, "bad.cab");
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        OperationException error = await Assert.ThrowsAsync<OperationException>(() =>
             downloader.DownloadAsync("https://example.com/bad.cab", destination, new string('f', 64)));
+
+        Assert.Equal(ErrorCode.DownloadChecksumMismatch, error.ErrorCode);
 
         Assert.False(File.Exists(destination));
         Assert.False(File.Exists(destination + ".part"));
@@ -85,10 +88,10 @@ public sealed class ResumableHttpDownloaderTests : IDisposable
         using var httpClient = new HttpClient(handler);
         var downloader = new ResumableHttpDownloader(httpClient, new AuthenticodeSignatureValidator(), TestPolicy);
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        OperationException error = await Assert.ThrowsAsync<OperationException>(() =>
             downloader.DownloadAsync("http://example.com/driver.cab", Path.Combine(_tempDir, "x.cab")));
 
-        Assert.Contains("HTTPS", error.Message, StringComparison.Ordinal);
+        Assert.Equal(ErrorCode.DownloadHttpsRequired, error.ErrorCode);
     }
 
     [Fact]
@@ -102,10 +105,10 @@ public sealed class ResumableHttpDownloaderTests : IDisposable
         using var httpClient = new HttpClient(handler);
         var downloader = new ResumableHttpDownloader(httpClient, new AuthenticodeSignatureValidator(), TestPolicy);
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        OperationException error = await Assert.ThrowsAsync<OperationException>(() =>
             downloader.DownloadAsync("https://untrusted.example.net/driver.cab", Path.Combine(_tempDir, "x.cab")));
 
-        Assert.Contains("allowlist", error.Message, StringComparison.Ordinal);
+        Assert.Equal(ErrorCode.DownloadHostNotAllowed, error.ErrorCode);
     }
 
     [Fact]
@@ -129,8 +132,10 @@ public sealed class ResumableHttpDownloaderTests : IDisposable
         var downloader = new ResumableHttpDownloader(httpClient, new AuthenticodeSignatureValidator(), TestPolicy);
         string destination = Path.Combine(_tempDir, "redirect.cab");
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        OperationException error = await Assert.ThrowsAsync<OperationException>(() =>
             downloader.DownloadAsync("https://example.com/driver.cab", destination));
+
+        Assert.Equal(ErrorCode.DownloadHostNotAllowed, error.ErrorCode);
 
         Assert.False(File.Exists(destination));
     }
@@ -177,8 +182,10 @@ public sealed class ResumableHttpDownloaderTests : IDisposable
             TestPolicy with { MaxBytes = 32 });
         string destination = Path.Combine(_tempDir, "big.cab");
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        OperationException error = await Assert.ThrowsAsync<OperationException>(() =>
             downloader.DownloadAsync("https://example.com/big.cab", destination));
+
+        Assert.Equal(ErrorCode.DownloadSizeLimitExceeded, error.ErrorCode);
 
         Assert.False(File.Exists(destination));
         Assert.False(File.Exists(destination + ".part"));
@@ -197,8 +204,10 @@ public sealed class ResumableHttpDownloaderTests : IDisposable
         using var httpClient = new HttpClient(handler);
         var downloader = new ResumableHttpDownloader(httpClient, new AuthenticodeSignatureValidator(), TestPolicy);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        OperationException error = await Assert.ThrowsAsync<OperationException>(() =>
             downloader.DownloadAsync("https://example.com/page", Path.Combine(_tempDir, "page.cab")));
+
+        Assert.Equal(ErrorCode.DownloadUnexpectedContentType, error.ErrorCode);
     }
 
     [Theory]

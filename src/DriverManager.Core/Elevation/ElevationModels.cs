@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using DriverManager.Core.Results;
 
 namespace DriverManager.Core.Elevation;
 
@@ -33,9 +34,11 @@ public sealed record ElevationResult(
     bool Succeeded,
     bool RebootRequired,
     long? HistoryId,
-    string Message)
+    string Message,
+    ErrorCode ErrorCode = ErrorCode.None)
 {
-    public static ElevationResult Failure(string message) => new(false, false, null, message);
+    public static ElevationResult Failure(ErrorCode errorCode, string message) =>
+        new(false, false, null, message, errorCode);
 }
 
 public static class ElevationJson

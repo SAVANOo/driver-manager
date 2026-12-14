@@ -65,4 +65,28 @@
     <sys:String x:Key="PrivacyEraseFailed">Falha ao apagar dados pessoais: {0} erro(s).</sys:String>
     <sys:String x:Key="LogPrivacyFailed">Falha na operação de privacidade.</sys:String>
     <sys:String x:Key="OpPrivacy">Operação de privacidade</sys:String>
+
+    <sys:String x:Key="ErrorNotAdministrator">Operação bloqueada: privilégios de Administrador são obrigatórios.</sys:String>
+    <sys:String x:Key="ErrorHistoryNotFound">Registro de histórico não encontrado.</sys:String>
+    <sys:String x:Key="ErrorRollbackBackupUnavailable">Este registro não possui backup disponível para rollback.</sys:String>
+    <sys:String x:Key="ErrorLocalFileNotFound">Arquivo de pacote local não encontrado.</sys:String>
+    <sys:String x:Key="ErrorLocalInfUnsigned">Arquivo .inf local sem catálogo de assinatura válido.</sys:String>
+    <sys:String x:Key="ErrorInvalidSignature">Assinatura Authenticode inválida ou ausente.</sys:String>
+    <sys:String x:Key="ErrorNoInfFound">Nenhum arquivo .inf encontrado no pacote.</sys:String>
+    <sys:String x:Key="ErrorUnsupportedPackage">Pacote sem origem de instalação automática disponível.</sys:String>
+    <sys:String x:Key="ErrorInstallFailed">Falha ao instalar o driver. Consulte o histórico e o log.</sys:String>
+    <sys:String x:Key="ErrorRollbackFailed">Falha ao executar o rollback. Consulte o histórico e o log.</sys:String>
+    <sys:String x:Key="ErrorBackupFailed">Falha ao exportar o backup do driver. Consulte o log.</sys:String>
+    <sys:String x:Key="ErrorRestorePointFailed">Falha ao criar o Ponto de Restauração.</sys:String>
+    <sys:String x:Key="ErrorRestorePointSkipped">Ponto de Restauração não criado (proteção desabilitada ou cooldown ativo).</sys:String>
+    <sys:String x:Key="ErrorWuaFailed">Falha na operação do Windows Update Agent. Consulte o log.</sys:String>
+    <sys:String x:Key="ErrorElevationCancelled">Operação cancelada: a elevação (UAC) não foi autorizada.</sys:String>
+    <sys:String x:Key="ErrorElevationNoResult">A operação elevada não retornou resultado. Consulte o log.</sys:String>
+    <sys:String x:Key="ErrorElevationInvalidResult">Resultado da operação elevada inválido.</sys:String>
+    <sys:String x:Key="ErrorElevationUnavailable">Não foi possível executar a operação elevada solicitada.</sys:String>
+    <sys:String x:Key="ErrorElevationFailed">Falha inesperada na operação elevada. Consulte o log.</sys:String>
+    <sys:String x:Key="ErrorDownloadFailed">Falha ao baixar o pacote do driver. Consulte o log.</sys:String>
+    <sys:String x:Key="ErrorExtractionFailed">Falha ao extrair o pacote do driver. Consulte o log.</sys:String>
+    <sys:String x:Key="ErrorDatabaseNewerVersion">O banco de dados foi criado por uma versão mais nova do aplicativo. Atualize o app.</sys:String>
+    <sys:String x:Key="ErrorUnknown">Ocorreu um erro inesperado na operação. Consulte o log.</sys:String>
 </ResourceDictionary>

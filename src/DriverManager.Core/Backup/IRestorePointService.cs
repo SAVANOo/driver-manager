@@ -1,3 +1,5 @@
+using DriverManager.Core.Results;
+
 namespace DriverManager.Core.Backup;
 
 public enum RestorePointOutcome
@@ -9,7 +11,8 @@ public enum RestorePointOutcome
 
 public sealed record RestorePointResult(
     RestorePointOutcome Outcome,
-    string Message);
+    string Message,
+    ErrorCode ErrorCode = ErrorCode.None);
 
 /// <summary>
 /// Creates Windows System Restore points prior to driver modifications.

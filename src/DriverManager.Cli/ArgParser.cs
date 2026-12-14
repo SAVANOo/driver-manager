@@ -1,3 +1,5 @@
+using DriverManager.Core.Results;
+
 namespace DriverManager.Cli;
 
 /// <summary>
@@ -10,6 +12,8 @@ internal sealed class ParsedArgs
     public bool ShowHelp { get; init; }
 
     public string? Error { get; init; }
+
+    public ErrorCode ErrorCode { get; init; } = ErrorCode.None;
 
     public bool Succeeded => Error is null;
 
@@ -94,13 +98,13 @@ internal static class ArgParser
                 }
                 else
                 {
-                    return Error($"A opção '{name}' exige um valor.");
+                    return Error(ErrorCode.CliMissingValue, $"A opção '{name}' exige um valor.");
                 }
 
                 continue;
             }
 
-            return Error($"Opção desconhecida: '{name}'.");
+            return Error(ErrorCode.CliUnknownOption, $"Opção desconhecida: '{name}'.");
         }
 
         return new ParsedArgs
@@ -111,7 +115,8 @@ internal static class ArgParser
         };
     }
 
-    public static ParsedArgs Error(string message) => new() { Error = message };
+    public static ParsedArgs Error(ErrorCode errorCode, string message) =>
+        new() { Error = message, ErrorCode = errorCode };
 
     private static bool IsHelp(string token) =>
         token is "-h" or "--help" or "help";

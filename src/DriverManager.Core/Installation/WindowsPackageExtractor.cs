@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using DriverManager.Core.Observability;
+using DriverManager.Core.Results;
 using DriverManager.Core.System;
 
 namespace DriverManager.Core.Installation;
@@ -63,7 +64,8 @@ public sealed class WindowsPackageExtractor : IPackageExtractor
 
         if (infFiles.Length > _policy.MaxInfFiles)
         {
-            throw new InvalidOperationException(
+            throw new OperationException(
+                ErrorCode.ExtractionTooManyInfFiles,
                 $"Pacote rejeitado: contém {infFiles.Length} arquivos .inf (limite: {_policy.MaxInfFiles}).");
         }
 
@@ -91,7 +93,8 @@ public sealed class WindowsPackageExtractor : IPackageExtractor
 
         if (archive.Entries.Count > _policy.MaxEntries)
         {
-            throw new InvalidOperationException(
+            throw new OperationException(
+                ErrorCode.ExtractionTooManyEntries,
                 $"Pacote rejeitado: {archive.Entries.Count} entradas excedem o limite de {_policy.MaxEntries}.");
         }
 
@@ -105,7 +108,8 @@ public sealed class WindowsPackageExtractor : IPackageExtractor
 
             if (totalUncompressed > _policy.MaxTotalUncompressedBytes)
             {
-                throw new InvalidOperationException(
+                throw new OperationException(
+                    ErrorCode.ExtractionSizeLimitExceeded,
                     $"Pacote rejeitado: conteúdo descompactado excede {_policy.MaxTotalUncompressedBytes} bytes.");
             }
 
@@ -113,7 +117,8 @@ public sealed class WindowsPackageExtractor : IPackageExtractor
             if (!targetPath.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase) &&
                 !targetPath.Equals(rootFullPath, StringComparison.OrdinalIgnoreCase))
             {
-                throw new InvalidOperationException(
+                throw new OperationException(
+                    ErrorCode.ExtractionPathTraversal,
                     $"Pacote rejeitado: entrada '{entry.FullName}' tentaria escrever fora do diretório de extração.");
             }
         }
@@ -123,7 +128,8 @@ public sealed class WindowsPackageExtractor : IPackageExtractor
             double ratio = totalUncompressed / (double)totalCompressed;
             if (ratio > _policy.MaxCompressionRatio)
             {
-                throw new InvalidOperationException(
+                throw new OperationException(
+                    ErrorCode.ExtractionCompressionRatioExceeded,
                     $"Pacote rejeitado: razão de compressão {ratio:F0}x excede o limite de {_policy.MaxCompressionRatio:F0}x.");
             }
         }
@@ -157,7 +163,8 @@ public sealed class WindowsPackageExtractor : IPackageExtractor
 
         if (!expandResult.Succeeded)
         {
-            throw new InvalidOperationException(
+            throw new OperationException(
+                ErrorCode.ExtractionFailed,
                 $"Falha ao extrair .cab '{packagePath}': {expandResult.StandardError} {expandResult.StandardOutput}".Trim());
         }
     }
@@ -168,14 +175,16 @@ public sealed class WindowsPackageExtractor : IPackageExtractor
 
         if (files.Length > _policy.MaxEntries)
         {
-            throw new InvalidOperationException(
+            throw new OperationException(
+                ErrorCode.ExtractionTooManyEntries,
                 $"Pacote rejeitado: {files.Length} arquivos extraídos excedem o limite de {_policy.MaxEntries}.");
         }
 
         long totalBytes = files.Sum(static f => new FileInfo(f).Length);
         if (totalBytes > _policy.MaxTotalUncompressedBytes)
         {
-            throw new InvalidOperationException(
+            throw new OperationException(
+                ErrorCode.ExtractionSizeLimitExceeded,
                 $"Pacote rejeitado: conteúdo extraído excede {_policy.MaxTotalUncompressedBytes} bytes.");
         }
     }

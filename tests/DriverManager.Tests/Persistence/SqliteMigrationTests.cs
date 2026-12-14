@@ -1,6 +1,7 @@
 using System.Globalization;
 using DriverManager.Core.Models;
 using DriverManager.Core.Persistence;
+using DriverManager.Core.Results;
 using Microsoft.Data.Sqlite;
 
 namespace DriverManager.Tests.Persistence;
@@ -107,8 +108,8 @@ public sealed class SqliteMigrationTests : IDisposable
 
         var repository = new SqliteStateRepository(dbPath);
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => repository.InitializeAsync());
-        Assert.Contains("versão mais nova", error.Message, StringComparison.OrdinalIgnoreCase);
+        OperationException error = await Assert.ThrowsAsync<OperationException>(() => repository.InitializeAsync());
+        Assert.Equal(ErrorCode.DatabaseNewerVersion, error.ErrorCode);
     }
 
     public void Dispose()

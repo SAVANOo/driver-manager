@@ -1,4 +1,5 @@
 using DriverManager.Cli;
+using DriverManager.Core.Results;
 
 namespace DriverManager.Tests.Cli;
 
@@ -22,7 +23,7 @@ public sealed class ArgParserTests
         ParsedArgs parsed = ArgParser.Parse(["--nope"], ["--json"], []);
 
         Assert.False(parsed.Succeeded);
-        Assert.Contains("Opção desconhecida", parsed.Error, StringComparison.Ordinal);
+        Assert.Equal(ErrorCode.CliUnknownOption, parsed.ErrorCode);
         Assert.Contains("--nope", parsed.Error, StringComparison.Ordinal);
     }
 
@@ -32,7 +33,7 @@ public sealed class ArgParserTests
         ParsedArgs parsed = ArgParser.Parse(["--limit"], ["--json"], ["--limit"]);
 
         Assert.False(parsed.Succeeded);
-        Assert.Contains("exige um valor", parsed.Error, StringComparison.Ordinal);
+        Assert.Equal(ErrorCode.CliMissingValue, parsed.ErrorCode);
     }
 
     [Fact]

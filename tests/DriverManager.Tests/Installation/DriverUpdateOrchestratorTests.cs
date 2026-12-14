@@ -2,6 +2,7 @@
 using DriverManager.Core.Installation;
 using DriverManager.Core.Models;
 using DriverManager.Core.Persistence;
+using DriverManager.Core.Results;
 using DriverManager.Core.Security;
 
 namespace DriverManager.Tests.Installation;
@@ -29,7 +30,7 @@ public sealed class DriverUpdateOrchestratorTests : IDisposable
         OrchestrationResult result = await orchestrator.ApplyCandidateAsync(candidate, dryRun: true);
 
         Assert.True(result.Succeeded);
-        Assert.Contains("[DRY-RUN]", result.Message);
+        Assert.Equal(ErrorCode.None, result.ErrorCode);
         Assert.Empty(await _repository.GetHistoryAsync());
     }
 
@@ -43,7 +44,7 @@ public sealed class DriverUpdateOrchestratorTests : IDisposable
         OrchestrationResult result = await orchestrator.ApplyCandidateAsync(CreateRemoteCandidate(), dryRun: false);
 
         Assert.False(result.Succeeded);
-        Assert.Contains("Administrador", result.Message);
+        Assert.Equal(ErrorCode.NotAdministrator, result.ErrorCode);
     }
 
     [Fact]
@@ -58,7 +59,7 @@ public sealed class DriverUpdateOrchestratorTests : IDisposable
         OrchestrationResult result = await orchestrator.ApplyCandidateAsync(CreateRemoteCandidate(), dryRun: false);
 
         Assert.False(result.Succeeded);
-        Assert.Contains("Authenticode", result.Message);
+        Assert.Equal(ErrorCode.InvalidSignature, result.ErrorCode);
         Assert.False(installer.InstallInfCalled);
     }
 
@@ -161,7 +162,7 @@ public sealed class DriverUpdateOrchestratorTests : IDisposable
         OrchestrationResult result = await orchestrator.ApplyCandidateAsync(candidate, dryRun: false);
 
         Assert.False(result.Succeeded);
-        Assert.Contains("comando de instalação rejeitado", result.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(ErrorCode.InstallCommandRejected, result.ErrorCode);
         Assert.False(installer.InstallCommandCalled);
     }
 

@@ -3,6 +3,7 @@ using DriverManager.Core.Elevation;
 using System.IO;
 using System.Text;
 using DriverManager.Core.Observability;
+using DriverManager.Core.Results;
 
 namespace DriverManager.Desktop.Elevation;
 
@@ -23,7 +24,7 @@ public static class ElevationHost
 
             if (request is null)
             {
-                result = ElevationResult.Failure("Pedido elevado inválido.");
+                result = ElevationResult.Failure(ErrorCode.ElevationInvalidRequest, "Pedido elevado inválido.");
             }
             else
             {
@@ -43,6 +44,7 @@ public static class ElevationHost
         {
             AppLog.Error("elevation.fatal", "Falha na operação elevada.", ex);
             result = ElevationResult.Failure(
+                ErrorCode.ElevationFailed,
                 $"Falha inesperada na operação elevada ({ex.GetType().Name}). Consulte o log em '{FileAppLogger.GetDefaultDirectory()}'.");
         }
 

@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Text.RegularExpressions;
+using DriverManager.Core.Results;
 
 namespace DriverManager.Core.Installation;
 
@@ -33,52 +34,51 @@ public static partial class InstallCommandPolicy
 
     private static readonly SearchValues<char> ForbiddenCharacters = SearchValues.Create("&|;<>^\"'`%!\r\n()");
 
-    public static bool TryValidate(string? commandLine, out string? reason)
+    public static OperationResult<string> Validate(string? commandLine)
     {
-        reason = null;
-
         if (string.IsNullOrWhiteSpace(commandLine))
         {
-            reason = "comando vazio";
-            return false;
+            return OperationResult.Failure<string>(ErrorCode.InstallCommandRejected, "comando vazio");
         }
 
         if (commandLine.AsSpan().IndexOfAny(ForbiddenCharacters) >= 0)
         {
-            reason = "comando contém caracteres de shell não permitidos";
-            return false;
+            return OperationResult.Failure<string>(
+                ErrorCode.InstallCommandRejected,
+                "comando contém caracteres de shell não permitidos");
         }
 
         string[] tokens = commandLine.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (tokens.Length < 4)
         {
-            reason = "comando incompleto";
-            return false;
+            return OperationResult.Failure<string>(ErrorCode.InstallCommandRejected, "comando incompleto");
         }
 
         if (!AllowedExecutables.Contains(tokens[0]))
         {
-            reason = $"executável '{tokens[0]}' não permitido (apenas winget)";
-            return false;
+            return OperationResult.Failure<string>(
+                ErrorCode.InstallCommandRejected,
+                $"executável '{tokens[0]}' não permitido (apenas winget)");
         }
 
         if (!AllowedVerbs.Contains(tokens[1]))
         {
-            reason = $"verbo '{tokens[1]}' não permitido";
-            return false;
+            return OperationResult.Failure<string>(
+                ErrorCode.InstallCommandRejected,
+                $"verbo '{tokens[1]}' não permitido");
         }
 
         int idIndex = Array.FindIndex(tokens, static t => t.Equals("--id", StringComparison.OrdinalIgnoreCase));
         if (idIndex < 0 || idIndex + 1 >= tokens.Length)
         {
-            reason = "comando sem --id";
-            return false;
+            return OperationResult.Failure<string>(ErrorCode.InstallCommandRejected, "comando sem --id");
         }
 
         if (!PackageIdPattern().IsMatch(tokens[idIndex + 1]))
         {
-            reason = $"id de pacote inválido '{tokens[idIndex + 1]}'";
-            return false;
+            return OperationResult.Failure<string>(
+                ErrorCode.InstallCommandRejected,
+                $"id de pacote inválido '{tokens[idIndex + 1]}'");
         }
 
         for (int i = 2; i < tokens.Length; i++)
@@ -92,18 +92,27 @@ public static partial class InstallCommandPolicy
 
             if (!token.StartsWith("--", StringComparison.Ordinal))
             {
-                reason = $"argumento posicional '{token}' não permitido";
-                return false;
+                return OperationResult.Failure<string>(
+                    ErrorCode.InstallCommandRejected,
+                    $"argumento posicional '{token}' não permitido");
             }
 
             if (!AllowedFlags.Contains(token))
             {
-                reason = $"flag '{token}' não permitida";
-                return false;
+                return OperationResult.Failure<string>(
+                    ErrorCode.InstallCommandRejected,
+                    $"flag '{token}' não permitida");
             }
         }
 
-        return true;
+        return OperationResult.Success<string>(commandLine);
+    }
+
+    public static bool TryValidate(string? commandLine, out string? reason)
+    {
+        OperationResult<string> result = Validate(commandLine);
+        reason = result.Succeeded ? null : result.Message;
+        return result.Succeeded;
     }
 
     [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9._+-]{1,120}$")]
