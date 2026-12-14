@@ -36,6 +36,7 @@ internal static class OperationErrorPresenter
         ErrorCode.RestorePointSkipped => Strings.Get("ErrorRestorePointSkipped"),
         ErrorCode.WuaUpdateIdInvalid or ErrorCode.WuaComUnavailable or ErrorCode.WuaUpdateNotFound
             or ErrorCode.WuaDownloadFailed or ErrorCode.WuaInstallFailed or ErrorCode.WuaComFailure
+            or ErrorCode.WuaComTimeout
             => Strings.Get("ErrorWuaFailed"),
         ErrorCode.ElevationCancelled => Strings.Get("ErrorElevationCancelled"),
         ErrorCode.ElevationNoResult => Strings.Get("ErrorElevationNoResult"),
