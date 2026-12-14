@@ -100,7 +100,7 @@ public sealed class DriverScanCoordinator
             (ProviderSource source, IReadOnlyList<DriverPackage> found, Exception? error, TimeSpan duration) = await finished;
             allPackages.AddRange(found);
             completedCount++;
-            timings.RecordProvider(source, duration, error is null);
+            timings.RecordProvider(source, duration, error is null, FormatProviderError(error));
 
             if (error is not null)
             {
@@ -161,6 +161,24 @@ public sealed class DriverScanCoordinator
             operation,
             "Verificação de drivers concluída. " + timings.FormatInline(),
             fields);
+    }
+
+    private static string? FormatProviderError(Exception? error)
+    {
+        if (error is null)
+        {
+            return null;
+        }
+
+        string message = error.Message.ReplaceLineEndings(" ").Trim();
+        if (message.Length > 240)
+        {
+            message = message[..240] + "...";
+        }
+
+        return string.IsNullOrWhiteSpace(message)
+            ? error.GetType().Name
+            : $"{error.GetType().Name}: {message}";
     }
 
     private static string FormatSourceLabel(ProviderSource source) => source switch

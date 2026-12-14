@@ -23,6 +23,8 @@
     <sys:String x:Key="EmptyHistoryDescription">Atualizações, backups e rollbacks aparecerão aqui após a primeira operação.</sys:String>
     <sys:String x:Key="HistoryErrorTitle">Falha ao carregar histórico</sys:String>
     <sys:String x:Key="ScanErrorTitle">Falha na verificação</sys:String>
+    <sys:String x:Key="DiagnosticsSummary">Hardware: {0} ms · Total do scan: {1} ms</sys:String>
+    <sys:String x:Key="DiagnosticsNoScan">Nenhuma verificação concluída ainda. Execute um scan para coletar timings e falhas dos provedores.</sys:String>
     <sys:String x:Key="LogHistoryFailed">Falha ao carregar histórico.</sys:String>
     <sys:String x:Key="OpLoadHistory">Carregar histórico</sys:String>
     <sys:String x:Key="LogInitFailed">Falha na inicialização assíncrona.</sys:String>

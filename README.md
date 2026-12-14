@@ -51,6 +51,7 @@ Ações de escrita — instalar, atualizar, backup, rollback e ponto de restaura
 - **Inventário**: busca por nome/classe/DeviceId/Hardware ID, filtro de falhas e detalhe do dispositivo.
 - **Backup & Histórico**: exportação de drivers, ponto de restauração e rollback por registro.
 - **Configurações**: tema Dark/Light, iniciar com Windows, verificação inicial, backup automático, inclusão de opcionais, WUA online, Update Catalog, privacidade LGPD (exportar/apagar dados pessoais) e retenção/limpeza configurável (dias de cache/downloads, máximo de backups, preservando backups com rollback disponível).
+- **Diagnóstico**: lista provedor, tempo, status e último erro do último scan a partir dos timings do `PERF-02`; detalhes e evidência visual em [Diagnóstico Desktop](docs/diagnostics-desktop.md).
 - **Acessibilidade**: navegação por teclado com foco visível e nomes UIA.
 
 ## Dados e diagnóstico
@@ -94,6 +95,7 @@ dotnet run --project src/DriverManager.Cli -- doctor --json
 ## Documentação
 
 - [Distribuição self-contained (versão, tamanho e SHA-256)](docs/distribution.md)
+- [Diagnóstico de Provedores no Desktop (OBS-04)](docs/diagnostics-desktop.md)
 - [Style Guide (Obsidian Crimson & Silicon Core)](docs/style-guide.md)
 - [Design Preview interativo](docs/design-preview.html)
 - [Roadmap e Arquitetura](docs/roadmap.md)

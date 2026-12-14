@@ -58,6 +58,11 @@ public sealed class DriverScanCoordinatorTests : IDisposable
         Assert.Contains(reports, r => r.Percentage == 100);
         Assert.True(partialCounts.Count >= 2);
         Assert.Contains(1, partialCounts);
+        Assert.NotNull(result.Timings);
+        ProviderScanTiming? failed = result.Timings!.FindProvider("wua");
+        Assert.NotNull(failed);
+        Assert.False(failed!.Succeeded);
+        Assert.Contains("Simulated provider failure", failed.LastError, StringComparison.Ordinal);
     }
 
     [Fact]

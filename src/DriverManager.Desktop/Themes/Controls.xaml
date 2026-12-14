@@ -5,6 +5,25 @@
 
     <BooleanToVisibilityConverter x:Key="StateBoolToVis" />
 
+    <!-- Typography -->
+    <FontFamily x:Key="UiFont">pack://application:,,,/Assets/Fonts/#Geist, Segoe UI Variable, Segoe UI</FontFamily>
+    <FontFamily x:Key="MonoFont">pack://application:,,,/Assets/Fonts/#Geist Mono, Cascadia Mono, Consolas</FontFamily>
+
+    <!-- Escala tipográfica (Rule 3.12/8.0): únicos tamanhos permitidos no XAML -->
+    <sys:Double x:Key="FontSizeCaption">11</sys:Double>
+    <sys:Double x:Key="FontSizeBody">12</sys:Double>
+    <sys:Double x:Key="FontSizeTitle">14</sys:Double>
+    <sys:Double x:Key="FontSizeDisplay">18</sys:Double>
+
+    <!-- Raios concêntricos (UI-13): únicos valores permitidos no XAML (Rule 8.3) -->
+    <CornerRadius x:Key="RadiusWindow">12</CornerRadius>
+    <CornerRadius x:Key="RadiusCard">10</CornerRadius>
+    <CornerRadius x:Key="RadiusControl">8</CornerRadius>
+    <CornerRadius x:Key="RadiusBadge">6</CornerRadius>
+    <CornerRadius x:Key="RadiusWindowTop">12,12,0,0</CornerRadius>
+    <CornerRadius x:Key="RadiusWindowBottom">0,0,12,12</CornerRadius>
+
+
     <!-- StateView reutilizável (UI-14): loading, vazio e erro -->
     <Style TargetType="{x:Type themes:StateView}">
         <Setter Property="Focusable" Value="False" />
@@ -61,24 +80,6 @@
             </Setter.Value>
         </Setter>
     </Style>
-
-    <!-- Typography -->
-    <FontFamily x:Key="UiFont">pack://application:,,,/Assets/Fonts/#Geist, Segoe UI Variable, Segoe UI</FontFamily>
-    <FontFamily x:Key="MonoFont">pack://application:,,,/Assets/Fonts/#Geist Mono, Cascadia Mono, Consolas</FontFamily>
-
-    <!-- Escala tipográfica (Rule 3.12/8.0): únicos tamanhos permitidos no XAML -->
-    <sys:Double x:Key="FontSizeCaption">11</sys:Double>
-    <sys:Double x:Key="FontSizeBody">12</sys:Double>
-    <sys:Double x:Key="FontSizeTitle">14</sys:Double>
-    <sys:Double x:Key="FontSizeDisplay">18</sys:Double>
-
-    <!-- Raios concêntricos (UI-13): únicos valores permitidos no XAML (Rule 8.3) -->
-    <CornerRadius x:Key="RadiusWindow">12</CornerRadius>
-    <CornerRadius x:Key="RadiusCard">10</CornerRadius>
-    <CornerRadius x:Key="RadiusControl">8</CornerRadius>
-    <CornerRadius x:Key="RadiusBadge">6</CornerRadius>
-    <CornerRadius x:Key="RadiusWindowTop">12,12,0,0</CornerRadius>
-    <CornerRadius x:Key="RadiusWindowBottom">0,0,12,12</CornerRadius>
 
     <!-- Focus ring visível para navegação por teclado (Rule 8.3 / 5.4) -->
     <Style x:Key="KeyboardFocusVisual">
