@@ -301,7 +301,7 @@ public sealed class DriverUpdateOrchestratorTests : IDisposable
 
     private sealed class FakeDownloader : IResumableDownloader
     {
-        public async Task<string> DownloadAsync(string url, string destinationPath, string? expectedSha256 = null, CancellationToken cancellationToken = default)
+        public async Task<string> DownloadAsync(string url, string destinationPath, string? expectedSha256 = null, IProgress<DownloadBytesProgress>? progress = null, CancellationToken cancellationToken = default)
         {
             await File.WriteAllTextAsync(destinationPath, "fake-cab", cancellationToken);
             return destinationPath;

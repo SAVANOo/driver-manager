@@ -229,6 +229,7 @@ public sealed class DriverUpdateOrchestrator
                 candidate.Package.DownloadUrl,
                 downloadedFile,
                 candidate.Package.ChecksumSha256,
+                progress: null,
                 cancellationToken);
 
             cancellationToken.ThrowIfCancellationRequested();
