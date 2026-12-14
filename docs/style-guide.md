@@ -42,3 +42,8 @@
 - **Raios:** Janela (`12px`), Painéis/Cards (`10px`), Botões/Itens (`8px`), Badges (`6px`).
 - **Proibido:** emojis em UI, gradientes roxos, glow neon, botões "Ignorar" redundantes nas linhas de atualização.
 - **Diferenciação clara:** todo item no Scanner exibe selo explícito **`Essencial`** ou **`Opcional`** além de **`WHQL`** quando aplicável.
+
+## 4. Motion & Loading (`UI-06`)
+- **Assinatura de loading:** Silicon Core animada por `stroke-dashoffset` (die externo, núcleo e trilhas PnP), ciclo de **1.1s** (limite **≤ 1.2s**), usada no Scanner e no splash.
+- **Acessibilidade:** quando `SystemParameters.ClientAreaAnimation` está desativado no Windows (ou `prefers-reduced-motion: reduce` no preview), o ícone aparece estático e completo.
+- **Aprovação visual:** `docs/design-preview.html` (painel de scan e seção Splash/Loading).

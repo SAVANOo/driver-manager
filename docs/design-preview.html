@@ -543,22 +543,51 @@
 
     .scan-hero.active { display: flex; }
 
-    .radar-ring {
+    /* Assinatura animada Silicon Core (stroke-dashoffset) — UI-06 */
+    .silicon-core-loader {
       width: 52px;
       height: 52px;
-      position: relative;
       display: grid;
       place-items: center;
       flex-shrink: 0;
     }
 
-    .radar-ring svg.sweep {
-      animation: radar-spin 1.1s linear infinite;
+    .silicon-core-loader svg {
+      width: 44px;
+      height: 44px;
+      overflow: visible;
     }
 
-    @keyframes radar-spin {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
+    .silicon-core-loader .trace {
+      stroke: var(--accent);
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      stroke-dasharray: 120;
+      stroke-dashoffset: 120;
+      animation: silicon-core-trace 1.1s ease-in-out infinite;
+    }
+
+    @keyframes silicon-core-trace {
+      0% { stroke-dashoffset: 120; }
+      70%, 100% { stroke-dashoffset: 0; }
+    }
+
+    .splash-demo {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 20px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .splash-demo-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
     }
 
     .scan-progress-col {
@@ -1056,10 +1085,11 @@
 
             <!-- Interactive Scan Animation Panel -->
             <div id="scanHero" class="scan-hero" aria-live="polite">
-              <div class="radar-ring">
-                <svg class="sweep" width="48" height="48" viewBox="0 0 48 48" fill="none">
-                  <circle cx="24" cy="24" r="20" stroke="var(--border-strong)" stroke-width="2" />
-                  <path d="M24 4 A20 20 0 0 1 44 24" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" />
+              <div class="silicon-core-loader" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <rect class="trace" x="5" y="5" width="14" height="14" rx="2.5" />
+                  <rect class="trace" x="9" y="9" width="6" height="6" rx="1" />
+                  <path class="trace" d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3" />
                 </svg>
               </div>
               <div class="scan-progress-col">
@@ -1344,6 +1374,27 @@
             <div class="muted" style="font-size:12px;">Hexágono industrial + check</div>
           </div>
         </button>
+      </div>
+    </section>
+
+    <!-- 3.1 Splash / Loading — mesma assinatura Silicon Core do Scanner -->
+    <section class="sg-section" aria-label="Prévia do splash com assinatura Silicon Core">
+      <div class="sg-head">
+        <h2>Splash / Loading — Silicon Core</h2>
+        <span>stroke-dashoffset · ciclo de 1.1s (&le; 1.2s) · respeita prefers-reduced-motion</span>
+      </div>
+      <div class="splash-demo">
+        <div class="silicon-core-loader" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect class="trace" x="5" y="5" width="14" height="14" rx="2.5" />
+            <rect class="trace" x="9" y="9" width="6" height="6" rx="1" />
+            <path class="trace" d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3" />
+          </svg>
+        </div>
+        <div class="splash-demo-copy">
+          <strong>Driver Manager</strong>
+          <span class="muted">Carregando...</span>
+        </div>
       </div>
     </section>
 
