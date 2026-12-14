@@ -15,6 +15,9 @@ public sealed class PnpUtilBackupService : IBackupService
     private readonly IStateRepository _repository;
     private readonly IRestorePointService _restorePointService;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="PnpUtilBackupService"/>.
+    /// </summary>
     public PnpUtilBackupService(
         IProcessRunner processRunner,
         IStateRepository repository,
@@ -25,12 +28,18 @@ public sealed class PnpUtilBackupService : IBackupService
         _restorePointService = restorePointService ?? throw new ArgumentNullException(nameof(restorePointService));
     }
 
+    /// <summary>
+    /// Executes the get default backups root operation.
+    /// </summary>
     public static string GetDefaultBackupsRoot()
     {
         string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         return Path.Combine(localAppData, "DriverManager", "backups");
     }
 
+    /// <summary>
+    /// Executes the backup device operation asynchronously.
+    /// </summary>
     public async Task<BackupExecutionResult> BackupDeviceAsync(
         DeviceInventoryItem item,
         string? outputDirectory = null,
@@ -111,6 +120,9 @@ public sealed class PnpUtilBackupService : IBackupService
             Message: $"Backup de {infName} salvo em '{targetDir}'.");
     }
 
+    /// <summary>
+    /// Executes the backup all operation asynchronously.
+    /// </summary>
     public async Task<BackupExecutionResult> BackupAllAsync(
         string? outputDirectory = null,
         bool createRestorePoint = true,

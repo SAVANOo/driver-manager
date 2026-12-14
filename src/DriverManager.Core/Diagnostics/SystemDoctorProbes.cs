@@ -16,6 +16,9 @@ public sealed class SystemFontDoctorProbe : IDoctorFontProbe
 
     private readonly string _fontsDirectory;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="SystemFontDoctorProbe"/>.
+    /// </summary>
     public SystemFontDoctorProbe(string? fontsDirectory = null)
     {
         _fontsDirectory = string.IsNullOrWhiteSpace(fontsDirectory)
@@ -23,6 +26,9 @@ public sealed class SystemFontDoctorProbe : IDoctorFontProbe
             : fontsDirectory;
     }
 
+    /// <summary>
+    /// Executes the check operation.
+    /// </summary>
     public DoctorCheckResult Check()
     {
         var missing = new List<string>();
@@ -61,12 +67,18 @@ public sealed class HttpNetworkDoctorProbe : IDoctorNetworkProbe
     private readonly HttpMessageHandler? _handler;
     private readonly TimeSpan _timeout;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="HttpNetworkDoctorProbe"/>.
+    /// </summary>
     public HttpNetworkDoctorProbe(HttpMessageHandler? handler = null, TimeSpan? timeout = null)
     {
         _handler = handler;
         _timeout = timeout ?? TimeSpan.FromSeconds(5);
     }
 
+    /// <summary>
+    /// Executes the check operation asynchronously.
+    /// </summary>
     public async Task<DoctorCheckResult> CheckAsync(CancellationToken cancellationToken = default)
     {
         using var client = new HttpClient(_handler ?? new HttpClientHandler { AllowAutoRedirect = false }, disposeHandler: _handler is null)

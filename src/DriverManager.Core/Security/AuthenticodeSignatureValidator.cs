@@ -22,6 +22,9 @@ public sealed class AuthenticodeSignatureValidator : ISignatureValidator
     private const uint WtdStateActionVerify = 1;
     private const uint WtdStateActionClose = 2;
 
+    /// <summary>
+    /// Executes the verify authenticode operation.
+    /// </summary>
     public SignatureStatus VerifyAuthenticode(string filePath)
     {
         if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
@@ -89,6 +92,9 @@ public sealed class AuthenticodeSignatureValidator : ISignatureValidator
         }
     }
 
+    /// <summary>
+    /// Executes the verify checksum operation asynchronously.
+    /// </summary>
     public async Task<bool> VerifyChecksumAsync(
         string filePath,
         string expectedSha256,

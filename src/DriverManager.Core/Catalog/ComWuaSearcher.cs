@@ -5,6 +5,9 @@ namespace DriverManager.Core.Catalog;
 /// </summary>
 public sealed class ComWuaSearcher : IWuaSearcher
 {
+    /// <summary>
+    /// Executes the search pending drivers operation.
+    /// </summary>
     public IReadOnlyList<RawWuaDriverUpdate> SearchPendingDrivers(bool online)
     {
         Type? sessionType = Type.GetTypeFromProgID("Microsoft.Update.Session");

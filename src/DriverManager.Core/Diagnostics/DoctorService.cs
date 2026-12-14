@@ -21,6 +21,9 @@ public sealed class DoctorService
     private readonly IStartupManager _startupManager;
     private readonly IDoctorBinaryProbe _binaryProbe;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="DoctorService"/>.
+    /// </summary>
     public DoctorService(
         string version,
         IPrivilegeChecker privilegeChecker,
@@ -41,6 +44,9 @@ public sealed class DoctorService
         _binaryProbe = binaryProbe ?? throw new ArgumentNullException(nameof(binaryProbe));
     }
 
+    /// <summary>
+    /// Executes the create default operation.
+    /// </summary>
     public static DoctorService CreateDefault() =>
         new(
             AppVersion.Value,
@@ -52,6 +58,9 @@ public sealed class DoctorService
             new WindowsRegistryStartupManager(),
             new SelfBinaryDoctorProbe());
 
+    /// <summary>
+    /// Executes the create report operation asynchronously.
+    /// </summary>
     public async Task<DoctorReport> CreateReportAsync(CancellationToken cancellationToken = default)
     {
         bool isAdministrator = SafeAdministrator();

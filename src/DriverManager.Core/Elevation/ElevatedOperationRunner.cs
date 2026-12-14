@@ -14,17 +14,32 @@ namespace DriverManager.Core.Elevation;
 /// </summary>
 public interface IElevatedProcessLauncher
 {
+    /// <summary>
+    /// Executes the run elevated and wait operation.
+    /// </summary>
     int RunElevatedAndWait(ProcessStartInfo startInfo, TimeSpan timeout);
 
+    /// <summary>
+    /// Executes the run elevated and wait operation.
+    /// </summary>
     int RunElevatedAndWait(ProcessStartInfo startInfo, TimeSpan timeout, CancellationToken cancellationToken) =>
         RunElevatedAndWait(startInfo, timeout);
 }
 
+/// <summary>
+/// Represents the shell elevated process launcher type.
+/// </summary>
 public sealed class ShellElevatedProcessLauncher : IElevatedProcessLauncher
 {
+    /// <summary>
+    /// Executes the run elevated and wait operation.
+    /// </summary>
     public int RunElevatedAndWait(ProcessStartInfo startInfo, TimeSpan timeout) =>
         RunElevatedAndWait(startInfo, timeout, CancellationToken.None);
 
+    /// <summary>
+    /// Executes the run elevated and wait operation.
+    /// </summary>
     public int RunElevatedAndWait(ProcessStartInfo startInfo, TimeSpan timeout, CancellationToken cancellationToken)
     {
         using Process process = Process.Start(startInfo)
@@ -75,6 +90,9 @@ public sealed class ElevatedOperationRunner
     private readonly IPrivilegeChecker _privilegeChecker;
     private readonly IElevatedProcessLauncher _launcher;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="ElevatedOperationRunner"/>.
+    /// </summary>
     public ElevatedOperationRunner(
         IElevatedOperationExecutor executor,
         IPrivilegeChecker privilegeChecker,
@@ -85,6 +103,9 @@ public sealed class ElevatedOperationRunner
         _launcher = launcher ?? new ShellElevatedProcessLauncher();
     }
 
+    /// <summary>
+    /// Executes the run operation asynchronously.
+    /// </summary>
     public async Task<ElevationResult> RunAsync(
         ElevatedOperationRequest request,
         IProgress<InstallProgress>? progress = null,

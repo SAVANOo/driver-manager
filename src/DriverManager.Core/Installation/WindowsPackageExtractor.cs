@@ -15,6 +15,9 @@ public sealed class WindowsPackageExtractor : IPackageExtractor
     private readonly ExtractionPolicy _policy;
     private readonly IAppLogger _logger;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="WindowsPackageExtractor"/>.
+    /// </summary>
     public WindowsPackageExtractor(
         IProcessRunner processRunner,
         ExtractionPolicy? policy = null,
@@ -25,6 +28,9 @@ public sealed class WindowsPackageExtractor : IPackageExtractor
         _logger = logger ?? AmbientAppLogger.Instance;
     }
 
+    /// <summary>
+    /// Executes the extract and find inf files operation asynchronously.
+    /// </summary>
     public async Task<IReadOnlyList<string>> ExtractAndFindInfFilesAsync(
         string packagePath,
         string extractDirectory,

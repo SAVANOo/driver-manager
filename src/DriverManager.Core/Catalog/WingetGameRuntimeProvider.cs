@@ -12,19 +12,31 @@ public sealed partial class WingetGameRuntimeProvider : IDriverCatalogProvider
     private readonly IProcessRunner _processRunner;
     private readonly Func<string?> _wingetPathResolver;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="WingetGameRuntimeProvider"/>.
+    /// </summary>
     public WingetGameRuntimeProvider()
         : this(new SystemProcessRunner(), ResolveDefaultWingetPath)
     {
     }
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="WingetGameRuntimeProvider"/>.
+    /// </summary>
     public WingetGameRuntimeProvider(IProcessRunner processRunner, Func<string?>? wingetPathResolver = null)
     {
         _processRunner = processRunner ?? throw new ArgumentNullException(nameof(processRunner));
         _wingetPathResolver = wingetPathResolver ?? ResolveDefaultWingetPath;
     }
 
+    /// <summary>
+    /// Gets or sets the source.
+    /// </summary>
     public ProviderSource Source => ProviderSource.GameRuntime;
 
+    /// <summary>
+    /// Executes the search operation asynchronously.
+    /// </summary>
     public async Task<IReadOnlyList<DriverPackage>> SearchAsync(
         IReadOnlyList<DeviceInventoryItem> inventory,
         CancellationToken cancellationToken = default)

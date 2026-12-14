@@ -48,6 +48,9 @@ public sealed class VersionRankingEngine : IVersionRankingEngine
             [RankingPolicy.LatestFirst] = ComputeLatestBonus,
         };
 
+    /// <summary>
+    /// Executes the evaluate operation.
+    /// </summary>
     public IReadOnlyList<DriverCandidate> Evaluate(
         IReadOnlyList<DeviceInventoryItem> inventory,
         IReadOnlyList<DriverPackage> packages,

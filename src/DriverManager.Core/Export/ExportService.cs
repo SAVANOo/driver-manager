@@ -21,6 +21,9 @@ public sealed class ExportService : IExportService
     private static readonly UTF8Encoding CsvEncoding = new(encoderShouldEmitUTF8Identifier: true);
     private static readonly UTF8Encoding JsonEncoding = new(encoderShouldEmitUTF8Identifier: false);
 
+    /// <summary>
+    /// Executes the try parse format operation.
+    /// </summary>
     public static bool TryParseFormat(string? value, out ExportFormat format)
     {
         if (string.Equals(value, "csv", StringComparison.OrdinalIgnoreCase))
@@ -39,6 +42,9 @@ public sealed class ExportService : IExportService
         return false;
     }
 
+    /// <summary>
+    /// Executes the get default export path operation.
+    /// </summary>
     public static string GetDefaultExportPath(
         ExportDataType dataType,
         ExportFormat format,
@@ -60,6 +66,9 @@ public sealed class ExportService : IExportService
         return Path.Combine(directory, $"{prefix}-{timestamp}.{extension}");
     }
 
+    /// <summary>
+    /// Executes the export inventory operation asynchronously.
+    /// </summary>
     public Task<string> ExportInventoryAsync(
         IReadOnlyList<DeviceInventoryItem> items,
         ExportFormat format,
@@ -76,6 +85,9 @@ public sealed class ExportService : IExportService
         return WriteAsync(targetPath, content, encoding, cancellationToken);
     }
 
+    /// <summary>
+    /// Executes the export history operation asynchronously.
+    /// </summary>
     public Task<string> ExportHistoryAsync(
         IReadOnlyList<UpdateHistoryEntry> entries,
         ExportFormat format,

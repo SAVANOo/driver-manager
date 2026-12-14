@@ -30,6 +30,9 @@ public static class OperationAuditSanitizer
         "location"
     ];
 
+    /// <summary>
+    /// Executes the sanitize operation.
+    /// </summary>
     public static IReadOnlyDictionary<string, object?>? Sanitize(IReadOnlyDictionary<string, object?>? data)
     {
         if (data is null)

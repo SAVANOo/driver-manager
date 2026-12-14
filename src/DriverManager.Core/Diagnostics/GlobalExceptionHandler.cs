@@ -8,6 +8,9 @@ namespace DriverManager.Core.Diagnostics;
 /// </summary>
 public static class GlobalExceptionHandler
 {
+    /// <summary>
+    /// Executes the handle operation.
+    /// </summary>
     public static string Handle(Exception exception, IAppLogger logger, string operation = "app.unhandled")
     {
         logger.Log(LogLevel.Error, operation, "Exceção não tratada capturada pelo handler global.", exception: exception);

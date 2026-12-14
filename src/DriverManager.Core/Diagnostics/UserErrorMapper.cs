@@ -9,8 +9,14 @@ namespace DriverManager.Core.Diagnostics;
 /// </summary>
 public static class UserErrorMapper
 {
+    /// <summary>
+    /// Holds the log hint value.
+    /// </summary>
     public const string LogHint = "Detalhes técnicos foram registrados no log do aplicativo.";
 
+    /// <summary>
+    /// Executes the to user message operation.
+    /// </summary>
     public static string ToUserMessage(Exception exception, string operation)
     {
         ArgumentNullException.ThrowIfNull(exception);
@@ -30,6 +36,9 @@ public static class UserErrorMapper
         return $"{operation}: {reason}. {LogHint}";
     }
 
+    /// <summary>
+    /// Executes the to user message operation.
+    /// </summary>
     public static string ToUserMessage(Exception exception, string operation, IAppLogger logger)
     {
         logger.Log(LogLevel.Error, $"ui.error.{operation}", $"Falha em {operation}.", exception: exception);

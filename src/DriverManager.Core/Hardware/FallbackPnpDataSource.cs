@@ -13,12 +13,18 @@ public sealed class FallbackPnpDataSource : IPnpSnapshotDataSource
     private readonly object _gate = new();
     private bool _useFallback;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="FallbackPnpDataSource"/>.
+    /// </summary>
     public FallbackPnpDataSource(IPnpDataSource primary, IPnpDataSource fallback)
     {
         _primary = primary ?? throw new ArgumentNullException(nameof(primary));
         _fallback = fallback ?? throw new ArgumentNullException(nameof(fallback));
     }
 
+    /// <summary>
+    /// Gets or sets the is using fallback.
+    /// </summary>
     public bool IsUsingFallback
     {
         get
@@ -30,10 +36,19 @@ public sealed class FallbackPnpDataSource : IPnpSnapshotDataSource
         }
     }
 
+    /// <summary>
+    /// Executes the read entities operation.
+    /// </summary>
     public IReadOnlyList<RawPnpEntity> ReadEntities() => Execute(static source => source.ReadEntities());
 
+    /// <summary>
+    /// Executes the read signed drivers operation.
+    /// </summary>
     public IReadOnlyList<RawSignedDriver> ReadSignedDrivers() => Execute(static source => source.ReadSignedDrivers());
 
+    /// <summary>
+    /// Executes the read snapshot operation.
+    /// </summary>
     public PnpDataSourceSnapshot ReadSnapshot() =>
         Execute(static source => source is IPnpSnapshotDataSource snapshotSource
             ? snapshotSource.ReadSnapshot()

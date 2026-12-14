@@ -28,6 +28,9 @@ public sealed class PrivacyService : IPrivacyService
     private readonly string _logsDirectory;
     private readonly string _backupsRoot;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="PrivacyService"/>.
+    /// </summary>
     public PrivacyService(IStateRepository repository, string? dataRoot = null)
     {
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
@@ -37,12 +40,18 @@ public sealed class PrivacyService : IPrivacyService
         _backupsRoot = Path.Combine(_dataRoot, "backups");
     }
 
+    /// <summary>
+    /// Executes the get default data root operation.
+    /// </summary>
     public static string GetDefaultDataRoot()
     {
         string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         return Path.Combine(localAppData, "DriverManager");
     }
 
+    /// <summary>
+    /// Executes the get default export path operation.
+    /// </summary>
     public static string GetDefaultExportPath(string? dataRoot = null, DateTimeOffset? now = null)
     {
         string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
@@ -54,6 +63,9 @@ public sealed class PrivacyService : IPrivacyService
         return Path.Combine(directory, $"privacy-export-{timestamp}.json");
     }
 
+    /// <summary>
+    /// Executes the export operation asynchronously.
+    /// </summary>
     public async Task<string> ExportAsync(string? outputPath = null, CancellationToken cancellationToken = default)
     {
         string targetPath = string.IsNullOrWhiteSpace(outputPath)
@@ -82,6 +94,9 @@ public sealed class PrivacyService : IPrivacyService
         return targetPath;
     }
 
+    /// <summary>
+    /// Executes the erase operation asynchronously.
+    /// </summary>
     public async Task<PrivacyEraseResult> EraseAsync(bool includeBackups, CancellationToken cancellationToken = default)
     {
         var errors = new List<string>();

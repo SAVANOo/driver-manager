@@ -5,6 +5,9 @@ namespace DriverManager.Core.Retention;
 /// </summary>
 public interface IRetentionCleanupService
 {
+    /// <summary>
+    /// Executes the cleanup operation asynchronously.
+    /// </summary>
     Task<RetentionCleanupResult> CleanupAsync(
         RetentionPolicy policy,
         CancellationToken cancellationToken = default);

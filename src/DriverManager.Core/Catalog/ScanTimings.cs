@@ -6,11 +6,17 @@ namespace DriverManager.Core.Catalog;
 /// <summary>
 /// Tempo gasto em um provedor de catálogo durante o scan.
 /// </summary>
+/// <param name="Provider">The provider value.</param>
+/// <param name="DurationMs">The duration ms value.</param>
+/// <param name="Succeeded">The succeeded value.</param>
 public sealed record ProviderScanTiming(string Provider, long DurationMs, bool Succeeded);
 
 /// <summary>
 /// Timings de um scan completo: enumeração de hardware, cada provedor e o total.
 /// </summary>
+/// <param name="HardwareMs">The hardware ms value.</param>
+/// <param name="Providers">The providers value.</param>
+/// <param name="TotalMs">The total ms value.</param>
 public sealed record ScanTimings(
     long HardwareMs,
     IReadOnlyList<ProviderScanTiming> Providers,
@@ -18,6 +24,9 @@ public sealed record ScanTimings(
 {
     private static readonly string[] KnownProviders = ["wua", "catalog", "winget"];
 
+    /// <summary>
+    /// Executes the provider key operation.
+    /// </summary>
     public static string ProviderKey(ProviderSource source) => source switch
     {
         ProviderSource.WindowsUpdate => "wua",
@@ -27,9 +36,15 @@ public sealed record ScanTimings(
         _ => source.ToString().ToLowerInvariant()
     };
 
+    /// <summary>
+    /// Executes the find provider operation.
+    /// </summary>
     public ProviderScanTiming? FindProvider(string provider) =>
         Providers.FirstOrDefault(p => string.Equals(p.Provider, provider, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>
+    /// Executes the to log fields operation.
+    /// </summary>
     public IReadOnlyDictionary<string, object?> ToLogFields()
     {
         var fields = new Dictionary<string, object?>
@@ -46,6 +61,9 @@ public sealed record ScanTimings(
         return fields;
     }
 
+    /// <summary>
+    /// Executes the format inline operation.
+    /// </summary>
     public string FormatInline()
     {
         var parts = new List<string> { $"hardware={HardwareMs}ms" };
@@ -71,6 +89,9 @@ public sealed class ScanTimingsCollector
     private readonly List<ProviderScanTiming> _providers = [];
     private long _hardwareMs;
 
+    /// <summary>
+    /// Executes the record hardware operation.
+    /// </summary>
     public void RecordHardware(TimeSpan duration)
     {
         lock (_gate)
@@ -79,6 +100,9 @@ public sealed class ScanTimingsCollector
         }
     }
 
+    /// <summary>
+    /// Executes the record provider operation.
+    /// </summary>
     public void RecordProvider(ProviderSource source, TimeSpan duration, bool succeeded = true)
     {
         string key = ScanTimings.ProviderKey(source);
@@ -100,6 +124,9 @@ public sealed class ScanTimingsCollector
         }
     }
 
+    /// <summary>
+    /// Executes the build operation.
+    /// </summary>
     public ScanTimings Build()
     {
         lock (_gate)

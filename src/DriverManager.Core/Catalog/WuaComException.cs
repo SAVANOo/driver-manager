@@ -9,6 +9,9 @@ namespace DriverManager.Core.Catalog;
 /// </summary>
 public sealed class WuaComException : InvalidOperationException
 {
+    /// <summary>
+    /// Initializes a new instance of <see cref="WuaComException"/>.
+    /// </summary>
     public WuaComException(ErrorCode errorCode, string message, Exception? innerException = null)
         : base(message, innerException)
     {
@@ -20,5 +23,8 @@ public sealed class WuaComException : InvalidOperationException
         ErrorCode = errorCode;
     }
 
+    /// <summary>
+    /// Gets or sets the error code.
+    /// </summary>
     public ErrorCode ErrorCode { get; }
 }

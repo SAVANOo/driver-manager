@@ -8,6 +8,9 @@ namespace DriverManager.Core.System;
 /// </summary>
 public sealed class SystemProcessRunner : IProcessRunner
 {
+    /// <summary>
+    /// Executes the run operation asynchronously.
+    /// </summary>
     public async Task<ProcessExecutionResult> RunAsync(
         string fileName,
         string arguments,

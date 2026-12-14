@@ -24,6 +24,9 @@ public sealed class FileAppLogger : IAppLogger, IDisposable
     private readonly TimeProvider _timeProvider;
     private bool _disposed;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="FileAppLogger"/>.
+    /// </summary>
     public FileAppLogger(
         string? directory = null,
         LogLevel minimumLevel = LogLevel.Information,
@@ -39,14 +42,23 @@ public sealed class FileAppLogger : IAppLogger, IDisposable
         PruneExpiredFiles();
     }
 
+    /// <summary>
+    /// Executes the get default directory operation.
+    /// </summary>
     public static string GetDefaultDirectory()
     {
         string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         return Path.Combine(localAppData, "DriverManager", "logs");
     }
 
+    /// <summary>
+    /// Gets or sets the directory path.
+    /// </summary>
     public string DirectoryPath => _directory;
 
+    /// <summary>
+    /// Executes the log operation.
+    /// </summary>
     public void Log(
         LogLevel level,
         string operation,
@@ -78,6 +90,9 @@ public sealed class FileAppLogger : IAppLogger, IDisposable
         }
     }
 
+    /// <summary>
+    /// Executes the dispose operation.
+    /// </summary>
     public void Dispose()
     {
         _disposed = true;

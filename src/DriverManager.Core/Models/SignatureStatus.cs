@@ -5,8 +5,20 @@ namespace DriverManager.Core.Models;
 /// </summary>
 public enum SignatureStatus
 {
+    /// <summary>
+    /// Represents the valid value.
+    /// </summary>
     Valid,
+    /// <summary>
+    /// Represents the invalid value.
+    /// </summary>
     Invalid,
+    /// <summary>
+    /// Represents the unsigned value.
+    /// </summary>
     Unsigned,
+    /// <summary>
+    /// Represents the unknown value.
+    /// </summary>
     Unknown
 }

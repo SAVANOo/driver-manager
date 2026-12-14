@@ -18,6 +18,9 @@ public sealed class MicrosoftUpdateCatalogProvider : IDriverCatalogProvider
     private readonly CatalogScrapingPolicy _policy;
     private readonly int _maxHardwareQueries;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="MicrosoftUpdateCatalogProvider"/>.
+    /// </summary>
     public MicrosoftUpdateCatalogProvider(
         IStateRepository repository,
         HttpMessageHandler? handler = null,
@@ -30,8 +33,14 @@ public sealed class MicrosoftUpdateCatalogProvider : IDriverCatalogProvider
         _maxHardwareQueries = Math.Max(1, maxHardwareQueries);
     }
 
+    /// <summary>
+    /// Gets or sets the source.
+    /// </summary>
     public ProviderSource Source => ProviderSource.MicrosoftUpdateCatalog;
 
+    /// <summary>
+    /// Executes the search operation asynchronously.
+    /// </summary>
     public async Task<IReadOnlyList<DriverPackage>> SearchAsync(
         IReadOnlyList<DeviceInventoryItem> inventory,
         CancellationToken cancellationToken = default)

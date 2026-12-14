@@ -10,14 +10,23 @@ public static class OperationAudit
     private static IOperationAuditLogger _current = NullOperationAuditLogger.Instance;
     private static string? _version;
 
+    /// <summary>
+    /// Gets or sets the current.
+    /// </summary>
     public static IOperationAuditLogger Current
     {
         get => _current;
         set => _current = value ?? NullOperationAuditLogger.Instance;
     }
 
+    /// <summary>
+    /// Gets or sets the correlation id.
+    /// </summary>
     public static string? CorrelationId => CurrentCorrelation.Value;
 
+    /// <summary>
+    /// Executes the begin correlation operation.
+    /// </summary>
     public static string BeginCorrelation(string? correlationId = null)
     {
         string id = string.IsNullOrWhiteSpace(correlationId)
@@ -27,8 +36,14 @@ public static class OperationAudit
         return id;
     }
 
+    /// <summary>
+    /// Executes the clear correlation operation.
+    /// </summary>
     public static void ClearCorrelation() => CurrentCorrelation.Value = null;
 
+    /// <summary>
+    /// Executes the record operation.
+    /// </summary>
     public static void Record(
         string operation,
         string result,
@@ -48,6 +63,9 @@ public static class OperationAudit
             Data: OperationAuditSanitizer.Sanitize(data)));
     }
 
+    /// <summary>
+    /// Executes the get version operation.
+    /// </summary>
     public static string GetVersion()
     {
         if (_version is not null)

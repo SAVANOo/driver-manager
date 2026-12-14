@@ -7,5 +7,8 @@ namespace DriverManager.Core.Hardware;
 /// </summary>
 public interface IHardwareScanner
 {
+    /// <summary>
+    /// Executes the scan operation asynchronously.
+    /// </summary>
     Task<IReadOnlyList<DeviceInventoryItem>> ScanAsync(CancellationToken cancellationToken = default);
 }

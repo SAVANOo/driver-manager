@@ -16,6 +16,9 @@ public sealed class RetentionCleanupService : IRetentionCleanupService
     private readonly TimeProvider _timeProvider;
     private readonly IAppLogger _logger;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="RetentionCleanupService"/>.
+    /// </summary>
     public RetentionCleanupService(
         IStateRepository repository,
         string? backupsRoot = null,
@@ -30,16 +33,28 @@ public sealed class RetentionCleanupService : IRetentionCleanupService
         _logger = logger ?? AmbientAppLogger.Instance;
     }
 
+    /// <summary>
+    /// Executes the get default data root operation.
+    /// </summary>
     public static string GetDefaultDataRoot()
     {
         string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         return Path.Combine(localAppData, "DriverManager");
     }
 
+    /// <summary>
+    /// Executes the get default backups root operation.
+    /// </summary>
     public static string GetDefaultBackupsRoot() => Path.Combine(GetDefaultDataRoot(), "backups");
 
+    /// <summary>
+    /// Executes the get default downloads root operation.
+    /// </summary>
     public static string GetDefaultDownloadsRoot() => Path.Combine(GetDefaultDataRoot(), "downloads");
 
+    /// <summary>
+    /// Executes the cleanup operation asynchronously.
+    /// </summary>
     public async Task<RetentionCleanupResult> CleanupAsync(
         RetentionPolicy policy,
         CancellationToken cancellationToken = default)

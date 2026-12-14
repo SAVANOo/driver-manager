@@ -14,11 +14,17 @@ public sealed class SqliteStateRepository : IStateRepository
     private readonly string _databasePath;
     private bool _initialized;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="SqliteStateRepository"/>.
+    /// </summary>
     public SqliteStateRepository()
         : this(GetDefaultDatabasePath())
     {
     }
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="SqliteStateRepository"/>.
+    /// </summary>
     public SqliteStateRepository(string databasePath)
     {
         if (string.IsNullOrWhiteSpace(databasePath))
@@ -35,8 +41,14 @@ public sealed class SqliteStateRepository : IStateRepository
         }.ToString();
     }
 
+    /// <summary>
+    /// Gets or sets the database path.
+    /// </summary>
     public string DatabasePath => _databasePath;
 
+    /// <summary>
+    /// Executes the get default database path operation.
+    /// </summary>
     public static string GetDefaultDatabasePath()
     {
         string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
@@ -52,6 +64,9 @@ public sealed class SqliteStateRepository : IStateRepository
         _initialized = false;
     }
 
+    /// <summary>
+    /// Executes the initialize operation asynchronously.
+    /// </summary>
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         if (_initialized)
@@ -108,6 +123,9 @@ public sealed class SqliteStateRepository : IStateRepository
         File.Copy(_databasePath, backupPath, overwrite: false);
     }
 
+    /// <summary>
+    /// Executes the add history operation asynchronously.
+    /// </summary>
     public async Task<long> AddHistoryAsync(UpdateHistoryEntry entry, CancellationToken cancellationToken = default)
     {
         await InitializeAsync(cancellationToken);
@@ -145,6 +163,9 @@ public sealed class SqliteStateRepository : IStateRepository
         return id;
     }
 
+    /// <summary>
+    /// Executes the get history operation asynchronously.
+    /// </summary>
     public async Task<IReadOnlyList<UpdateHistoryEntry>> GetHistoryAsync(
         int limit = 50,
         CancellationToken cancellationToken = default)
@@ -172,6 +193,9 @@ public sealed class SqliteStateRepository : IStateRepository
         return items;
     }
 
+    /// <summary>
+    /// Executes the get history by id operation asynchronously.
+    /// </summary>
     public async Task<UpdateHistoryEntry?> GetHistoryByIdAsync(long id, CancellationToken cancellationToken = default)
     {
         await InitializeAsync(cancellationToken);
@@ -190,6 +214,9 @@ public sealed class SqliteStateRepository : IStateRepository
         return await reader.ReadAsync(cancellationToken) ? ReadHistoryEntry(reader) : null;
     }
 
+    /// <summary>
+    /// Executes the update history status operation asynchronously.
+    /// </summary>
     public async Task UpdateHistoryStatusAsync(
         long id,
         OperationStatus status,
@@ -225,6 +252,9 @@ public sealed class SqliteStateRepository : IStateRepository
             });
     }
 
+    /// <summary>
+    /// Executes the add ignore operation asynchronously.
+    /// </summary>
     public async Task AddIgnoreAsync(
         string targetKey,
         string? reason = null,
@@ -257,6 +287,9 @@ public sealed class SqliteStateRepository : IStateRepository
             new Dictionary<string, object?> { ["targetKey"] = targetKey.Trim() });
     }
 
+    /// <summary>
+    /// Executes the remove ignore operation asynchronously.
+    /// </summary>
     public async Task<bool> RemoveIgnoreAsync(string targetKey, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(targetKey))
@@ -280,6 +313,9 @@ public sealed class SqliteStateRepository : IStateRepository
         return removed;
     }
 
+    /// <summary>
+    /// Executes the get ignored operation asynchronously.
+    /// </summary>
     public async Task<IReadOnlyList<IgnoredUpdate>> GetIgnoredAsync(CancellationToken cancellationToken = default)
     {
         await InitializeAsync(cancellationToken);
@@ -306,6 +342,9 @@ public sealed class SqliteStateRepository : IStateRepository
         return items;
     }
 
+    /// <summary>
+    /// Executes the is ignored operation asynchronously.
+    /// </summary>
     public async Task<bool> IsIgnoredAsync(IEnumerable<string> keys, CancellationToken cancellationToken = default)
     {
         List<string> candidateKeys = keys
@@ -341,6 +380,9 @@ public sealed class SqliteStateRepository : IStateRepository
         return Convert.ToInt64(result, global::System.Globalization.CultureInfo.InvariantCulture) != 0;
     }
 
+    /// <summary>
+    /// Executes the add backup operation asynchronously.
+    /// </summary>
     public async Task<long> AddBackupAsync(BackupRecord record, CancellationToken cancellationToken = default)
     {
         await InitializeAsync(cancellationToken);
@@ -375,6 +417,9 @@ public sealed class SqliteStateRepository : IStateRepository
         return id;
     }
 
+    /// <summary>
+    /// Executes the get backups operation asynchronously.
+    /// </summary>
     public async Task<IReadOnlyList<BackupRecord>> GetBackupsAsync(
         string? deviceId = null,
         int limit = 200,
@@ -417,6 +462,9 @@ public sealed class SqliteStateRepository : IStateRepository
         return records;
     }
 
+    /// <summary>
+    /// Executes the get latest backup for device operation asynchronously.
+    /// </summary>
     public async Task<BackupRecord?> GetLatestBackupForDeviceAsync(
         string deviceId,
         CancellationToken cancellationToken = default)
@@ -425,6 +473,9 @@ public sealed class SqliteStateRepository : IStateRepository
         return records.Count > 0 ? records[0] : null;
     }
 
+    /// <summary>
+    /// Executes the delete backup operation asynchronously.
+    /// </summary>
     public async Task<bool> DeleteBackupAsync(long id, CancellationToken cancellationToken = default)
     {
         await InitializeAsync(cancellationToken);
@@ -442,6 +493,9 @@ public sealed class SqliteStateRepository : IStateRepository
         return removed;
     }
 
+    /// <summary>
+    /// Executes the set cache operation asynchronously.
+    /// </summary>
     public async Task SetCacheAsync(CatalogCacheEntry entry, CancellationToken cancellationToken = default)
     {
         await InitializeAsync(cancellationToken);
@@ -474,6 +528,9 @@ public sealed class SqliteStateRepository : IStateRepository
             });
     }
 
+    /// <summary>
+    /// Executes the get valid cache operation asynchronously.
+    /// </summary>
     public async Task<CatalogCacheEntry?> GetValidCacheAsync(
         string cacheKey,
         DateTimeOffset now,
@@ -510,6 +567,9 @@ public sealed class SqliteStateRepository : IStateRepository
             ExpiresAt: expiresAt);
     }
 
+    /// <summary>
+    /// Executes the prune cache operation asynchronously.
+    /// </summary>
     public async Task<IReadOnlyList<string>> PruneCacheAsync(
         DateTimeOffset now,
         TimeSpan maxAge,
@@ -563,6 +623,9 @@ public sealed class SqliteStateRepository : IStateRepository
         return expiredKeys;
     }
 
+    /// <summary>
+    /// Executes the clear cache operation asynchronously.
+    /// </summary>
     public async Task ClearCacheAsync(CancellationToken cancellationToken = default)
     {
         await InitializeAsync(cancellationToken);

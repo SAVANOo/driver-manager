@@ -14,6 +14,9 @@ public sealed class WmiPnpDataSource : IPnpDataSource
     private const string DriverQuery =
         "SELECT DeviceID, DriverVersion, DriverDate, DriverProviderName, InfName, IsSigned FROM Win32_PnPSignedDriver";
 
+    /// <summary>
+    /// Executes the read entities operation.
+    /// </summary>
     public IReadOnlyList<RawPnpEntity> ReadEntities()
     {
         var results = new List<RawPnpEntity>();
@@ -44,6 +47,9 @@ public sealed class WmiPnpDataSource : IPnpDataSource
         return results;
     }
 
+    /// <summary>
+    /// Executes the read signed drivers operation.
+    /// </summary>
     public IReadOnlyList<RawSignedDriver> ReadSignedDrivers()
     {
         var results = new List<RawSignedDriver>();

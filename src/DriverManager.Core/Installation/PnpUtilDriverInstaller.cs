@@ -12,11 +12,17 @@ public sealed class PnpUtilDriverInstaller : IDriverInstaller
     private const int ErrorSuccessRebootRequired = 3010;
     private readonly IProcessRunner _processRunner;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="PnpUtilDriverInstaller"/>.
+    /// </summary>
     public PnpUtilDriverInstaller(IProcessRunner processRunner)
     {
         _processRunner = processRunner ?? throw new ArgumentNullException(nameof(processRunner));
     }
 
+    /// <summary>
+    /// Executes the install inf operation asynchronously.
+    /// </summary>
     public async Task<InstallExecutionResult> InstallInfAsync(
         string infPath,
         CancellationToken cancellationToken = default)
@@ -39,6 +45,9 @@ public sealed class PnpUtilDriverInstaller : IDriverInstaller
         return new InstallExecutionResult(succeeded, rebootRequired, combined, succeeded ? ErrorCode.None : ErrorCode.InstallFailed);
     }
 
+    /// <summary>
+    /// Executes the install command operation asynchronously.
+    /// </summary>
     public async Task<InstallExecutionResult> InstallCommandAsync(
         string commandLine,
         CancellationToken cancellationToken = default)
@@ -65,6 +74,9 @@ public sealed class PnpUtilDriverInstaller : IDriverInstaller
         return new InstallExecutionResult(succeeded, rebootRequired, combined, succeeded ? ErrorCode.None : ErrorCode.InstallFailed);
     }
 
+    /// <summary>
+    /// Executes the rollback from backup operation asynchronously.
+    /// </summary>
     public async Task<InstallExecutionResult> RollbackFromBackupAsync(
         BackupRecord backup,
         CancellationToken cancellationToken = default)

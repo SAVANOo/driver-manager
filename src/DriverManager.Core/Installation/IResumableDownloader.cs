@@ -5,6 +5,9 @@ namespace DriverManager.Core.Installation;
 /// </summary>
 public interface IResumableDownloader
 {
+    /// <summary>
+    /// Executes the download operation asynchronously.
+    /// </summary>
     Task<string> DownloadAsync(
         string url,
         string destinationPath,

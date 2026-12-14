@@ -4,6 +4,18 @@ using System.Text.RegularExpressions;
 
 namespace DriverManager.Core.Catalog;
 
+/// <summary>
+/// Represents the catalog search row record.
+/// </summary>
+/// <param name="UpdateId">The update id value.</param>
+/// <param name="Title">The title value.</param>
+/// <param name="Products">The products value.</param>
+/// <param name="Classification">The classification value.</param>
+/// <param name="LastUpdated">The last updated value.</param>
+/// <param name="Version">The version value.</param>
+/// <summary>
+/// Represents the catalog search row record.
+/// </summary>
 public sealed record CatalogSearchRow(
     string UpdateId,
     string Title,
@@ -17,6 +29,9 @@ public sealed record CatalogSearchRow(
 /// </summary>
 public static partial class UpdateCatalogHtmlParser
 {
+    /// <summary>
+    /// Executes the parse search results operation.
+    /// </summary>
     public static IReadOnlyList<CatalogSearchRow> ParseSearchResults(string html)
     {
         if (string.IsNullOrWhiteSpace(html))
@@ -65,6 +80,9 @@ public static partial class UpdateCatalogHtmlParser
         return rows;
     }
 
+    /// <summary>
+    /// Executes the parse download url operation.
+    /// </summary>
     public static string? ParseDownloadUrl(string dialogHtml)
     {
         if (string.IsNullOrWhiteSpace(dialogHtml))

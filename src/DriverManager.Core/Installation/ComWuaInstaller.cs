@@ -14,6 +14,9 @@ public sealed class ComWuaInstaller : IWuaInstaller
 
     private readonly TimeSpan _comTimeout;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="ComWuaInstaller"/>.
+    /// </summary>
     public ComWuaInstaller(TimeSpan? comTimeout = null)
     {
         _comTimeout = comTimeout ?? WuaComRunner.DefaultTimeout;
@@ -23,6 +26,9 @@ public sealed class ComWuaInstaller : IWuaInstaller
         }
     }
 
+    /// <summary>
+    /// Executes the install by update id operation asynchronously.
+    /// </summary>
     public async Task<InstallExecutionResult> InstallByUpdateIdAsync(
         string updateId,
         CancellationToken cancellationToken = default)

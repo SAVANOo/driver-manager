@@ -11,22 +11,34 @@ public sealed class JsonSettingsStore
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     private readonly string _settingsPath;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="JsonSettingsStore"/>.
+    /// </summary>
     public JsonSettingsStore()
         : this(GetDefaultPath())
     {
     }
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="JsonSettingsStore"/>.
+    /// </summary>
     public JsonSettingsStore(string settingsPath)
     {
         _settingsPath = settingsPath ?? throw new ArgumentNullException(nameof(settingsPath));
     }
 
+    /// <summary>
+    /// Executes the get default path operation.
+    /// </summary>
     public static string GetDefaultPath()
     {
         string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         return Path.Combine(localAppData, "DriverManager", "settings.json");
     }
 
+    /// <summary>
+    /// Executes the load operation asynchronously.
+    /// </summary>
     public async Task<AppSettings> LoadAsync(CancellationToken cancellationToken = default)
     {
         if (!File.Exists(_settingsPath))
@@ -52,6 +64,9 @@ public sealed class JsonSettingsStore
         }
     }
 
+    /// <summary>
+    /// Executes the save operation asynchronously.
+    /// </summary>
     public async Task SaveAsync(AppSettings settings, CancellationToken cancellationToken = default)
     {
         try

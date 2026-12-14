@@ -9,6 +9,9 @@ namespace DriverManager.Core.Diagnostics;
 /// </summary>
 public static class SafeExecute
 {
+    /// <summary>
+    /// Executes the run operation asynchronously.
+    /// </summary>
     public static async Task RunAsync(
         Func<Task> action,
         IAppLogger logger,

@@ -6,11 +6,17 @@ namespace DriverManager.Core.Installation;
 /// </summary>
 public sealed class ParallelDownloadCoordinator
 {
+    /// <summary>
+    /// Holds the default max concurrency value.
+    /// </summary>
     public const int DefaultMaxConcurrency = 2;
 
     private readonly IResumableDownloader _downloader;
     private readonly int _maxConcurrency;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="ParallelDownloadCoordinator"/>.
+    /// </summary>
     public ParallelDownloadCoordinator(IResumableDownloader downloader, int maxConcurrency = DefaultMaxConcurrency)
     {
         _downloader = downloader ?? throw new ArgumentNullException(nameof(downloader));
@@ -25,8 +31,14 @@ public sealed class ParallelDownloadCoordinator
         _maxConcurrency = maxConcurrency;
     }
 
+    /// <summary>
+    /// Gets or sets the max concurrency.
+    /// </summary>
     public int MaxConcurrency => _maxConcurrency;
 
+    /// <summary>
+    /// Executes the download all operation asynchronously.
+    /// </summary>
     public async Task<IReadOnlyList<DownloadResult>> DownloadAllAsync(
         IReadOnlyList<DownloadRequest> requests,
         IProgress<DownloadItemProgress>? progress = null,

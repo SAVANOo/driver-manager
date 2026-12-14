@@ -7,8 +7,14 @@ namespace DriverManager.Core.Catalog;
 /// </summary>
 public interface IDriverCatalogProvider
 {
+    /// <summary>
+    /// Gets or sets the source.
+    /// </summary>
     ProviderSource Source { get; }
 
+    /// <summary>
+    /// Executes the search operation asynchronously.
+    /// </summary>
     Task<IReadOnlyList<DriverPackage>> SearchAsync(
         IReadOnlyList<DeviceInventoryItem> inventory,
         CancellationToken cancellationToken = default);
