@@ -94,6 +94,53 @@ public sealed class DriverUpdateOrchestratorTests : IDisposable
     }
 
     [Fact]
+    public async Task ApplyCandidateAsync_ReportsProgressForEachPhaseInOrder()
+    {
+        var orchestrator = CreateOrchestrator(
+            isAdmin: true,
+            signatureStatus: SignatureStatus.Valid,
+            backupDir: Path.Combine(_tempDir, "backup-progress"));
+        var reported = new List<InstallProgress>();
+        var progress = new InlineProgress<InstallProgress>(reported.Add);
+
+        OrchestrationResult result = await orchestrator.ApplyCandidateAsync(
+            CreateRemoteCandidate(),
+            dryRun: false,
+            createRestorePoint: true,
+            cancellationToken: CancellationToken.None,
+            progress: progress);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(
+            [InstallPhase.Backup, InstallPhase.Download, InstallPhase.Validation, InstallPhase.Installation],
+            reported.Select(static p => p.Phase).ToArray());
+        Assert.All(reported, static p => Assert.Equal(1, p.ItemIndex));
+        Assert.All(reported, static p => Assert.Equal(1, p.TotalItems));
+        Assert.True(reported[^1].Percentage > reported[0].Percentage);
+    }
+
+    [Fact]
+    public async Task ApplyCandidateAsync_WhenCancelled_ThrowsWithoutInstalling()
+    {
+        var installer = new FakeInstaller();
+        var orchestrator = CreateOrchestrator(
+            isAdmin: true,
+            signatureStatus: SignatureStatus.Valid,
+            installer: installer);
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            orchestrator.ApplyCandidateAsync(
+                CreateRemoteCandidate(),
+                dryRun: false,
+                createRestorePoint: true,
+                cancellationToken: cts.Token));
+
+        Assert.False(installer.InstallInfCalled);
+    }
+
+    [Fact]
     public async Task ApplyCandidateAsync_WindowsUpdateCandidate_UsesWuaInstallerAndPersistsHistory()
     {
         var wuaInstaller = new FakeWuaInstaller();
@@ -217,6 +264,11 @@ public sealed class DriverUpdateOrchestratorTests : IDisposable
         {
             Directory.Delete(_tempDir, recursive: true);
         }
+    }
+
+    private sealed class InlineProgress<T>(Action<T> handler) : IProgress<T>
+    {
+        public void Report(T value) => handler(value);
     }
 
     private sealed class FakePrivilegeChecker(bool isAdmin) : IPrivilegeChecker

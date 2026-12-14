@@ -35,7 +35,11 @@ public partial class MainWindow : Window
         DataContext = _vm;
         InitializeControlsFromSettings();
         CommandBindings.Add(new CommandBinding(ScanNowCommand, (_, _) => _ = ExecuteScanAsync()));
-        CommandBindings.Add(new CommandBinding(CancelScanCommand, (_, _) => _vm.CancelScan()));
+        CommandBindings.Add(new CommandBinding(CancelScanCommand, (_, _) =>
+        {
+            _vm.CancelScan();
+            _vm.CancelUpdate();
+        }));
         _vm.PropertyChanged += OnViewModelPropertyChanged;
         _vm.StatusAnnouncementRequested += OnStatusAnnouncementRequested;
         _toastTimer.Tick += (_, _) =>
@@ -140,6 +144,7 @@ public partial class MainWindow : Window
         }
     }
     private async void OnUpdateAllClick(object sender, RoutedEventArgs e) => await _vm.UpdateAllAsync();
+    private void OnCancelUpdateClick(object sender, RoutedEventArgs e) => _vm.CancelUpdate();
     private async void OnExportSelectedBackupClick(object sender, RoutedEventArgs e)
     {
         if (InventoryListBox.SelectedItem is InventoryRow row)

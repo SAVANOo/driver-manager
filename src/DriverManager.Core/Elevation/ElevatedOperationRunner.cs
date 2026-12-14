@@ -1,6 +1,7 @@
 using System.IO;
 using System.Diagnostics;
 using System.Text.Json;
+using DriverManager.Core.Installation;
 using DriverManager.Core.Observability;
 using DriverManager.Core.Results;
 using DriverManager.Core.Security;
@@ -14,30 +15,50 @@ namespace DriverManager.Core.Elevation;
 public interface IElevatedProcessLauncher
 {
     int RunElevatedAndWait(ProcessStartInfo startInfo, TimeSpan timeout);
+
+    int RunElevatedAndWait(ProcessStartInfo startInfo, TimeSpan timeout, CancellationToken cancellationToken) =>
+        RunElevatedAndWait(startInfo, timeout);
 }
 
 public sealed class ShellElevatedProcessLauncher : IElevatedProcessLauncher
 {
-    public int RunElevatedAndWait(ProcessStartInfo startInfo, TimeSpan timeout)
+    public int RunElevatedAndWait(ProcessStartInfo startInfo, TimeSpan timeout) =>
+        RunElevatedAndWait(startInfo, timeout, CancellationToken.None);
+
+    public int RunElevatedAndWait(ProcessStartInfo startInfo, TimeSpan timeout, CancellationToken cancellationToken)
     {
         using Process process = Process.Start(startInfo)
             ?? throw new InvalidOperationException("Não foi possível iniciar o processo elevado.");
 
-        if (!process.WaitForExit(timeout))
+        DateTime deadline = DateTime.UtcNow + timeout;
+        while (!process.WaitForExit(200))
         {
-            try
+            if (cancellationToken.IsCancellationRequested)
             {
-                process.Kill(entireProcessTree: true);
-            }
-            catch (InvalidOperationException)
-            {
-                // Processo já encerrou.
+                KillProcessTree(process);
+                cancellationToken.ThrowIfCancellationRequested();
             }
 
-            throw new TimeoutException($"A operação elevada excedeu {timeout.TotalMinutes:F0} minutos.");
+            if (DateTime.UtcNow >= deadline)
+            {
+                KillProcessTree(process);
+                throw new TimeoutException($"A operação elevada excedeu {timeout.TotalMinutes:F0} minutos.");
+            }
         }
 
         return process.ExitCode;
+    }
+
+    private static void KillProcessTree(Process process)
+    {
+        try
+        {
+            process.Kill(entireProcessTree: true);
+        }
+        catch (InvalidOperationException)
+        {
+            // Processo já encerrou.
+        }
     }
 }
 
@@ -66,19 +87,21 @@ public sealed class ElevatedOperationRunner
 
     public async Task<ElevationResult> RunAsync(
         ElevatedOperationRequest request,
+        IProgress<InstallProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         if (_privilegeChecker.IsAdministrator())
         {
-            return await _executor.ExecuteAsync(request, cancellationToken);
+            return await _executor.ExecuteAsync(request, progress, cancellationToken);
         }
 
-        return await RunElevatedAsync(request, cancellationToken);
+        return await RunElevatedAsync(request, cancellationToken, progress);
     }
 
     private async Task<ElevationResult> RunElevatedAsync(
         ElevatedOperationRequest request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IProgress<InstallProgress>? progress)
     {
         string? executablePath = Environment.ProcessPath;
         if (string.IsNullOrWhiteSpace(executablePath))
@@ -100,9 +123,11 @@ public sealed class ElevatedOperationRunner
 
         string requestPath = Path.Combine(workDirectory, "request.json");
         string resultPath = Path.Combine(workDirectory, "result.json");
+        string progressPath = Path.Combine(workDirectory, "progress.jsonl");
 
         try
         {
+            request = request with { ProgressPath = progressPath };
             await File.WriteAllTextAsync(requestPath, ElevationJson.SerializeRequest(request), cancellationToken);
 
             var startInfo = new ProcessStartInfo
@@ -116,12 +141,20 @@ public sealed class ElevatedOperationRunner
             int exitCode;
             try
             {
-                exitCode = _launcher.RunElevatedAndWait(startInfo, OperationTimeout);
+                Task<int> processTask = Task.Run(
+                    () => _launcher.RunElevatedAndWait(startInfo, OperationTimeout, cancellationToken),
+                    cancellationToken);
+                exitCode = await AwaitProcessWithProgressAsync(processTask, progressPath, progress, cancellationToken);
             }
             catch (global::System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
             {
                 AppLog.Warn("elevation.cancelled", "Elevação cancelada pelo usuário.");
                 return ElevationResult.Failure(ErrorCode.ElevationCancelled, "Operação cancelada: a elevação (UAC) não foi autorizada.");
+            }
+            catch (OperationCanceledException)
+            {
+                AppLog.Warn("elevation.cancelled", "Operação elevada cancelada pelo usuário.");
+                throw;
             }
 
             if (!File.Exists(resultPath))
@@ -138,6 +171,71 @@ public sealed class ElevatedOperationRunner
         {
             TryDeleteDirectory(workDirectory);
         }
+    }
+
+    private static async Task<int> AwaitProcessWithProgressAsync(
+        Task<int> processTask,
+        string progressPath,
+        IProgress<InstallProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        int reportedLines = 0;
+        while (!processTask.IsCompleted)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (progress is not null)
+            {
+                ReportNewProgressLines(progressPath, progress, ref reportedLines);
+            }
+
+            Task delay = Task.Delay(200, cancellationToken);
+            Task finished = await Task.WhenAny(processTask, delay);
+            if (finished == delay)
+            {
+                continue;
+            }
+
+            break;
+        }
+
+        if (progress is not null)
+        {
+            ReportNewProgressLines(progressPath, progress, ref reportedLines);
+        }
+
+        return await processTask;
+    }
+
+    private static void ReportNewProgressLines(
+        string progressPath,
+        IProgress<InstallProgress> progress,
+        ref int reportedLines)
+    {
+        if (!File.Exists(progressPath))
+        {
+            return;
+        }
+
+        string[] lines;
+        try
+        {
+            lines = File.ReadAllLines(progressPath);
+        }
+        catch (IOException)
+        {
+            return;
+        }
+
+        for (int i = reportedLines; i < lines.Length; i++)
+        {
+            InstallProgress? item = ElevationJson.DeserializeProgress(lines[i]);
+            if (item is not null)
+            {
+                progress.Report(item);
+            }
+        }
+
+        reportedLines = lines.Length;
     }
 
     private static void TryDeleteDirectory(string directory)

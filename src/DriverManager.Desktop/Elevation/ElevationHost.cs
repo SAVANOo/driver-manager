@@ -1,5 +1,6 @@
 using DriverManager.Core.Composition;
 using DriverManager.Core.Elevation;
+using DriverManager.Core.Installation;
 using System.IO;
 using System.Text;
 using DriverManager.Core.Observability;
@@ -32,7 +33,10 @@ public static class ElevationHost
                 try
                 {
                     var executor = new ElevatedOperationExecutor(services);
-                    result = await executor.ExecuteAsync(request, cancellationToken);
+                    var progress = string.IsNullOrWhiteSpace(request.ProgressPath)
+                        ? null
+                        : new FileProgressReporter(request.ProgressPath!);
+                    result = await executor.ExecuteAsync(request, progress, cancellationToken);
                 }
                 finally
                 {
@@ -49,6 +53,30 @@ public static class ElevationHost
         }
 
         await WriteResultAsync(resultPath, result, cancellationToken);
+    }
+
+    private sealed class FileProgressReporter(string path) : IProgress<InstallProgress>
+    {
+        private readonly object _gate = new();
+
+        public void Report(InstallProgress value)
+        {
+            try
+            {
+                lock (_gate)
+                {
+                    File.AppendAllText(path, ElevationJson.SerializeProgress(value) + "\n");
+                }
+            }
+            catch (IOException)
+            {
+                // Progresso é auxiliar; falhas de escrita não interrompem a operação.
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // Idem.
+            }
+        }
     }
 
     private static async Task WriteResultAsync(

@@ -59,12 +59,13 @@ public sealed class DriverUpdateOrchestrator
         DriverCandidate candidate,
         bool dryRun,
         bool createRestorePoint = true,
+        IProgress<InstallProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         string? correlationId = OperationAudit.CorrelationId ?? OperationAudit.BeginCorrelation();
         try
         {
-            OrchestrationResult result = await ApplyCandidateCoreAsync(candidate, dryRun, createRestorePoint, cancellationToken);
+            OrchestrationResult result = await ApplyCandidateCoreAsync(candidate, dryRun, createRestorePoint, progress, cancellationToken);
             OperationAudit.Record(
                 "install.candidate",
                 ResultLabel(result, dryRun),
@@ -98,6 +99,7 @@ public sealed class DriverUpdateOrchestrator
         DriverCandidate candidate,
         bool dryRun,
         bool createRestorePoint,
+        IProgress<InstallProgress>? progress,
         CancellationToken cancellationToken)
     {
         string deviceId = candidate.InventoryItem?.Device.DeviceId ?? candidate.Package.PackageId;
@@ -147,6 +149,8 @@ public sealed class DriverUpdateOrchestrator
         string? backupPath = null;
         if (candidate.InventoryItem?.InstalledDriver?.InfName is not null)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            progress?.Report(new InstallProgress(InstallPhase.Backup, $"Criando backup de '{deviceName}'..."));
             BackupExecutionResult backupResult = await _backupService.BackupDeviceAsync(
                 candidate.InventoryItem,
                 outputDirectory: null,
@@ -172,6 +176,8 @@ public sealed class DriverUpdateOrchestrator
         }
         else if (createRestorePoint)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            progress?.Report(new InstallProgress(InstallPhase.Backup, $"Criando ponto de restauração para '{deviceName}'..."));
             await _restorePointService.CreateRestorePointAsync(
                 $"DriverManager Pre-Update: {deviceName}",
                 cancellationToken);
@@ -181,6 +187,8 @@ public sealed class DriverUpdateOrchestrator
 
         if (!string.IsNullOrWhiteSpace(candidate.Package.InstallCommand))
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            progress?.Report(new InstallProgress(InstallPhase.Validation, $"Validando comando de instalação de '{deviceName}'..."));
             OperationResult<string> validation = InstallCommandPolicy.Validate(candidate.Package.InstallCommand);
             if (!validation.Succeeded)
             {
@@ -195,6 +203,8 @@ public sealed class DriverUpdateOrchestrator
                     cancellationToken);
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
+            progress?.Report(new InstallProgress(InstallPhase.Installation, $"Instalando '{deviceName}'..."));
             installResult = await _installer.InstallCommandAsync(candidate.Package.InstallCommand, cancellationToken);
         }
         else if (!string.IsNullOrWhiteSpace(candidate.Package.DownloadUrl))
@@ -213,12 +223,16 @@ public sealed class DriverUpdateOrchestrator
             }
 
             string downloadedFile = Path.Combine(workDir, fileName);
+            cancellationToken.ThrowIfCancellationRequested();
+            progress?.Report(new InstallProgress(InstallPhase.Download, $"Baixando pacote de '{deviceName}'..."));
             await _downloader.DownloadAsync(
                 candidate.Package.DownloadUrl,
                 downloadedFile,
                 candidate.Package.ChecksumSha256,
                 cancellationToken);
 
+            cancellationToken.ThrowIfCancellationRequested();
+            progress?.Report(new InstallProgress(InstallPhase.Validation, $"Validando assinatura de '{deviceName}'..."));
             SignatureStatus sigStatus = _signatureValidator.VerifyAuthenticode(downloadedFile);
             if (sigStatus != SignatureStatus.Valid)
             {
@@ -251,12 +265,16 @@ public sealed class DriverUpdateOrchestrator
                     cancellationToken);
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
+            progress?.Report(new InstallProgress(InstallPhase.Installation, $"Instalando '{deviceName}'..."));
             installResult = await _installer.InstallInfAsync(infFiles[0], cancellationToken);
         }
         else if (candidate.Package.Source == ProviderSource.WindowsUpdate &&
                  candidate.Package.PackageId.StartsWith("wua:", StringComparison.OrdinalIgnoreCase))
         {
             string updateId = candidate.Package.PackageId["wua:".Length..];
+            cancellationToken.ThrowIfCancellationRequested();
+            progress?.Report(new InstallProgress(InstallPhase.Installation, $"Instalando '{deviceName}' via Windows Update..."));
             installResult = await _wuaInstaller.InstallByUpdateIdAsync(updateId, cancellationToken);
         }
         else
@@ -314,12 +332,13 @@ public sealed class DriverUpdateOrchestrator
         string localPath,
         bool dryRun,
         bool createRestorePoint = true,
+        IProgress<InstallProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         string? correlationId = OperationAudit.CorrelationId ?? OperationAudit.BeginCorrelation();
         try
         {
-            OrchestrationResult result = await InstallLocalPackageCoreAsync(localPath, dryRun, createRestorePoint, cancellationToken);
+            OrchestrationResult result = await InstallLocalPackageCoreAsync(localPath, dryRun, createRestorePoint, progress, cancellationToken);
             OperationAudit.Record(
                 "install.local",
                 ResultLabel(result, dryRun),
@@ -352,6 +371,7 @@ public sealed class DriverUpdateOrchestrator
         string localPath,
         bool dryRun,
         bool createRestorePoint,
+        IProgress<InstallProgress>? progress,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(localPath) || !File.Exists(localPath))
@@ -379,6 +399,8 @@ public sealed class DriverUpdateOrchestrator
         }
 
         string ext = Path.GetExtension(localPath);
+        cancellationToken.ThrowIfCancellationRequested();
+        progress?.Report(new InstallProgress(InstallPhase.Validation, $"Validando pacote local '{Path.GetFileName(localPath)}'..."));
         if (!ext.Equals(".inf", StringComparison.OrdinalIgnoreCase))
         {
             SignatureStatus sigStatus = _signatureValidator.VerifyAuthenticode(localPath);
@@ -416,6 +438,8 @@ public sealed class DriverUpdateOrchestrator
 
         if (createRestorePoint)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            progress?.Report(new InstallProgress(InstallPhase.Backup, "Criando ponto de restauração..."));
             await _restorePointService.CreateRestorePointAsync(
                 $"DriverManager Local Install: {Path.GetFileName(localPath)}",
                 cancellationToken);
@@ -446,6 +470,8 @@ public sealed class DriverUpdateOrchestrator
             targetInf = infs[0];
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
+        progress?.Report(new InstallProgress(InstallPhase.Installation, $"Instalando pacote local '{Path.GetFileName(localPath)}'..."));
         InstallExecutionResult result = await _installer.InstallInfAsync(targetInf, cancellationToken);
         long historyId = await _repository.AddHistoryAsync(new UpdateHistoryEntry(
             Id: 0,
