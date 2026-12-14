@@ -16,7 +16,12 @@ public partial class MainWindow
     {
         AppSettings settings = _vm.Settings;
         PolicyCombo.SelectedIndex = settings.RankingPolicy == "LatestFirst" ? 1 : 0;
-        ThemeCombo.SelectedIndex = string.Equals(settings.Theme, "light", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+        ThemeCombo.SelectedIndex = DriverManager.Desktop.Themes.ThemeManager.NormalizePreference(settings.Theme) switch
+        {
+            DriverManager.Desktop.Themes.ThemeManager.LightPreference => 1,
+            DriverManager.Desktop.Themes.ThemeManager.SystemPreference => 2,
+            _ => 0
+        };
         SwitchStartWithWindows.IsChecked = new WindowsRegistryStartupManager().IsEnabled() || settings.StartWithWindows;
         SwitchAutoScan.IsChecked = settings.AutoScanOnStartup;
         SwitchAutoBackup.IsChecked = settings.AutoBackupBeforeUpdate;

@@ -647,14 +647,15 @@
                                 <Grid>
                                     <StackPanel>
                                         <TextBlock Text="Tema da Interface" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" />
-                                        <TextBlock Text="Alterne instantaneamente entre Obsidian Crimson (Escuro) e Claro." FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
+                                        <TextBlock Text="Alterne instantaneamente entre Escuro, Claro ou Seguir o sistema." FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
                                     </StackPanel>
                                     <ComboBox x:Name="ThemeCombo" Width="210" Height="34" HorizontalAlignment="Right"
-                                              AutomationProperties.Name="Tema do aplicativo" AutomationProperties.HelpText="Alterna entre tema escuro e claro"
+                                              AutomationProperties.Name="Tema do aplicativo" AutomationProperties.HelpText="Alterna entre tema escuro, claro ou seguir o sistema"
                                               Style="{StaticResource ThemedComboBoxStyle}"
                                               SelectionChanged="OnThemeComboChanged">
                                         <ComboBoxItem Content="Escuro (Obsidian Crimson)" Tag="dark" />
                                         <ComboBoxItem Content="Claro (Crimson Light)" Tag="light" />
+                                        <ComboBoxItem Content="Seguir o sistema" Tag="system" />
                                     </ComboBox>
                                 </Grid>
                             </Border>
