@@ -10,6 +10,7 @@
   - **Fontes auto-hospedadas (`Rule 8.5`):** arquivos `Assets/Fonts/*.ttf` no app (registro `pack://application:,,,/Assets/Fonts/#Geist`) e `docs/references/fonts/*.woff2` no preview; nunca CDN em runtime.
   - **Licença:** SIL Open Font License 1.1 — texto completo em `docs/references/fonts/OFL.txt` (redistribuição permitida mantendo o aviso de copyright).
   - **Pesos embarcados:** Regular (400), Medium (500), SemiBold (600), Bold (700); Mono: Regular, Medium, SemiBold.
+  - **Escala tipográfica (`Themes/Controls.xaml`):** `FontSizeCaption` = `11px` (badges, metadados, footer), `FontSizeBody` = `12px` (texto padrão, controles, subtítulos), `FontSizeTitle` = `14px` (títulos de cards, itens e estados vazios), `FontSizeDisplay` = `18px` (cabeçalhos de tela). Tamanhos literais ou fracionários são proibidos no XAML.
 
 ## 2. Paletas de Cores — Obsidian Crimson (Dark & Light)
 

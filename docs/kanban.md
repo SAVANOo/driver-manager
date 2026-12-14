@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 40 cartões concluídos (21 de 21 P0, 15 P1, 4 P2) · 52 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 41 cartões concluídos (21 de 21 P0, 16 P1, 4 P2) · 51 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -40,7 +40,6 @@
 
 | ID | Prioridade | Frente | Cartão | Critério de verificação |
 | --- | --- | --- | --- | --- |
-| `TYPE-03` | P1 | `TYPE` | Criar tokens de escala tipográfica (`FontSizeCaption/Body/Title/Display`) e remover tamanhos literais/fracionários do XAML | `grep -E 'FontSize="[0-9]' MainWindow.xaml` retorna apenas tokens/estilos; diff visual sem regressão (screenshots dark/light) |
 | `TYPE-05` | P2 | `TYPE` | Validar legibilidade/fallback em DPI 100/125/150% e com fonte indisponível | Screenshots nos 3 escalonamentos sem clipping; fallback declarado (`Segoe UI Variable`, `Cascadia Mono`) documentado |
 | `PERF-02` | P1 | `PERF` | Medir e expor timings do scan (hardware + cada provedor) em log, CLI (`--timings`) e footer do Desktop | Saída lista `hardware`, `wua`, `winget`, `catalog` e total; teste unitário do coletor de timings; baseline registrado em `docs/backlog-exploratorio.md` §7 |
 | `PERF-04` | P1 | `PERF` | Cache de inventário em memória com invalidação por TTL/evento PnP e comando "Atualizar inventário" | Segundo scan em < TTL não reenumerá PnP (teste com mock contando chamadas); botão força reenumeração |
@@ -160,3 +159,4 @@
 | `DOC-04` | P2 | ADRs curtos | 4 ADRs (elevação, WUA, SQLite/WAL, scraping) + índice |
 | `DOC-05` | P2 | Inventário de `docs/references/` com proveniência | `docs/references/README.md` com origem, licença e regras de uso |
 | `PERF-01` | P0 | `NativePnpDataSource` (SetupAPI/CfgMgr32) com seletor e fallback WMI | `inventory --timings` cold 219–278ms / warm 172–229ms; `NativePnpDataSourceTests` valida paridade de contagem/IDs em fixture e fallback WMI; `dotnet build`/`dotnet test` 177 verdes |
+| `TYPE-03` | P1 | Tokens de escala tipográfica (`FontSizeCaption/Body/Title/Display`) e remoção de tamanhos literais/fracionários | `grep -E 'FontSize="[0-9]' MainWindow.xaml` vazio; `TypographyTokenTests` (2) + `dotnet build`/`dotnet test` 179 verdes; screenshots dark/light comparados sem clipping |
