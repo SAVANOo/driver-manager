@@ -19,6 +19,7 @@ public partial class App : Application
     private FileOperationAuditLogger? _audit;
     private SingleInstance? _singleInstance;
     private ServiceProvider? _services;
+    private TrayController? _tray;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -82,6 +83,7 @@ public partial class App : Application
         try
         {
             mainWindow = _services.GetRequiredService<MainWindow>();
+            _tray = new TrayController(mainWindow);
             if (startMinimized)
             {
                 mainWindow.WindowState = WindowState.Minimized;
@@ -114,6 +116,10 @@ public partial class App : Application
         }
 
         mainWindow?.Show();
+        if (startMinimized)
+        {
+            _tray?.HideToTray();
+        }
     }
 
     private void RegisterGlobalExceptionHandlers()
@@ -153,6 +159,7 @@ public partial class App : Application
         SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
         AppLog.Info("desktop.exit", "Aplicação desktop encerrada.", new Dictionary<string, object?> { ["exitCode"] = e.ApplicationExitCode });
         _singleInstance?.Dispose();
+        _tray?.Dispose();
         _services?.Dispose();
         _audit?.Dispose();
         _logger?.Dispose();
