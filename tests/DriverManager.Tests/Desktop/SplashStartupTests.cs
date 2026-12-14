@@ -45,7 +45,7 @@ public sealed class SplashStartupTests
         int applyTheme = app.IndexOf("ThemeManager.ApplyTheme(settings.Theme)", StringComparison.Ordinal);
         int createSplash = app.IndexOf("new SplashWindow()", StringComparison.Ordinal);
         int showSplash = app.IndexOf("splash.Show()", StringComparison.Ordinal);
-        int createMain = app.IndexOf("new MainWindow(settingsStore, settings)", StringComparison.Ordinal);
+        int createMain = app.IndexOf("GetRequiredService<MainWindow>()", StringComparison.Ordinal);
         int showMain = app.IndexOf("mainWindow?.Show()", StringComparison.Ordinal);
         int closeSplash = app.LastIndexOf("splash.Close()", StringComparison.Ordinal);
 
@@ -54,6 +54,7 @@ public sealed class SplashStartupTests
         Assert.True(createSplash < showSplash && showSplash < createMain, "Splash deve aparecer antes de montar a janela principal.");
         Assert.True(createMain < closeSplash && closeSplash < showMain, "Splash deve fechar antes de renderizar a janela principal para caber no orçamento.");
         Assert.True(app.IndexOf("MainWindow = mainWindow", StringComparison.Ordinal) < closeSplash, "MainWindow deve ser registrada antes de fechar o splash.");
+        Assert.Contains("BuildServiceProvider()", app, StringComparison.Ordinal);
         Assert.Contains("SplashSchedule.CloseDelayAfter", app, StringComparison.Ordinal);
         Assert.Contains("Dispatcher.Yield(DispatcherPriority.Render)", app, StringComparison.Ordinal);
         Assert.Contains("SplashSchedule.IsWithinBudget", app, StringComparison.Ordinal);

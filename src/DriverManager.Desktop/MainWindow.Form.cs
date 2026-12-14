@@ -22,7 +22,7 @@ public partial class MainWindow
             DriverManager.Desktop.Themes.ThemeManager.SystemPreference => 2,
             _ => 0
         };
-        SwitchStartWithWindows.IsChecked = new WindowsRegistryStartupManager().IsEnabled() || settings.StartWithWindows;
+        SwitchStartWithWindows.IsChecked = _startupManager.IsEnabled() || settings.StartWithWindows;
         SwitchAutoScan.IsChecked = settings.AutoScanOnStartup;
         SwitchAutoBackup.IsChecked = settings.AutoBackupBeforeUpdate;
         SwitchIncludeOptional.IsChecked = settings.IncludeOptionalInUpdateAll;

@@ -18,16 +18,17 @@ public partial class MainWindow : Window
 {
     private readonly AppServiceGraph _services;
     private readonly MainViewModel _vm;
+    private readonly IStartupManager _startupManager;
     private const int WmDeviceChange = 0x0219;
     private const int WmSettingChange = 0x001A;
     private bool _isInitializingControls = true;
     public static RoutedCommand ScanNowCommand { get; } = new();
     public static RoutedCommand CancelScanCommand { get; } = new();
-    public MainWindow(JsonSettingsStore settingsStore, AppSettings initialSettings)
+    public MainWindow(AppServiceGraph services, MainViewModel vm, IStartupManager startupManager)
     {
-        _services = AppServiceGraph.Create();
-        _vm = new MainViewModel(_services, settingsStore, new WindowsRegistryStartupManager(), initialSettings,
-            dispatch: action => Dispatcher.Invoke(action));
+        _services = services ?? throw new ArgumentNullException(nameof(services));
+        _vm = vm ?? throw new ArgumentNullException(nameof(vm));
+        _startupManager = startupManager ?? throw new ArgumentNullException(nameof(startupManager));
         InitializeComponent();
         DataContext = _vm;
         InitializeControlsFromSettings();
@@ -38,7 +39,6 @@ public partial class MainWindow : Window
         _vm.InitializeUiState();
         SourceInitialized += OnSourceInitialized;
         Loaded += async (_, _) => await _vm.InitializeAsync();
-        Closed += (_, _) => _services.Dispose();
     }
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
