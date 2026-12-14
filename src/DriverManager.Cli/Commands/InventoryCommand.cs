@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -29,7 +30,26 @@ internal static class InventoryCommand
             return 0;
         }
 
-        IReadOnlyList<DeviceInventoryItem> allItems = await scanner.ScanAsync();
+        IReadOnlyList<DeviceInventoryItem> allItems;
+        TimeSpan? coldElapsed = null;
+        TimeSpan? warmElapsed = null;
+        if (options.ShowTimings)
+        {
+            var coldStopwatch = Stopwatch.StartNew();
+            await scanner.ScanAsync();
+            coldStopwatch.Stop();
+            coldElapsed = coldStopwatch.Elapsed;
+
+            var warmStopwatch = Stopwatch.StartNew();
+            allItems = await scanner.ScanAsync();
+            warmStopwatch.Stop();
+            warmElapsed = warmStopwatch.Elapsed;
+        }
+        else
+        {
+            allItems = await scanner.ScanAsync();
+        }
+
         IEnumerable<DeviceInventoryItem> query = allItems;
 
         if (options.FaultyOnly)
@@ -56,6 +76,20 @@ internal static class InventoryCommand
         if (options.Limit is > 0)
         {
             filtered = filtered.Take(options.Limit.Value).ToList();
+        }
+
+        if (coldElapsed is not null && warmElapsed is not null)
+        {
+            string timingLine =
+                $"Timings do inventário: cold={coldElapsed.Value.TotalMilliseconds:F1}ms | warm={warmElapsed.Value.TotalMilliseconds:F1}ms";
+            if (options.AsJson)
+            {
+                Console.Error.WriteLine(timingLine);
+            }
+            else
+            {
+                Console.WriteLine(timingLine);
+            }
         }
 
         if (options.AsJson)
@@ -139,7 +173,7 @@ internal static class InventoryCommand
 
     private static bool TryParseOptions(string[] args, out InventoryOptions options, out string? error)
     {
-        ParsedArgs parsed = ArgParser.Parse(args, ["--json", "--faulty-only"], ["--class", "--search", "--limit"]);
+        ParsedArgs parsed = ArgParser.Parse(args, ["--json", "--faulty-only", "--timings"], ["--class", "--search", "--limit"]);
         error = parsed.Error;
 
         if (!parsed.Succeeded)
@@ -166,6 +200,7 @@ internal static class InventoryCommand
             ShowHelp = parsed.ShowHelp,
             AsJson = parsed.HasFlag("--json"),
             FaultyOnly = parsed.HasFlag("--faulty-only"),
+            ShowTimings = parsed.HasFlag("--timings"),
             DeviceClass = parsed.GetValue("--class"),
             Search = parsed.GetValue("--search"),
             Limit = limit
@@ -181,6 +216,7 @@ internal static class InventoryCommand
             Opções:
               --json            Exibe a saída em formato JSON
               --faulty-only     Mostra apenas dispositivos sem driver ou com erro
+              --timings         Mede a enumeração cold/warm (executa o scan duas vezes)
               --class <classe>  Filtra pela classe PnP (ex.: Display, Net, MEDIA)
               --search <termo>  Filtra por nome, fabricante, DeviceId ou Hardware ID
               --limit <n>       Limita a quantidade de dispositivos exibidos
@@ -192,6 +228,7 @@ internal static class InventoryCommand
         bool ShowHelp = false,
         bool AsJson = false,
         bool FaultyOnly = false,
+        bool ShowTimings = false,
         string? DeviceClass = null,
         string? Search = null,
         int? Limit = null);

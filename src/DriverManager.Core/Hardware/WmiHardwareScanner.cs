@@ -28,13 +28,24 @@ public sealed class WmiHardwareScanner : IHardwareScanner
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        Task<IReadOnlyList<RawPnpEntity>> entitiesTask = Task.Run(() => _dataSource.ReadEntities(), cancellationToken);
-        Task<IReadOnlyList<RawSignedDriver>> driversTask = Task.Run(() => _dataSource.ReadSignedDrivers(), cancellationToken);
+        IReadOnlyList<RawPnpEntity> entities;
+        IReadOnlyList<RawSignedDriver> signedDrivers;
+        if (_dataSource is IPnpSnapshotDataSource snapshotSource)
+        {
+            PnpDataSourceSnapshot snapshot = await Task.Run(snapshotSource.ReadSnapshot, cancellationToken);
+            entities = snapshot.Entities;
+            signedDrivers = snapshot.SignedDrivers;
+        }
+        else
+        {
+            Task<IReadOnlyList<RawPnpEntity>> entitiesTask = Task.Run(() => _dataSource.ReadEntities(), cancellationToken);
+            Task<IReadOnlyList<RawSignedDriver>> driversTask = Task.Run(() => _dataSource.ReadSignedDrivers(), cancellationToken);
 
-        await Task.WhenAll(entitiesTask, driversTask);
+            await Task.WhenAll(entitiesTask, driversTask);
 
-        IReadOnlyList<RawPnpEntity> entities = entitiesTask.Result;
-        IReadOnlyList<RawSignedDriver> signedDrivers = driversTask.Result;
+            entities = entitiesTask.Result;
+            signedDrivers = driversTask.Result;
+        }
 
             var driversByDeviceId = new Dictionary<string, InstalledDriver>(StringComparer.OrdinalIgnoreCase);
             foreach (RawSignedDriver raw in signedDrivers)
