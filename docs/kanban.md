@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 90 cartões concluídos (21 de 21 P0, 42 P1, 27 P2) · 3 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 91 cartões concluídos (21 de 21 P0, 42 P1, 28 P2) · 2 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -40,7 +40,6 @@
 
 | ID | Prioridade | Frente | Cartão | Critério de verificação |
 | --- | --- | --- | --- | --- |
-| `DIST-06` | P2 | `DIST` | `CHANGELOG.md` + notas de release geradas a partir de conventional commits | Release publica notas coerentes com o histórico; `CHANGELOG` atualizado no PR de release |
 | `DATA-04` | P2 | `DATA` | Export/import do estado (histórico, ignorados, backups) em JSON versionado | Round-trip export→import preserva registros (teste); arquivo com versão desconhecida é rejeitado com erro claro |
 | `UI-11` | P2 | `UI` | Substituir diálogo nativo por diálogo in-app temático, com `Owner`, foco inicial e `Esc` | `MessageDialog` temático (`Themes/Controls.xaml` + tokens) usado por `App.xaml.cs`; `MessageDialogTests` (4) cobrem abrir/confirmar/cancelar/Esc, `Owner`, foco inicial e `grep MessageBox` vazio em `src/DriverManager.Desktop`; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 373 verdes |
 
@@ -57,6 +56,7 @@
 
 | ID | Prioridade | Cartão | Critério de verificação |
 | --- | --- | --- | --- |
+| DIST-06 | P2 | `CHANGELOG.md` + notas de release geradas a partir de conventional commits | `CHANGELOG.md` na raiz gerado de `v1.0.0..HEAD` agrupando conventional commits (Added/Fixed/Performance/Changed/Documentation/Tests/Build & CI/Chores/Other; `chore(playbook)` e merges ignorados); `scripts/release-notes.ps1` gera `release-notes.md` e atualiza `CHANGELOG.md` de forma idempotente por versão; `scripts/publish.ps1` publica `dist/win-x64/release-notes.md` e registra `releaseNotes` em `release-info.json`; fluxo de PR de release/tag documentado em `docs/distribution.md`; `ReleaseNotesTests` (3) cobrem seções, agrupamento, idempotência e integração do publish; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 440 verdes |
 | DIST-05 | P2 | Empacotador (MSIX/Inno) com upgrade limpo e desinstalação que preserva dados do usuário | `installer/DriverManager.iss` (Inno Setup, decisão §9 do backlog): instalação por usuário em `{localappdata}\Programs\DriverManager`, `AppId` estável, `UsePreviousAppDir=yes`/`CloseApplications=yes`; sem `[UninstallDelete]`/`[UninstallRun]` sobre `%LOCALAPPDATA%\DriverManager`; `scripts/build-installer.ps1` compila `DriverManager-Setup-<versão>.exe` versionado e falha com mensagem clara sem `ISCC.exe`; `scripts/verify-installer-lifecycle.ps1` testou com instaladores reais (Inno Setup 7.1.1) 0.4.9 → 0.5.1 → desinstalar: `DisplayVersion` 0.4.9→0.5.1, entrada única removida, binário substituído e 339 arquivos de `%LOCALAPPDATA%\DriverManager` preservados + sentinela mantida; `InstallerPackagingTests` (5) estruturais; documentado em `docs/distribution.md`; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 437 verdes |
 | PROD-11 | P2 | Busca/filtro no histórico + detalhe da operação (notas, backup, tempo) | `HistoryFilterState` filtra por dispositivo (nome/DeviceId) e status; `HistoryDetail.FromEntry` mostra notas, data/hora, versões, rollback e backup como "Backup disponível (registro local)" sem expor `BackupPath`; UI `ViewBackup` ganhou busca, combo de status, botão "Detalhes" e painel de detalhe; `HistoryFilterAndDetailTests` (10) cobrem filtros/detalhe seguro/seleção no `MainViewModel`; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 432 verdes |
 | PROD-10 | P2 | Spike de limpeza de dispositivos fantasma (Fase 3) | Análise de risco/segurança documentada em `docs/ghost-devices-spike.md` (definição de fantasma vs erro 28/22/45, descoberta somente leitura, plano por allowlist com `--dry-run`, pré-condições fail-closed, tabela de riscos/mitigações e decisão de adiar a Fase B destrutiva); nenhum código de produto alterado (spike) |

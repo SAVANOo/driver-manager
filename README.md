@@ -113,6 +113,7 @@ dotnet run --project src/DriverManager.Cli -- doctor --json
 ## Documentação
 
 - [Distribuição self-contained (versão, tamanho e SHA-256)](docs/distribution.md)
+- [Changelog e notas de release](CHANGELOG.md)
 - [Diagnóstico de Provedores no Desktop (OBS-04)](docs/diagnostics-desktop.md)
 - [Style Guide (Obsidian Crimson & Silicon Core)](docs/style-guide.md)
 - [Design Preview interativo](docs/design-preview.html)

@@ -18,8 +18,10 @@ O script:
    `-c Release -r win-x64 --self-contained true`
    `-p:PublishSingleFile=true -p:PublishReadyToRun=true`
    `-p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true`.
-2. Remove `.pdb`/símbolos e gera `dist/win-x64/SHA256SUMS.txt` e
-   `dist/win-x64/release-info.json` (versão, tamanho em bytes/MB e SHA-256).
+2. Remove `.pdb`/símbolos e gera `dist/win-x64/SHA256SUMS.txt`,
+   `dist/win-x64/release-info.json` (versão, tamanho em bytes/MB e SHA-256,
+   com `releaseNotes: "release-notes.md"`) e `dist/win-x64/release-notes.md`
+   a partir dos conventional commits desde a última tag.
 3. Assina os dois executáveis com Authenticode (SHA-256) e falha se a assinatura
    não verificar como `Valid`; o status e o signatário entram no `release-info.json`.
 4. Roda o smoke test nos binários publicados: `DriverManager.Cli.exe --version`,
@@ -33,6 +35,32 @@ Opções: `-SkipSmoke` pula o smoke test; `-SkipSign` pula a assinatura;
 > `dist/` é ignorado pelo Git (Rule 3.4); os artefatos são reproduzíveis pelo
 > script. O build é determinístico (`Deterministic=true`): duas execuções locais
 > com a mesma versão geraram os mesmos hashes.
+
+## Changelog e notas de release (DIST-06)
+
+`CHANGELOG.md` segue o formato Keep a Changelog e é atualizado **no PR de
+release** a partir dos conventional commits (`feat:`, `fix:`, `perf:`,
+`refactor:`, `docs:`, `test:`, `ci:`, `build:`, `chore:`; `!` ou
+`BREAKING CHANGE:` destaca mudanças incompatíveis). O script ignora commits de
+merge e a sincronização `chore(playbook)`.
+
+```powershell
+# Notas da próxima versão (intervalo padrão: última tag..HEAD)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release-notes.ps1 `
+  -Version 0.6.0 -OutputPath dist\win-x64\release-notes.md
+
+# Atualizar o CHANGELOG.md no PR de release (idempotente por versão)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release-notes.ps1 `
+  -Version 0.6.0 -From v0.5.0 -ChangelogPath CHANGELOG.md
+
+# Publicar a release com as mesmas notas
+git tag v0.6.0
+gh release create v0.6.0 dist\win-x64\release-notes.md --notes-file dist\win-x64\release-notes.md
+```
+
+`scripts/publish.ps1` gera automaticamente `dist/win-x64/release-notes.md` e
+registra o arquivo em `release-info.json`; o PR de release inclui o diff de
+`CHANGELOG.md` gerado pelo script antes da tag.
 
 ## Versão 0.5.0 — artefatos publicados (win-x64)
 
