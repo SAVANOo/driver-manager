@@ -36,129 +36,65 @@
 
 ## A Fazer
 
-### Fila P0 (ordem sugerida de execução)
+> **Ordem do Goal Mode (`Rule 3.13`):** `Em Andamento` → `P0` → `P1` → `P2`. Cada cartão mantém a frente no prefixo do ID (ver índice no topo).
 
-> **20 de 21 P0 concluídos.** Resta `PERF-01` (enumeracao nativa) — depende de profiling/benchmark na maquina-alvo.
-
-| Ordem | ID | Cartão | Por que primeiro |
-| --- | --- | --- |
-| 1 | `PERF-01` | `NativePnpDataSource` (SetupAPI/CfgMgr32) com fallback WMI | Último P0; exige medir latência real antes/depois |
-
-### Frente A — Tipografia & Fontes (`TYPE`)
-
-| ID | Prioridade | Cartão | Critério de verificação |
-| --- | --- | --- | --- |
-| `TYPE-03` | P1 | Criar tokens de escala tipográfica (`FontSizeCaption/Body/Title/Display`) e remover tamanhos literais/fracionários do XAML | `grep -E 'FontSize="[0-9]' MainWindow.xaml` retorna apenas tokens/estilos; diff visual sem regressão (screenshots dark/light) |
-| `TYPE-05` | P2 | Validar legibilidade/fallback em DPI 100/125/150% e com fonte indisponível | Screenshots nos 3 escalonamentos sem clipping; fallback declarado (`Segoe UI Variable`, `Cascadia Mono`) documentado |
-
-### Frente B — Performance & Fluidez (`PERF`)
-
-| ID | Prioridade | Cartão | Critério de verificação |
-| --- | --- | --- | --- |
-| `PERF-01` | P0 | Implementar `NativePnpDataSource` (SetupAPI/CfgMgr32) mantendo `IPnpDataSource`, com seletor e fallback para WMI | `inventory --timings` mostra `< 300ms` warm e `< 700ms` cold na máquina de referência; teste de paridade (mesma contagem/IDs vs WMI com dados de fixture); fallback WMI testado |
-| `PERF-02` | P1 | Medir e expor timings do scan (hardware + cada provedor) em log, CLI (`--timings`) e footer do Desktop | Saída lista `hardware`, `wua`, `winget`, `catalog` e total; teste unitário do coletor de timings; baseline registrado em `docs/backlog-exploratorio.md` §7 |
-| `PERF-04` | P1 | Cache de inventário em memória com invalidação por TTL/evento PnP e comando "Atualizar inventário" | Segundo scan em < TTL não reenumerá PnP (teste com mock contando chamadas); botão força reenumeração |
-| `PERF-06` | P2 | Downloads paralelos com `SemaphoreSlim` (limite configurável) e progresso por item | Testes cobrem limite de concorrência, progresso reportado e retomada; download de 2 pacotes não excede o limite |
-| `PERF-07` | P2 | Evitar rebind total do inventário a cada snapshot parcial (comparar hash/contagem + último item) | Teste de ViewModel confirma que `BindInventory` não reatribui `ItemsSource` quando o inventário é idêntico |
-| `PERF-08` | P2 | Reduzir cold start: inicialização assíncrona do SQLite/serviços e janela interativa antes do scan | Medição documentada `< 1.5s` até janela interativa; auto-scan continua em background sem travar a UI |
-| `PERF-09` | P2 | Cachear resultados WUA no `catalog_cache` com TTL e invalidação manual | Segundo scan dentro do TTL não executa COM WUA (mock com contador); botão "Forçar atualização" limpa cache |
-| `PERF-10` | P2 | Instrumentar orçamento de performance em CI (teste de regressão do parser/ranking) | Teste de performance determinístico (sem I/O) falha acima do orçamento definido; documentado no PR |
-
-### Frente C — Padronização de Frontend & Design System (`UI`)
-
-| ID | Prioridade | Cartão | Critério de verificação |
-| --- | --- | --- | --- |
-| `UI-06` | P1 | Substituir radar/pulso genéricos pela assinatura animada Silicon Core (`stroke-dashoffset`) no loading | Animação aprovada em `design-preview.html`; dura ≤ 1.2s e respeita `SystemParameters.ClientAreaAnimation`; usada em scan e splash |
-| `UI-07` | P1 | Skeleton loaders no Scanner, Inventário e Histórico (`Rule 5.7`) | Skeleton visível antes do primeiro dado; altura do skeleton = altura do conteúdo final (sem salto); screenshot dos 3 estados |
-| `UI-08` | P1 | Splash/entrada animada com logo Silicon Core (`Rule 5.7`) | Cold start exibe splash < 800ms sem flicker e sem bloquear o scan assíncrono; screenshot/gif de evidência |
-| `UI-09` | P1 | Adicionar tema "Seguir o sistema" e reagir a mudança de tema do Windows em runtime | Combo com 3 opções; alterar tema do Windows troca o app ao vivo; preferência persiste em `settings.json` |
-| `UI-10` | P1 | Auditar contraste WCAG AA (texto normal ≥ 4.5:1) e corrigir `Muted`/`AccentText`/badges nos 2 temas | Tabela de contraste calculada no style-guide; todos os pares texto/fundo usados passam ≥ 4.5:1 (ou justificativa documentada para texto grande) |
-| `UI-11` | P2 | Substituir `MessageBox` por diálogo in-app temático, com `Owner`, foco inicial e `Esc` | `grep MessageBox` no Desktop vazio; diálogo navegável por teclado e testado (abrir/cancelar/confirmar) |
-| `UI-12` | P2 | Corrigir `WindowChrome`: maximização vs taskbar, snap layouts e duplo-clique no título | Maximizar em 1 e 2 monitores não cobre a taskbar; hover no botão maximizar mostra snap layouts; duplo-clique alterna estado |
-| `UI-13` | P2 | Auditar raios concêntricos (12/10/8/6) e remover valores avulsos | `grep CornerRadius` usa apenas tokens; auditoria visual dark/light registrada no PR |
-| `UI-14` | P2 | Unificar estados vazio/erro/loading em um controle reutilizável (`StateView`) | Os 3 estados do Scanner/Inventário/Histórico usam o mesmo controle; testes de ViewModel cobrem visibilidade e textos |
-
-### Frente D — Acessibilidade & Teclado (`A11Y`)
-
-| ID | Prioridade | Cartão | Critério de verificação |
-| --- | --- | --- | --- |
-| `A11Y-03` | P1 | Anunciar mudanças de status (fim de scan, erro, progresso) via `AutomationPeer.RaiseNotificationEvent` | UIA recebe notificação ao concluir scan e ao falhar; teste manual com Narrator documentado |
-| `A11Y-04` | P1 | Suporte a alto contraste (`SystemParameters.HighContrast`): tema alternativo legível | Em modo Alto Contraste o app permanece utilizável (texto/foco/badges legíveis); screenshot comparativo |
-
-### Frente E — Segurança & Menor Privilégio (`SEC`)
-
-| ID | Prioridade | Cartão | Critério de verificação |
-| --- | --- | --- | --- |
-| `SEC-05` | P1 | Isolar scraping: `HttpClient` dedicado com timeout/tamanho máximo, allowlist `catalog.update.microsoft.com` e limite de paginação | Testes de provedor com handler falso cobrem timeout, corpo grande e host inválido; cache continua funcionando |
-| `SEC-07` | P1 | Auditoria append-only (`operations.log` JSONL) com `correlationId`, operação, resultado e versão | Toda operação de escrita gera linha no log; teste valida campos e ausência de secrets/caminhos sensíveis |
-| `SEC-08` | P1 | Privacidade (LGPD): exportar e apagar histórico/backups/ignorados (`privacy export\|erase` + botões na UI) | Comando exporta JSON completo e `erase` limpa tabelas/arquivos com confirmação; testes em DB temporário; `Rule 4.7` referenciada |
-| `SEC-09` | P2 | Publicar SHA-256 do executável e verificar assinatura do próprio binário no `doctor` | `doctor` reporta status Authenticode do exe e hash; release publica ambos; validação manual documentada |
-| `SEC-10` | P2 | Documentar e reduzir superfície COM/WUA (isolamento de falhas, timeout, thread apartment) | Nota técnica em ADR; WUA roda isolado com timeout e erro tipado; teste de falha de COM não derruba o scan |
-
-### Frente F — Arquitetura & Código Limpo (`ARCH`)
-
-| ID | Prioridade | Cartão | Critério de verificação |
-| --- | --- | --- | --- |
-| `ARCH-05` | P1 | Versão única em `Directory.Build.props` consumida por CLI `--version`, badge da UI e `savano.app.json` | As 3 superfícies exibem a mesma versão; teste da CLI `--version` compara com `AppVersion` |
-| `ARCH-06` | P1 | Injetar `Microsoft.Extensions.DependencyInjection` no Desktop (com `ARCH-01`) | `App.OnStartup` monta o container; nenhum serviço `new`-ado na janela; app funcional e testes verdes |
-| `ARCH-07` | P1 | Tipos de resultado (`OperationResult<T>`/`ErrorCode`) substituindo strings de erro mágicas | Nenhuma comparação por substring de mensagem; códigos enumerados; UI mapeia código → mensagem (`UI-03`) |
-| `ARCH-08` | P2 | Revisar `VersionRankingEngine`/`VersionComparer`: eliminar ramos duplicados e usar tabelas/mapas (`Rule 6.5`) | Testes existentes permanecem verdes; complexidade reduzida (sem `switch` extenso) e revisão no PR |
-| `ARCH-09` | P2 | Eliminar `async void`: handlers retornam `Task`/usam comando com try-catch central | `grep "async void"` apenas no ponto permitido (handler de evento top-level com `SafeExecute`); teste simula exceção sem crash |
-| `ARCH-10` | P2 | Limpeza de `WmiHardwareScanner` (indentação, extração de método) e XML docs nos tipos públicos do `Core` | Build com `GenerateDocumentationFile` sem warnings CS1591 nos tipos públicos; diff sem mudança de comportamento |
-| `ARCH-11` | P2 | Padronizar nomenclatura/arquivos (1 tipo por arquivo, nomes de interface/implementação consistentes) | Auditoria lista arquivos com múltiplos tipos; correção mecânica com build/testes verdes |
-
-### Frente G — Testes, CI & Qualidade (`TEST`)
-
-| ID | Prioridade | Cartão | Critério de verificação |
-| --- | --- | --- | --- |
-| `TEST-06` | P2 | Fixtures versionadas reais do Update Catalog (5+ snapshots) e teste offline do parser | Parser testado contra fixtures em `tests/Fixtures/catalog/`; nenhum teste acessa a rede |
-
-### Frente H — Observabilidade & Diagnóstico (`OBS`)
-
-| ID | Prioridade | Cartão | Critério de verificação |
-| --- | --- | --- | --- |
-| `OBS-02` | P1 | Comando `driver-manager doctor` **somente leitura**: versão, admin, PnP, DB (schema/integridade), fontes, rede, autostart | Executa sem escrever (verificado por diff de arquivos/DB); suporta `--json`; testes com fakes; doc no README |
-| `OBS-04` | P2 | Exibir timings/falhas de provedor em uma tela "Diagnóstico" no Desktop | Tela lista provedor, tempo, status e último erro; dados vêm de `PERF-02`; screenshot/login documentado |
-
-### Frente I — Produto & Paridade CLI ↔ Desktop (`PROD`)
-
-| ID | Prioridade | Cartão | Critério de verificação |
-| --- | --- | --- | --- |
-| `PROD-02` | P1 | Gestão de ignorados na UI: listar, adicionar, remover e desfazer | Operações refletem no próximo scan; paridade com `ignore list/add/remove`; testes de ViewModel + repositório |
-| `PROD-03` | P1 | Ação contextual "Ignorar esta atualização" (menu/overflow, nunca botão redundante por linha) com toast de desfazer | Estilo documentado no style-guide; item ignorado some do scan; desfazer restaura; teste de ViewModel |
-| `PROD-04` | P1 | Progresso por item com fases (backup → download → validação → instalação) e cancelamento | Orquestrador reporta progresso por fase; UI mostra etapa atual e permite cancelar; teste do orquestrador com progresso |
-| `PROD-05` | P1 | Confirmação com plano (dry-run na UI) antes de "Atualizar Todos" | Modal lista itens, versões e se haverá backup/restore point; cancelar não instala nada; teste do ViewModel |
-| `PROD-06` | P1 | Tray icon + minimizar para bandeja coerente com `supportsTrayLaunch`/`--minimized` | Fechar janela minimiza para bandeja (não encerra); duplo-clique restaura; menu com Sair encerra limpo; autostart abre minimizado |
-| `PROD-07` | P1 | Exportar inventário e histórico (CSV e JSON) pela UI e CLI | Arquivos gerados são válidos e abrem corretamente; teste de serialização; caminho padrão em Documentos |
-| `PROD-08` | P2 | Agendamento de verificação periódica via Task Scheduler (opt-in) | Criar/remover tarefa pelo app; documentado no README; teste da geração do comando agendado |
-| `PROD-09` | P2 | Spike de modo offline (exportar inventário → baixar em outra máquina → importar) | Spike documentado com fluxo e limitações em `docs/`; decisão de seguir/descartar registrada |
-| `PROD-10` | P2 | Spike de limpeza de dispositivos fantasma (Fase 3) | Análise de risco/segurança documentada; nenhum código destrutivo sem plano aprovado |
-| `PROD-11` | P2 | Busca/filtro no histórico + detalhe da operação (notas, backup, tempo) | Filtrar por dispositivo/status funciona; detalhe mostra dados sem expor caminho interno cru |
-
-### Frente J — Distribuição, Empacotamento & Launcher (`DIST`)
-
-| ID | Prioridade | Cartão | Critério de verificação |
-| --- | --- | --- | --- |
-| `DIST-03` | P1 | `dotnet publish` self-contained win-x64 single-file + ReadyToRun + versão/hash publicados | Exe roda em máquina sem .NET 9; tamanho e hash documentados; smoke test (inventory/scan) passa |
-| `DIST-04` | P1 | Assinatura Authenticode do executável (certificado ou autossignado documentado) | `sigcheck`/`Get-AuthenticodeSignature` reporta `Valid`; processo de assinatura documentado e reproduzível |
-| `DIST-05` | P2 | Empacotador (MSIX/Inno) com upgrade limpo e desinstalação que preserva dados do usuário | Instalar → atualizar → desinstalar testado; dados em `%LOCALAPPDATA%` preservados por padrão |
-| `DIST-06` | P2 | `CHANGELOG.md` + notas de release geradas a partir de conventional commits | Release publica notas coerentes com o histórico; `CHANGELOG` atualizado no PR de release |
-
-### Frente K — Documentação & Governança (`DOC`)
-
-| ID | Prioridade | Cartão | Critério de verificação |
-| --- | --- | --- | --- |
-| `DOC-03` | P1 | `docs/style-guide.md`: licenças de fonte, tokens soft, tabela de contraste, diretriz de motion/splash e estados | Contém todos os tokens dos temas (validado por `UI-04`/`TEST-08`), licença OFL e regras de animação |
-
-### Frente L — Persistência & Dados (`DATA`)
-
-| ID | Prioridade | Cartão | Critério de verificação |
-| --- | --- | --- | --- |
-| `DATA-03` | P1 | Retenção e limpeza configuráveis (cache expirado, backups antigos, downloads temporários) | Configuração de retenção (dias/máx. itens) aplicada e testada; limpeza não remove backup com rollback disponível; log do que foi removido |
-| `DATA-04` | P2 | Export/import do estado (histórico, ignorados, backups) em JSON versionado | Round-trip export→import preserva registros (teste); arquivo com versão desconhecida é rejeitado com erro claro |
+| ID | Prioridade | Frente | Cartão | Critério de verificação |
+| --- | --- | --- | --- | --- |
+| `TYPE-03` | P1 | `TYPE` | Criar tokens de escala tipográfica (`FontSizeCaption/Body/Title/Display`) e remover tamanhos literais/fracionários do XAML | `grep -E 'FontSize="[0-9]' MainWindow.xaml` retorna apenas tokens/estilos; diff visual sem regressão (screenshots dark/light) |
+| `TYPE-05` | P2 | `TYPE` | Validar legibilidade/fallback em DPI 100/125/150% e com fonte indisponível | Screenshots nos 3 escalonamentos sem clipping; fallback declarado (`Segoe UI Variable`, `Cascadia Mono`) documentado |
+| `PERF-01` | P0 | `PERF` | Implementar `NativePnpDataSource` (SetupAPI/CfgMgr32) mantendo `IPnpDataSource`, com seletor e fallback para WMI | `inventory --timings` mostra `< 300ms` warm e `< 700ms` cold na máquina de referência; teste de paridade (mesma contagem/IDs vs WMI com dados de fixture); fallback WMI testado |
+| `PERF-02` | P1 | `PERF` | Medir e expor timings do scan (hardware + cada provedor) em log, CLI (`--timings`) e footer do Desktop | Saída lista `hardware`, `wua`, `winget`, `catalog` e total; teste unitário do coletor de timings; baseline registrado em `docs/backlog-exploratorio.md` §7 |
+| `PERF-04` | P1 | `PERF` | Cache de inventário em memória com invalidação por TTL/evento PnP e comando "Atualizar inventário" | Segundo scan em < TTL não reenumerá PnP (teste com mock contando chamadas); botão força reenumeração |
+| `PERF-06` | P2 | `PERF` | Downloads paralelos com `SemaphoreSlim` (limite configurável) e progresso por item | Testes cobrem limite de concorrência, progresso reportado e retomada; download de 2 pacotes não excede o limite |
+| `PERF-07` | P2 | `PERF` | Evitar rebind total do inventário a cada snapshot parcial (comparar hash/contagem + último item) | Teste de ViewModel confirma que `BindInventory` não reatribui `ItemsSource` quando o inventário é idêntico |
+| `PERF-08` | P2 | `PERF` | Reduzir cold start: inicialização assíncrona do SQLite/serviços e janela interativa antes do scan | Medição documentada `< 1.5s` até janela interativa; auto-scan continua em background sem travar a UI |
+| `PERF-09` | P2 | `PERF` | Cachear resultados WUA no `catalog_cache` com TTL e invalidação manual | Segundo scan dentro do TTL não executa COM WUA (mock com contador); botão "Forçar atualização" limpa cache |
+| `PERF-10` | P2 | `PERF` | Instrumentar orçamento de performance em CI (teste de regressão do parser/ranking) | Teste de performance determinístico (sem I/O) falha acima do orçamento definido; documentado no PR |
+| `UI-06` | P1 | `UI` | Substituir radar/pulso genéricos pela assinatura animada Silicon Core (`stroke-dashoffset`) no loading | Animação aprovada em `design-preview.html`; dura ≤ 1.2s e respeita `SystemParameters.ClientAreaAnimation`; usada em scan e splash |
+| `UI-07` | P1 | `UI` | Skeleton loaders no Scanner, Inventário e Histórico (`Rule 5.7`) | Skeleton visível antes do primeiro dado; altura do skeleton = altura do conteúdo final (sem salto); screenshot dos 3 estados |
+| `UI-08` | P1 | `UI` | Splash/entrada animada com logo Silicon Core (`Rule 5.7`) | Cold start exibe splash < 800ms sem flicker e sem bloquear o scan assíncrono; screenshot/gif de evidência |
+| `UI-09` | P1 | `UI` | Adicionar tema "Seguir o sistema" e reagir a mudança de tema do Windows em runtime | Combo com 3 opções; alterar tema do Windows troca o app ao vivo; preferência persiste em `settings.json` |
+| `UI-10` | P1 | `UI` | Auditar contraste WCAG AA (texto normal ≥ 4.5:1) e corrigir `Muted`/`AccentText`/badges nos 2 temas | Tabela de contraste calculada no style-guide; todos os pares texto/fundo usados passam ≥ 4.5:1 (ou justificativa documentada para texto grande) |
+| `UI-11` | P2 | `UI` | Substituir `MessageBox` por diálogo in-app temático, com `Owner`, foco inicial e `Esc` | `grep MessageBox` no Desktop vazio; diálogo navegável por teclado e testado (abrir/cancelar/confirmar) |
+| `UI-12` | P2 | `UI` | Corrigir `WindowChrome`: maximização vs taskbar, snap layouts e duplo-clique no título | Maximizar em 1 e 2 monitores não cobre a taskbar; hover no botão maximizar mostra snap layouts; duplo-clique alterna estado |
+| `UI-13` | P2 | `UI` | Auditar raios concêntricos (12/10/8/6) e remover valores avulsos | `grep CornerRadius` usa apenas tokens; auditoria visual dark/light registrada no PR |
+| `UI-14` | P2 | `UI` | Unificar estados vazio/erro/loading em um controle reutilizável (`StateView`) | Os 3 estados do Scanner/Inventário/Histórico usam o mesmo controle; testes de ViewModel cobrem visibilidade e textos |
+| `A11Y-03` | P1 | `A11Y` | Anunciar mudanças de status (fim de scan, erro, progresso) via `AutomationPeer.RaiseNotificationEvent` | UIA recebe notificação ao concluir scan e ao falhar; teste manual com Narrator documentado |
+| `A11Y-04` | P1 | `A11Y` | Suporte a alto contraste (`SystemParameters.HighContrast`): tema alternativo legível | Em modo Alto Contraste o app permanece utilizável (texto/foco/badges legíveis); screenshot comparativo |
+| `SEC-05` | P1 | `SEC` | Isolar scraping: `HttpClient` dedicado com timeout/tamanho máximo, allowlist `catalog.update.microsoft.com` e limite de paginação | Testes de provedor com handler falso cobrem timeout, corpo grande e host inválido; cache continua funcionando |
+| `SEC-07` | P1 | `SEC` | Auditoria append-only (`operations.log` JSONL) com `correlationId`, operação, resultado e versão | Toda operação de escrita gera linha no log; teste valida campos e ausência de secrets/caminhos sensíveis |
+| `SEC-08` | P1 | `SEC` | Privacidade (LGPD): exportar e apagar histórico/backups/ignorados (`privacy export\ | erase` + botões na UI) |
+| `SEC-09` | P2 | `SEC` | Publicar SHA-256 do executável e verificar assinatura do próprio binário no `doctor` | `doctor` reporta status Authenticode do exe e hash; release publica ambos; validação manual documentada |
+| `SEC-10` | P2 | `SEC` | Documentar e reduzir superfície COM/WUA (isolamento de falhas, timeout, thread apartment) | Nota técnica em ADR; WUA roda isolado com timeout e erro tipado; teste de falha de COM não derruba o scan |
+| `ARCH-05` | P1 | `ARCH` | Versão única em `Directory.Build.props` consumida por CLI `--version`, badge da UI e `savano.app.json` | As 3 superfícies exibem a mesma versão; teste da CLI `--version` compara com `AppVersion` |
+| `ARCH-06` | P1 | `ARCH` | Injetar `Microsoft.Extensions.DependencyInjection` no Desktop (com `ARCH-01`) | `App.OnStartup` monta o container; nenhum serviço `new`-ado na janela; app funcional e testes verdes |
+| `ARCH-07` | P1 | `ARCH` | Tipos de resultado (`OperationResult<T>`/`ErrorCode`) substituindo strings de erro mágicas | Nenhuma comparação por substring de mensagem; códigos enumerados; UI mapeia código → mensagem (`UI-03`) |
+| `ARCH-08` | P2 | `ARCH` | Revisar `VersionRankingEngine`/`VersionComparer`: eliminar ramos duplicados e usar tabelas/mapas (`Rule 6.5`) | Testes existentes permanecem verdes; complexidade reduzida (sem `switch` extenso) e revisão no PR |
+| `ARCH-09` | P2 | `ARCH` | Eliminar `async void`: handlers retornam `Task`/usam comando com try-catch central | `grep "async void"` apenas no ponto permitido (handler de evento top-level com `SafeExecute`); teste simula exceção sem crash |
+| `ARCH-10` | P2 | `ARCH` | Limpeza de `WmiHardwareScanner` (indentação, extração de método) e XML docs nos tipos públicos do `Core` | Build com `GenerateDocumentationFile` sem warnings CS1591 nos tipos públicos; diff sem mudança de comportamento |
+| `ARCH-11` | P2 | `ARCH` | Padronizar nomenclatura/arquivos (1 tipo por arquivo, nomes de interface/implementação consistentes) | Auditoria lista arquivos com múltiplos tipos; correção mecânica com build/testes verdes |
+| `TEST-06` | P2 | `TEST` | Fixtures versionadas reais do Update Catalog (5+ snapshots) e teste offline do parser | Parser testado contra fixtures em `tests/Fixtures/catalog/`; nenhum teste acessa a rede |
+| `OBS-02` | P1 | `OBS` | Comando `driver-manager doctor` **somente leitura**: versão, admin, PnP, DB (schema/integridade), fontes, rede, autostart | Executa sem escrever (verificado por diff de arquivos/DB); suporta `--json`; testes com fakes; doc no README |
+| `OBS-04` | P2 | `OBS` | Exibir timings/falhas de provedor em uma tela "Diagnóstico" no Desktop | Tela lista provedor, tempo, status e último erro; dados vêm de `PERF-02`; screenshot/login documentado |
+| `PROD-02` | P1 | `PROD` | Gestão de ignorados na UI: listar, adicionar, remover e desfazer | Operações refletem no próximo scan; paridade com `ignore list/add/remove`; testes de ViewModel + repositório |
+| `PROD-03` | P1 | `PROD` | Ação contextual "Ignorar esta atualização" (menu/overflow, nunca botão redundante por linha) com toast de desfazer | Estilo documentado no style-guide; item ignorado some do scan; desfazer restaura; teste de ViewModel |
+| `PROD-04` | P1 | `PROD` | Progresso por item com fases (backup → download → validação → instalação) e cancelamento | Orquestrador reporta progresso por fase; UI mostra etapa atual e permite cancelar; teste do orquestrador com progresso |
+| `PROD-05` | P1 | `PROD` | Confirmação com plano (dry-run na UI) antes de "Atualizar Todos" | Modal lista itens, versões e se haverá backup/restore point; cancelar não instala nada; teste do ViewModel |
+| `PROD-06` | P1 | `PROD` | Tray icon + minimizar para bandeja coerente com `supportsTrayLaunch`/`--minimized` | Fechar janela minimiza para bandeja (não encerra); duplo-clique restaura; menu com Sair encerra limpo; autostart abre minimizado |
+| `PROD-07` | P1 | `PROD` | Exportar inventário e histórico (CSV e JSON) pela UI e CLI | Arquivos gerados são válidos e abrem corretamente; teste de serialização; caminho padrão em Documentos |
+| `PROD-08` | P2 | `PROD` | Agendamento de verificação periódica via Task Scheduler (opt-in) | Criar/remover tarefa pelo app; documentado no README; teste da geração do comando agendado |
+| `PROD-09` | P2 | `PROD` | Spike de modo offline (exportar inventário → baixar em outra máquina → importar) | Spike documentado com fluxo e limitações em `docs/`; decisão de seguir/descartar registrada |
+| `PROD-10` | P2 | `PROD` | Spike de limpeza de dispositivos fantasma (Fase 3) | Análise de risco/segurança documentada; nenhum código destrutivo sem plano aprovado |
+| `PROD-11` | P2 | `PROD` | Busca/filtro no histórico + detalhe da operação (notas, backup, tempo) | Filtrar por dispositivo/status funciona; detalhe mostra dados sem expor caminho interno cru |
+| `DIST-03` | P1 | `DIST` | `dotnet publish` self-contained win-x64 single-file + ReadyToRun + versão/hash publicados | Exe roda em máquina sem .NET 9; tamanho e hash documentados; smoke test (inventory/scan) passa |
+| `DIST-04` | P1 | `DIST` | Assinatura Authenticode do executável (certificado ou autossignado documentado) | `sigcheck`/`Get-AuthenticodeSignature` reporta `Valid`; processo de assinatura documentado e reproduzível |
+| `DIST-05` | P2 | `DIST` | Empacotador (MSIX/Inno) com upgrade limpo e desinstalação que preserva dados do usuário | Instalar → atualizar → desinstalar testado; dados em `%LOCALAPPDATA%` preservados por padrão |
+| `DIST-06` | P2 | `DIST` | `CHANGELOG.md` + notas de release geradas a partir de conventional commits | Release publica notas coerentes com o histórico; `CHANGELOG` atualizado no PR de release |
+| `DOC-03` | P1 | `DOC` | `docs/style-guide.md`: licenças de fonte, tokens soft, tabela de contraste, diretriz de motion/splash e estados | Contém todos os tokens dos temas (validado por `UI-04`/`TEST-08`), licença OFL e regras de animação |
+| `DATA-03` | P1 | `DATA` | Retenção e limpeza configuráveis (cache expirado, backups antigos, downloads temporários) | Configuração de retenção (dias/máx. itens) aplicada e testada; limpeza não remove backup com rollback disponível; log do que foi removido |
+| `DATA-04` | P2 | `DATA` | Export/import do estado (histórico, ignorados, backups) em JSON versionado | Round-trip export→import preserva registros (teste); arquivo com versão desconhecida é rejeitado com erro claro |
 
 ---
-
 ## Pendências / Bloqueados
 
 | ID | Prioridade | Cartão | O que falta / próximo passo |
