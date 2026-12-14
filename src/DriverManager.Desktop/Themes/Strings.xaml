@@ -1,4 +1,4 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
 
@@ -10,6 +10,21 @@
     <sys:String x:Key="InventoryLoaded">Inventário carregado ({0} dispositivos).</sys:String>
     <sys:String x:Key="InventorySubtitle">{0} dispositivos PnP · {1} com pendência/erro</sys:String>
     <sys:String x:Key="LogInventoryFailed">Falha ao carregar inventário.</sys:String>
+    <sys:String x:Key="InventoryLoadingTitle">Carregando inventário PnP...</sys:String>
+    <sys:String x:Key="InventoryLoadingDescription">Enumerando os dispositivos de hardware e drivers instalados.</sys:String>
+    <sys:String x:Key="EmptyInventoryTitle">Nenhum dispositivo encontrado</sys:String>
+    <sys:String x:Key="EmptyInventoryDescription">Nenhum dispositivo PnP foi encontrado neste inventário.</sys:String>
+    <sys:String x:Key="EmptyInventoryFilteredTitle">Nenhum dispositivo neste filtro</sys:String>
+    <sys:String x:Key="EmptyInventoryFilteredDescription">Ajuste a busca ou desmarque 'Somente com falha' para ver todos os dispositivos.</sys:String>
+    <sys:String x:Key="InventoryErrorTitle">Falha ao carregar inventário</sys:String>
+    <sys:String x:Key="HistoryLoadingTitle">Carregando histórico...</sys:String>
+    <sys:String x:Key="HistoryLoadingDescription">Lendo operações, backups e pontos de restauração salvos.</sys:String>
+    <sys:String x:Key="EmptyHistoryTitle">Nenhuma operação registrada</sys:String>
+    <sys:String x:Key="EmptyHistoryDescription">Atualizações, backups e rollbacks aparecerão aqui após a primeira operação.</sys:String>
+    <sys:String x:Key="HistoryErrorTitle">Falha ao carregar histórico</sys:String>
+    <sys:String x:Key="ScanErrorTitle">Falha na verificação</sys:String>
+    <sys:String x:Key="LogHistoryFailed">Falha ao carregar histórico.</sys:String>
+    <sys:String x:Key="OpLoadHistory">Carregar histórico</sys:String>
     <sys:String x:Key="LogInitFailed">Falha na inicialização assíncrona.</sys:String>
     <sys:String x:Key="OpLoadInventory">Carregar inventário</sys:String>
 

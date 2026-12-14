@@ -1,6 +1,66 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+                    xmlns:themes="clr-namespace:DriverManager.Desktop.Themes">
+
+    <BooleanToVisibilityConverter x:Key="StateBoolToVis" />
+
+    <!-- StateView reutilizável (UI-14): loading, vazio e erro -->
+    <Style TargetType="{x:Type themes:StateView}">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type themes:StateView}">
+                    <Grid>
+                        <StackPanel Visibility="{Binding State.IsLoading, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource StateBoolToVis}}">
+                            <TextBlock Text="{Binding State.Title, RelativeSource={RelativeSource TemplatedParent}}"
+                                       FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" TextAlignment="Center"
+                                       Margin="0,0,0,4" />
+                            <TextBlock Text="{Binding State.Description, RelativeSource={RelativeSource TemplatedParent}}"
+                                       FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}"
+                                       TextWrapping="Wrap" HorizontalAlignment="Center" TextAlignment="Center"
+                                       Margin="0,0,0,12" />
+                            <ContentPresenter Content="{TemplateBinding Content}" />
+                        </StackPanel>
+
+                        <Border Visibility="{Binding State.IsMessageVisible, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource StateBoolToVis}}"
+                                Background="{DynamicResource Surface2Brush}"
+                                BorderBrush="{DynamicResource BorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="{StaticResource RadiusCard}"
+                                Padding="28"
+                                VerticalAlignment="Top">
+                            <StackPanel HorizontalAlignment="Center" MaxWidth="440">
+                                <Path Data="M12,2 L20,5 L20,12 C20,16.8 16.6,20.2 12,22 C7.4,20.2 4,16.8 4,12 L4,5 Z M9,12 L11,14 L15,10"
+                                      Width="28" Height="28" Stretch="Uniform"
+                                      StrokeThickness="1.9"
+                                      HorizontalAlignment="Center" Margin="0,0,0,10">
+                                    <Path.Style>
+                                        <Style TargetType="Path">
+                                            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding State.IsError, RelativeSource={RelativeSource TemplatedParent}}" Value="True">
+                                                    <Setter Property="Stroke" Value="{DynamicResource DangerBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Path.Style>
+                                </Path>
+                                <TextBlock Text="{Binding State.Title, RelativeSource={RelativeSource TemplatedParent}}"
+                                           FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold"
+                                           HorizontalAlignment="Center" TextAlignment="Center" />
+                                <TextBlock Text="{Binding State.Description, RelativeSource={RelativeSource TemplatedParent}}"
+                                           FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}"
+                                           TextWrapping="Wrap" HorizontalAlignment="Center" TextAlignment="Center"
+                                           Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
     <!-- Typography -->
     <FontFamily x:Key="UiFont">pack://application:,,,/Assets/Fonts/#Geist, Segoe UI Variable, Segoe UI</FontFamily>

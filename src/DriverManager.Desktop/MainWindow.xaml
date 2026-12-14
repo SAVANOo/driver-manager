@@ -479,39 +479,16 @@
                                 </ItemsControl>
                             </ScrollViewer>
 
-                            <!-- Skeleton loader (Rule 5.7): mesma altura da linha real (64px) -->
-                            <ScrollViewer VerticalScrollBarVisibility="Disabled"
-                                          Visibility="{Binding IsScanSkeletonVisible, Converter={StaticResource BoolToVis}}">
-                                <themes:SkeletonList x:Name="ScanSkeleton"
-                                                     RowCount="4" RowHeight="64" RowGap="8" IsCard="True"
-                                                     AutomationProperties.Name="Carregando resultados da verificação" />
-                            </ScrollViewer>
-
-                            <!-- Empty / Scanning Placeholder -->
-                            <Border x:Name="ScanEmptyStateBorder"
-                                    Visibility="{Binding EmptyState.IsVisible, Converter={StaticResource BoolToVis}}"
-                                    Background="{DynamicResource Surface2Brush}"
-                                    BorderBrush="{DynamicResource BorderBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="{StaticResource RadiusCard}"
-                                    Padding="28"
-                                    VerticalAlignment="Top">
-                                <StackPanel HorizontalAlignment="Center" MaxWidth="440">
-                                    <Path Data="M12,2 L20,5 L20,12 C20,16.8 16.6,20.2 12,22 C7.4,20.2 4,16.8 4,12 L4,5 Z M9,12 L11,14 L15,10"
-                                          Width="28" Height="28" Stretch="Uniform"
-                                          Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.9"
-                                          HorizontalAlignment="Center" Margin="0,0,0,10" />
-                                    <TextBlock x:Name="ScanEmptyTitle"
-                                               Text="{Binding EmptyState.Title}"
-                                               FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold"
-                                               HorizontalAlignment="Center" TextAlignment="Center" />
-                                    <TextBlock x:Name="ScanEmptyDescription"
-                                               Text="{Binding EmptyState.Description}"
-                                               FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource MutedBrush}"
-                                               TextWrapping="Wrap" HorizontalAlignment="Center" TextAlignment="Center"
-                                               Margin="0,4,0,0" />
-                                </StackPanel>
-                            </Border>
+                            <!-- StateView reutilizável (UI-14): loading (skeleton), vazio e erro -->
+                            <themes:StateView State="{Binding ScanState}">
+                                    <!-- Skeleton loader (Rule 5.7): mesma altura da linha real (64px) -->
+                                    <ScrollViewer VerticalScrollBarVisibility="Disabled"
+                                                  Visibility="{Binding IsScanSkeletonVisible, Converter={StaticResource BoolToVis}}">
+                                        <themes:SkeletonList x:Name="ScanSkeleton"
+                                                             RowCount="4" RowHeight="64" RowGap="8" IsCard="True"
+                                                             AutomationProperties.Name="Carregando resultados da verificação" />
+                                    </ScrollViewer>
+                            </themes:StateView>
                         </Grid>
                     </Grid>
 
@@ -598,13 +575,16 @@
                                         </ListBox.ItemTemplate>
                                     </ListBox>
 
-                                    <!-- Skeleton loader (Rule 5.7): mesma altura da linha real (46px) -->
-                                    <ScrollViewer VerticalScrollBarVisibility="Disabled"
-                                                  Visibility="{Binding IsInventorySkeletonVisible, Converter={StaticResource BoolToVis}}">
-                                        <themes:SkeletonList x:Name="InventorySkeleton"
-                                                             RowCount="8" RowHeight="46" RowGap="4" IsCard="False" BadgeWidth="40"
-                                                             AutomationProperties.Name="Carregando inventário PnP" />
-                                    </ScrollViewer>
+                                    <!-- StateView reutilizável (UI-14): loading (skeleton), vazio e erro -->
+                                    <themes:StateView State="{Binding InventoryState}">
+                                                    <!-- Skeleton loader (Rule 5.7): mesma altura da linha real (46px) -->
+                                            <ScrollViewer VerticalScrollBarVisibility="Disabled"
+                                                          Visibility="{Binding IsInventorySkeletonVisible, Converter={StaticResource BoolToVis}}">
+                                                <themes:SkeletonList x:Name="InventorySkeleton"
+                                                                     RowCount="8" RowHeight="46" RowGap="4" IsCard="False" BadgeWidth="40"
+                                                                     AutomationProperties.Name="Carregando inventário PnP" />
+                                            </ScrollViewer>
+                                    </themes:StateView>
                                 </Grid>
                             </Border>
 
@@ -714,13 +694,16 @@
                                 </ItemsControl>
                             </ScrollViewer>
 
-                            <!-- Skeleton loader (Rule 5.7): mesma altura da linha real (60px) -->
-                            <ScrollViewer VerticalScrollBarVisibility="Disabled"
-                                          Visibility="{Binding IsHistorySkeletonVisible, Converter={StaticResource BoolToVis}}">
-                                <themes:SkeletonList x:Name="HistorySkeleton"
-                                                     RowCount="4" RowHeight="60" RowGap="8" IsCard="True"
-                                                     AutomationProperties.Name="Carregando histórico de rollback" />
-                            </ScrollViewer>
+                            <!-- StateView reutilizável (UI-14): loading (skeleton), vazio e erro -->
+                            <themes:StateView State="{Binding HistoryState}">
+                                    <!-- Skeleton loader (Rule 5.7): mesma altura da linha real (60px) -->
+                                    <ScrollViewer VerticalScrollBarVisibility="Disabled"
+                                                  Visibility="{Binding IsHistorySkeletonVisible, Converter={StaticResource BoolToVis}}">
+                                        <themes:SkeletonList x:Name="HistorySkeleton"
+                                                             RowCount="4" RowHeight="60" RowGap="8" IsCard="True"
+                                                             AutomationProperties.Name="Carregando histórico de rollback" />
+                                    </ScrollViewer>
+                            </themes:StateView>
                         </Grid>
                     </Grid>
 
