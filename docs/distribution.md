@@ -1,4 +1,4 @@
-# Distribuição — build self-contained (win-x64)
+﻿# Distribuição — build self-contained (win-x64)
 
 Este repositório publica o **Desktop (WPF)** e a **CLI** como executáveis únicos,
 self-contained, ReadyToRun e comprimidos. A máquina de destino **não precisa do
@@ -61,6 +61,33 @@ gh release create v0.6.0 dist\win-x64\release-notes.md --notes-file dist\win-x64
 `scripts/publish.ps1` gera automaticamente `dist/win-x64/release-notes.md` e
 registra o arquivo em `release-info.json`; o PR de release inclui o diff de
 `CHANGELOG.md` gerado pelo script antes da tag.
+
+## Versão 1.1.0 — release pública (win-x64)
+
+Release `v1.1.0` (2026-12-14), primeira publicação consolidada após os 92 cartões
+do Kanban. Artefatos anexados à GitHub Release e registrados na Savano Store:
+
+| Artefato | Versão | Tamanho | SHA-256 |
+| --- | --- | --- | --- |
+| `dist/win-x64/Desktop/DriverManager.exe` | `1.1.0` | 78,45 MB (82.257.928 bytes) | `6610edadc3c540bb12a012dee747a37508f36d2c0753e700c1faa7042794cfa9` |
+| `dist/win-x64/Cli/DriverManager.Cli.exe` | `1.1.0` | 39,38 MB (41.298.056 bytes) | `6fb4895a92fe656bb88a7aa23f5b7cf8954439b3c84b73b694d2bdcb9c6a0db5` |
+| `dist/installer/DriverManager-Setup-1.1.0.exe` | `1.1.0` | 105,99 MB (111.140.562 bytes) | `284daaa6e9a9f5911ff558aec4d0db3646b35d842318094b561a8d56c25b8647` |
+| `dist/release/driver-manager-v1.1.0-win-x64.zip` (portátil) | `1.1.0` | 106,90 MB (112.095.888 bytes) | `295d20eb47c539c314f092fa2793a2126f0bc387d21e704306cd3668014f17c8` |
+
+- Os dois `.exe` são **self-contained single-file** (win-x64, ReadyToRun), assinados
+  com Authenticode (`Valid`, `CN=Driver Manager Self-Signed`) — `release-info.json`
+  e `SHA256SUMS.txt` em `dist/win-x64`.
+- O **zip portátil** contém `DriverManager.exe` e `DriverManager.Cli.exe` na raiz
+  (mais `README.md`/`CHANGELOG.md`) e é o artefato consumido pela Savano Store
+  (`format: "zip"`, `executable: "DriverManager.exe"`), que não instala
+  instaladores NSIS/Inno. O `.sha256` acompanha o zip.
+- Pacote da store: `com.savano.drivermanager` v`1.1.0` em
+  `SAVANOo/savano-store/catalog/catalog.json` (url do asset `v1.1.0`, sha256 e
+  sizeBytes conferidos pelo `scripts/publish-release.mjs --desktop-manifest`).
+
+Smoke test (execução local, 2026-12):
+`driver-manager 1.1.0` · `inventory --json --limit 5: OK (5 item(ns))` ·
+`scan --json: OK (42 candidato(s))`.
 
 ## Versão 0.5.0 — artefatos publicados (win-x64)
 

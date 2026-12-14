@@ -1,7 +1,33 @@
-# Changelog
+﻿# Changelog
 
 Todas as mudanças notáveis deste projeto são documentadas neste arquivo.
 Formato baseado em Keep a Changelog; as entradas são geradas a partir de conventional commits.
+
+## [1.1.0] - 2026-12-14
+
+Primeira release pública consolidada após a rodada de hardening e padronização
+(92 cartões do Kanban concluídos desde a 0.5.0 interna).
+
+### Security
+- Menor privilégio: app `asInvoker` com elevação por operação (`--elevated-run`).
+- Downloader só HTTPS com allowlist de hosts, limite de bytes e timeout.
+- Extração com proteção anti zip-bomb/zip-slip; `InstallCommand` restrito a `winget` (allowlist).
+- SQLite com WAL, pooling, `busy_timeout` e migrações versionadas com backup automático.
+- Logs estruturados JSONL com rotação/retenção; handler global de exceções sem vazamento de detalhes.
+- Instância única, auditoria append-only, `privacy export/erase` (LGPD) e autenticação de binário no `doctor`.
+
+### Added
+- Desktop em MVVM com bindings, tema "seguir o sistema", alto contraste, skeletons, splash e animação Silicon Core.
+- Tray icon (fechar minimiza para bandeja), busca/filtro no histórico, exportação CSV/JSON, tela de Diagnóstico.
+- Agendamento opt-in de verificação (Task Scheduler) e confirmação com plano antes de atualizar em lote.
+- Fontes Geist/Geist Mono embarcadas; `tabular-nums`; tokens de raio e de tipografia; paridade de tokens com o style guide.
+- CLI: `doctor`, `privacy`, `ignore`/`history` na UI, parser único de argumentos, `--timings` e cache WUA/Update Catalog.
+- Distribuição: publish self-contained single-file (win-x64, ReadyToRun), assinatura Authenticode, instalador Inno Setup e pacote portátil para a Savano Store.
+
+### Changed
+- Versão única em `Directory.Build.props` propagada para CLI, UI e `savano.app.json`.
+- Composition root único (`AppServiceGraph`), DI no Desktop e apresentação testável no Core.
+- Enumeracao PnP nativa (SetupAPI/CfgMgr32) com fallback WMI; cold start com inicialização assíncrona.
 
 ## [0.5.0] - 2026-12-14
 
