@@ -2,6 +2,7 @@ using DriverManager.Core.Backup;
 using DriverManager.Core.Models;
 using DriverManager.Core.Observability;
 using DriverManager.Core.Persistence;
+using DriverManager.Core.Results;
 using DriverManager.Core.Security;
 
 namespace DriverManager.Core.Installation;
@@ -10,7 +11,8 @@ public sealed record OrchestrationResult(
     bool Succeeded,
     bool RebootRequired,
     long? HistoryId,
-    string Message);
+    string Message,
+    ErrorCode ErrorCode = ErrorCode.None);
 
 /// <summary>
 /// Coordinates the strict safety pipeline: privilege check, backup, restore point,
@@ -138,7 +140,8 @@ public sealed class DriverUpdateOrchestrator
                 Succeeded: false,
                 RebootRequired: false,
                 HistoryId: null,
-                Message: "Operação bloqueada: privilégios de Administrador são obrigatórios para instalar drivers.");
+                Message: "Operação bloqueada: privilégios de Administrador são obrigatórios para instalar drivers.",
+                ErrorCode: ErrorCode.NotAdministrator);
         }
 
         string? backupPath = null;
@@ -159,6 +162,7 @@ public sealed class DriverUpdateOrchestrator
                     candidate.Package.Version,
                     null,
                     $"Falha no backup obrigatório: {backupResult.Message}",
+                    backupResult.ErrorCode == ErrorCode.None ? ErrorCode.BackupFailed : backupResult.ErrorCode,
                     cancellationToken);
             }
 
@@ -177,7 +181,8 @@ public sealed class DriverUpdateOrchestrator
 
         if (!string.IsNullOrWhiteSpace(candidate.Package.InstallCommand))
         {
-            if (!InstallCommandPolicy.TryValidate(candidate.Package.InstallCommand, out string? policyReason))
+            OperationResult<string> validation = InstallCommandPolicy.Validate(candidate.Package.InstallCommand);
+            if (!validation.Succeeded)
             {
                 return await RecordFailureAsync(
                     deviceId,
@@ -185,7 +190,8 @@ public sealed class DriverUpdateOrchestrator
                     prevVersion,
                     candidate.Package.Version,
                     backupPath,
-                    $"Instalação bloqueada: comando de instalação rejeitado ({policyReason}).",
+                    $"Instalação bloqueada: comando de instalação rejeitado ({validation.Message}).",
+                    validation.ErrorCode,
                     cancellationToken);
             }
 
@@ -223,6 +229,7 @@ public sealed class DriverUpdateOrchestrator
                     candidate.Package.Version,
                     backupPath,
                     $"Instalação bloqueada: assinatura Authenticode inválida ou ausente ({sigStatus}).",
+                    ErrorCode.InvalidSignature,
                     cancellationToken);
             }
 
@@ -240,6 +247,7 @@ public sealed class DriverUpdateOrchestrator
                     candidate.Package.Version,
                     backupPath,
                     "Nenhum arquivo .inf encontrado no pacote baixado.",
+                    ErrorCode.NoInfFound,
                     cancellationToken);
             }
 
@@ -260,6 +268,7 @@ public sealed class DriverUpdateOrchestrator
                 candidate.Package.Version,
                 backupPath,
                 "Pacote não possui DownloadUrl nem InstallCommand disponível para instalação automática.",
+                ErrorCode.UnsupportedPackage,
                 cancellationToken);
         }
 
@@ -295,7 +304,10 @@ public sealed class DriverUpdateOrchestrator
             HistoryId: historyId,
             Message: installResult.Succeeded
                 ? $"'{deviceName}' atualizado com sucesso."
-                : $"Falha ao instalar '{deviceName}'. Consulte o histórico e o log para o detalhe técnico.");
+                : $"Falha ao instalar '{deviceName}'. Consulte o histórico e o log para o detalhe técnico.",
+            ErrorCode: installResult.Succeeded
+                ? ErrorCode.None
+                : installResult.ErrorCode == ErrorCode.None ? ErrorCode.InstallFailed : installResult.ErrorCode);
     }
 
     public async Task<OrchestrationResult> InstallLocalPackageAsync(
@@ -344,7 +356,7 @@ public sealed class DriverUpdateOrchestrator
     {
         if (string.IsNullOrWhiteSpace(localPath) || !File.Exists(localPath))
         {
-            return new OrchestrationResult(false, false, null, $"Arquivo não encontrado: '{localPath}'.");
+            return new OrchestrationResult(false, false, null, $"Arquivo não encontrado: '{localPath}'.", ErrorCode.LocalFileNotFound);
         }
 
         if (dryRun)
@@ -362,7 +374,8 @@ public sealed class DriverUpdateOrchestrator
                 false,
                 false,
                 null,
-                "Operação bloqueada: privilégios de Administrador são obrigatórios para instalar pacotes.");
+                "Operação bloqueada: privilégios de Administrador são obrigatórios para instalar pacotes.",
+                ErrorCode.NotAdministrator);
         }
 
         string ext = Path.GetExtension(localPath);
@@ -378,6 +391,7 @@ public sealed class DriverUpdateOrchestrator
                     null,
                     null,
                     $"Instalação bloqueada: assinatura Authenticode inválida ou ausente ({sigStatus}).",
+                    ErrorCode.InvalidSignature,
                     cancellationToken);
             }
         }
@@ -395,6 +409,7 @@ public sealed class DriverUpdateOrchestrator
                     null,
                     null,
                     "Instalação bloqueada: arquivo .inf local sem catálogo (.cat) com assinatura Authenticode válida.",
+                    ErrorCode.LocalInfUnsigned,
                     cancellationToken);
             }
         }
@@ -424,6 +439,7 @@ public sealed class DriverUpdateOrchestrator
                     null,
                     null,
                     "Nenhum arquivo .inf encontrado no pacote.",
+                    ErrorCode.NoInfFound,
                     cancellationToken);
             }
 
@@ -447,7 +463,10 @@ public sealed class DriverUpdateOrchestrator
             result.Succeeded,
             result.RebootRequired,
             historyId,
-            result.Succeeded ? $"Pacote '{localPath}' instalado com sucesso." : $"Falha na instalação: {result.Output}");
+            result.Succeeded ? $"Pacote '{localPath}' instalado com sucesso." : $"Falha na instalação: {result.Output}",
+            result.Succeeded
+                ? ErrorCode.None
+                : result.ErrorCode == ErrorCode.None ? ErrorCode.InstallFailed : result.ErrorCode);
     }
 
     public async Task<OrchestrationResult> RollbackAsync(
@@ -494,7 +513,7 @@ public sealed class DriverUpdateOrchestrator
         UpdateHistoryEntry? entry = await _repository.GetHistoryByIdAsync(historyId, cancellationToken);
         if (entry is null)
         {
-            return new OrchestrationResult(false, false, null, $"Registro de histórico #{historyId} não encontrado.");
+            return new OrchestrationResult(false, false, null, $"Registro de histórico #{historyId} não encontrado.", ErrorCode.HistoryNotFound);
         }
 
         if (!entry.RollbackAvailable || string.IsNullOrWhiteSpace(entry.BackupPath))
@@ -503,7 +522,8 @@ public sealed class DriverUpdateOrchestrator
                 false,
                 false,
                 historyId,
-                $"Registro #{historyId} ('{entry.DeviceName}') não possui backup disponível para rollback.");
+                $"Registro #{historyId} ('{entry.DeviceName}') não possui backup disponível para rollback.",
+                ErrorCode.RollbackBackupUnavailable);
         }
 
         if (dryRun)
@@ -521,7 +541,8 @@ public sealed class DriverUpdateOrchestrator
                 false,
                 false,
                 historyId,
-                "Operação bloqueada: privilégios de Administrador são obrigatórios para rollback.");
+                "Operação bloqueada: privilégios de Administrador são obrigatórios para rollback.",
+                ErrorCode.NotAdministrator);
         }
 
         BackupRecord? backup = await _repository.GetLatestBackupForDeviceAsync(entry.DeviceId, cancellationToken)
@@ -530,7 +551,12 @@ public sealed class DriverUpdateOrchestrator
         InstallExecutionResult result = await _installer.RollbackFromBackupAsync(backup, cancellationToken);
         if (!result.Succeeded)
         {
-            return new OrchestrationResult(false, false, historyId, $"Falha no rollback: {result.Output}");
+            return new OrchestrationResult(
+                false,
+                false,
+                historyId,
+                $"Falha no rollback: {result.Output}",
+                result.ErrorCode == ErrorCode.None ? ErrorCode.RollbackFailed : result.ErrorCode);
         }
 
         await _repository.UpdateHistoryStatusAsync(
@@ -557,6 +583,7 @@ public sealed class DriverUpdateOrchestrator
         string? newVersion,
         string? backupPath,
         string message,
+        ErrorCode errorCode,
         CancellationToken cancellationToken)
     {
         long historyId = await _repository.AddHistoryAsync(new UpdateHistoryEntry(
@@ -577,6 +604,6 @@ public sealed class DriverUpdateOrchestrator
             message,
             new Dictionary<string, object?> { ["historyId"] = historyId, ["deviceId"] = deviceId });
 
-        return new OrchestrationResult(false, false, historyId, message);
+        return new OrchestrationResult(false, false, historyId, message, errorCode);
     }
 }

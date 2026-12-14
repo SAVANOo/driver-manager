@@ -2,6 +2,7 @@ using System.IO;
 using System.Diagnostics;
 using System.Text.Json;
 using DriverManager.Core.Observability;
+using DriverManager.Core.Results;
 using DriverManager.Core.Security;
 
 namespace DriverManager.Core.Elevation;
@@ -82,7 +83,7 @@ public sealed class ElevatedOperationRunner
         string? executablePath = Environment.ProcessPath;
         if (string.IsNullOrWhiteSpace(executablePath))
         {
-            return ElevationResult.Failure("Não foi possível localizar o executável para elevação.");
+            return ElevationResult.Failure(ErrorCode.ElevationExecutableNotFound, "Não foi possível localizar o executável para elevação.");
         }
 
         request = request with
@@ -120,18 +121,18 @@ public sealed class ElevatedOperationRunner
             catch (global::System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
             {
                 AppLog.Warn("elevation.cancelled", "Elevação cancelada pelo usuário.");
-                return ElevationResult.Failure("Operação cancelada: a elevação (UAC) não foi autorizada.");
+                return ElevationResult.Failure(ErrorCode.ElevationCancelled, "Operação cancelada: a elevação (UAC) não foi autorizada.");
             }
 
             if (!File.Exists(resultPath))
             {
                 AppLog.Error("elevation.noresult", "Processo elevado encerrou sem gravar resultado.", data: new Dictionary<string, object?> { ["exitCode"] = exitCode });
-                return ElevationResult.Failure("A operação elevada não retornou resultado. Consulte o log para detalhes.");
+                return ElevationResult.Failure(ErrorCode.ElevationNoResult, "A operação elevada não retornou resultado. Consulte o log para detalhes.");
             }
 
             string json = await File.ReadAllTextAsync(resultPath, cancellationToken);
             ElevationResult? result = ElevationJson.DeserializeResult(json);
-            return result ?? ElevationResult.Failure("Resultado da operação elevada inválido.");
+            return result ?? ElevationResult.Failure(ErrorCode.ElevationInvalidResult, "Resultado da operação elevada inválido.");
         }
         finally
         {

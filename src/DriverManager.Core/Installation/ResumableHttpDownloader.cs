@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using DriverManager.Core.Observability;
+using DriverManager.Core.Results;
 using DriverManager.Core.Security;
 
 namespace DriverManager.Core.Installation;
@@ -77,14 +78,16 @@ public sealed class ResumableHttpDownloader : IResumableDownloader
         long? declaredLength = response.Content.Headers.ContentLength;
         if (declaredLength is not null && existingBytes + declaredLength > _policy.MaxBytes)
         {
-            throw new InvalidOperationException(
+            throw new OperationException(
+                ErrorCode.DownloadSizeLimitExceeded,
                 $"Download rejeitado: tamanho declarado ({existingBytes + declaredLength} bytes) excede o limite de {_policy.MaxBytes} bytes.");
         }
 
         string? contentType = response.Content.Headers.ContentType?.MediaType;
         if (!DownloadPolicy.IsAllowedContentType(contentType))
         {
-            throw new InvalidOperationException(
+            throw new OperationException(
+                ErrorCode.DownloadUnexpectedContentType,
                 $"Download rejeitado: Content-Type inesperado '{contentType}'.");
         }
 
@@ -114,7 +117,8 @@ public sealed class ResumableHttpDownloader : IResumableDownloader
         if (exceededLimit)
         {
             File.Delete(partPath);
-            throw new InvalidOperationException(
+            throw new OperationException(
+                ErrorCode.DownloadSizeLimitExceeded,
                 $"Download abortado: excedeu o limite de {_policy.MaxBytes} bytes.");
         }
 
@@ -125,7 +129,9 @@ public sealed class ResumableHttpDownloader : IResumableDownloader
             {
                 File.Delete(partPath);
                 _logger.Log(LogLevel.Warning, "download.checksum", "Checksum SHA-256 invalido; arquivo descartado.");
-                throw new InvalidOperationException($"Checksum SHA-256 inválido para o arquivo baixado de '{url}'.");
+                throw new OperationException(
+                    ErrorCode.DownloadChecksumMismatch,
+                    $"Checksum SHA-256 inválido para o arquivo baixado de '{url}'.");
             }
         }
 
@@ -165,13 +171,16 @@ public sealed class ResumableHttpDownloader : IResumableDownloader
 
             if (location is null)
             {
-                throw new InvalidOperationException("Resposta de redirecionamento sem cabeçalho Location.");
+                throw new OperationException(
+                    ErrorCode.DownloadRedirectInvalid,
+                    "Resposta de redirecionamento sem cabeçalho Location.");
             }
 
             redirects++;
             if (redirects > _policy.MaxRedirects)
             {
-                throw new InvalidOperationException(
+                throw new OperationException(
+                    ErrorCode.DownloadRedirectLimit,
                     $"Download rejeitado: excedeu o limite de {_policy.MaxRedirects} redirecionamentos.");
             }
 
@@ -184,13 +193,15 @@ public sealed class ResumableHttpDownloader : IResumableDownloader
     {
         if (!uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException(
+            throw new OperationException(
+                ErrorCode.DownloadHttpsRequired,
                 $"Download rejeitado: o {context} deve usar HTTPS ('{uri}').");
         }
 
         if (!_policy.IsHostAllowed(uri.Host))
         {
-            throw new InvalidOperationException(
+            throw new OperationException(
+                ErrorCode.DownloadHostNotAllowed,
                 $"Download rejeitado: host '{uri.Host}' não está na allowlist.");
         }
     }

@@ -5,6 +5,7 @@ using DriverManager.Core.Backup;
 using DriverManager.Core.Installation;
 using DriverManager.Core.Models;
 using DriverManager.Core.Observability;
+using DriverManager.Core.Results;
 
 namespace DriverManager.Desktop.Elevation;
 
@@ -31,7 +32,7 @@ public sealed class ElevatedOperationExecutor(AppServiceGraph services) : IEleva
             ElevatedOperationKind.BackupAll => await BackupAllAsync(request, cancellationToken),
             ElevatedOperationKind.CreateRestorePoint => await CreateRestorePointAsync(request, cancellationToken),
             ElevatedOperationKind.Rollback => await RollbackAsync(request, cancellationToken),
-            _ => ElevationResult.Failure($"Operação elevada desconhecida: {request.Kind}.")
+            _ => ElevationResult.Failure(ErrorCode.ElevationUnknownOperation, $"Operação elevada desconhecida: {request.Kind}.")
         };
 
         OperationAudit.Record(
@@ -53,7 +54,7 @@ public sealed class ElevatedOperationExecutor(AppServiceGraph services) : IEleva
         DriverCandidate? candidate = DeserializeCandidate(request.CandidateJson);
         if (candidate is null)
         {
-            return ElevationResult.Failure("Pedido de instalação inválido (candidato ausente).");
+            return ElevationResult.Failure(ErrorCode.ElevationInvalidRequest, "Pedido de instalação inválido (candidato ausente).");
         }
 
         OrchestrationResult result = await services.Orchestrator.ApplyCandidateAsync(
@@ -62,7 +63,7 @@ public sealed class ElevatedOperationExecutor(AppServiceGraph services) : IEleva
             request.CreateRestorePoint,
             cancellationToken);
 
-        return new ElevationResult(result.Succeeded, result.RebootRequired, result.HistoryId, result.Message);
+        return new ElevationResult(result.Succeeded, result.RebootRequired, result.HistoryId, result.Message, result.ErrorCode);
     }
 
     private async Task<ElevationResult> ApplyCandidatesAsync(
@@ -72,7 +73,7 @@ public sealed class ElevatedOperationExecutor(AppServiceGraph services) : IEleva
         List<DriverCandidate>? candidates = DeserializeCandidates(request.CandidatesJson);
         if (candidates is null || candidates.Count == 0)
         {
-            return ElevationResult.Failure("Pedido de atualização em lote inválido (nenhum candidato).");
+            return ElevationResult.Failure(ErrorCode.ElevationInvalidRequest, "Pedido de atualização em lote inválido (nenhum candidato).");
         }
 
         bool allSucceeded = true;
@@ -105,7 +106,8 @@ public sealed class ElevatedOperationExecutor(AppServiceGraph services) : IEleva
                     false,
                     anyReboot,
                     lastHistoryId,
-                    $"Lote interrompido em {completed}/{candidates.Count}: {result.Message}");
+                    $"Lote interrompido em {completed}/{candidates.Count}: {result.Message}",
+                    result.ErrorCode);
             }
         }
 
@@ -122,7 +124,7 @@ public sealed class ElevatedOperationExecutor(AppServiceGraph services) : IEleva
     {
         if (string.IsNullOrWhiteSpace(request.DeviceId))
         {
-            return ElevationResult.Failure("Pedido de backup inválido (dispositivo ausente).");
+            return ElevationResult.Failure(ErrorCode.ElevationInvalidRequest, "Pedido de backup inválido (dispositivo ausente).");
         }
 
         IReadOnlyList<DeviceInventoryItem> inventory = await services.Scanner.ScanAsync(cancellationToken);
@@ -131,7 +133,7 @@ public sealed class ElevatedOperationExecutor(AppServiceGraph services) : IEleva
 
         if (item is null)
         {
-            return ElevationResult.Failure($"Dispositivo '{request.DeviceId}' não encontrado no inventário atual.");
+            return ElevationResult.Failure(ErrorCode.ElevationDeviceNotFound, $"Dispositivo '{request.DeviceId}' não encontrado no inventário atual.");
         }
 
         BackupExecutionResult result = await services.BackupService.BackupDeviceAsync(
@@ -140,7 +142,7 @@ public sealed class ElevatedOperationExecutor(AppServiceGraph services) : IEleva
             request.CreateRestorePoint,
             cancellationToken);
 
-        return new ElevationResult(result.Succeeded, false, null, result.Message);
+        return new ElevationResult(result.Succeeded, false, null, result.Message, result.ErrorCode);
     }
 
     private async Task<ElevationResult> BackupAllAsync(
@@ -152,7 +154,7 @@ public sealed class ElevatedOperationExecutor(AppServiceGraph services) : IEleva
             request.CreateRestorePoint,
             cancellationToken);
 
-        return new ElevationResult(result.Succeeded, false, null, result.Message);
+        return new ElevationResult(result.Succeeded, false, null, result.Message, result.ErrorCode);
     }
 
     private async Task<ElevationResult> CreateRestorePointAsync(
@@ -166,7 +168,7 @@ public sealed class ElevatedOperationExecutor(AppServiceGraph services) : IEleva
         RestorePointResult result = await services.RestorePointService.CreateRestorePointAsync(description, cancellationToken);
         bool succeeded = result.Outcome == RestorePointOutcome.Created;
 
-        return new ElevationResult(succeeded, false, null, result.Message);
+        return new ElevationResult(succeeded, false, null, result.Message, result.ErrorCode);
     }
 
     private async Task<ElevationResult> RollbackAsync(
@@ -175,7 +177,7 @@ public sealed class ElevatedOperationExecutor(AppServiceGraph services) : IEleva
     {
         if (request.HistoryId is null)
         {
-            return ElevationResult.Failure("Pedido de rollback inválido (histórico ausente).");
+            return ElevationResult.Failure(ErrorCode.ElevationInvalidRequest, "Pedido de rollback inválido (histórico ausente).");
         }
 
         OrchestrationResult result = await services.Orchestrator.RollbackAsync(
@@ -183,7 +185,7 @@ public sealed class ElevatedOperationExecutor(AppServiceGraph services) : IEleva
             request.DryRun,
             cancellationToken);
 
-        return new ElevationResult(result.Succeeded, result.RebootRequired, result.HistoryId, result.Message);
+        return new ElevationResult(result.Succeeded, result.RebootRequired, result.HistoryId, result.Message, result.ErrorCode);
     }
 
     private static DriverCandidate? DeserializeCandidate(string? json) =>

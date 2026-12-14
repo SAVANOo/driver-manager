@@ -1,6 +1,7 @@
 ﻿using DriverManager.Core.Backup;
 using DriverManager.Core.Models;
 using DriverManager.Core.Persistence;
+using DriverManager.Core.Results;
 using DriverManager.Core.System;
 
 namespace DriverManager.Tests.Backup;
@@ -32,6 +33,7 @@ public sealed class PnpUtilBackupServiceTests : IDisposable
         BackupExecutionResult result = await service.BackupDeviceAsync(item, outDir, createRestorePoint: true);
 
         Assert.True(result.Succeeded);
+        Assert.Equal(ErrorCode.None, result.ErrorCode);
         Assert.Single(result.CreatedBackups);
         Assert.True(restorePoint.Called);
         Assert.Contains("/export-driver oem23.inf", runner.LastArguments);
@@ -55,6 +57,7 @@ public sealed class PnpUtilBackupServiceTests : IDisposable
         BackupExecutionResult result = await service.BackupDeviceAsync(item, Path.Combine(_tempDir, "fail"), false);
 
         Assert.False(result.Succeeded);
+        Assert.Equal(ErrorCode.BackupExportFailed, result.ErrorCode);
         Assert.Empty(result.CreatedBackups);
         Assert.Null(await _repository.GetLatestBackupForDeviceAsync("PCI\\DEV2"));
     }

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using DriverManager.Core.Elevation;
 using DriverManager.Core.Models;
+using DriverManager.Core.Results;
 using DriverManager.Core.Security;
 
 namespace DriverManager.Tests.Elevation;
@@ -119,7 +120,7 @@ public sealed class ElevatedOperationRunnerTests
         ElevationResult result = await runner.RunAsync(new ElevatedOperationRequest(ElevatedOperationKind.BackupAll));
 
         Assert.False(result.Succeeded);
-        Assert.Contains("UAC", result.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(ErrorCode.ElevationCancelled, result.ErrorCode);
     }
 
     [Fact]
@@ -134,7 +135,7 @@ public sealed class ElevatedOperationRunnerTests
         ElevationResult result = await runner.RunAsync(new ElevatedOperationRequest(ElevatedOperationKind.BackupAll));
 
         Assert.False(result.Succeeded);
-        Assert.Contains("não retornou resultado", result.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(ErrorCode.ElevationNoResult, result.ErrorCode);
     }
 
     private static (string RequestPath, string ResultPath) ExtractPaths(ProcessStartInfo startInfo)

@@ -1,4 +1,5 @@
 using DriverManager.Core.Models;
+using DriverManager.Core.Results;
 using DriverManager.Core.System;
 
 namespace DriverManager.Core.Installation;
@@ -22,7 +23,7 @@ public sealed class PnpUtilDriverInstaller : IDriverInstaller
     {
         if (!File.Exists(infPath))
         {
-            return new InstallExecutionResult(false, false, $"Arquivo INF não encontrado: '{infPath}'.");
+            return new InstallExecutionResult(false, false, $"Arquivo INF não encontrado: '{infPath}'.", ErrorCode.InstallerInfNotFound);
         }
 
         ProcessExecutionResult result = await _processRunner.RunAsync(
@@ -35,7 +36,7 @@ public sealed class PnpUtilDriverInstaller : IDriverInstaller
         bool succeeded = result.Succeeded || rebootRequired;
         string combined = $"{result.StandardOutput}\n{result.StandardError}".Trim();
 
-        return new InstallExecutionResult(succeeded, rebootRequired, combined);
+        return new InstallExecutionResult(succeeded, rebootRequired, combined, succeeded ? ErrorCode.None : ErrorCode.InstallFailed);
     }
 
     public async Task<InstallExecutionResult> InstallCommandAsync(
@@ -44,7 +45,7 @@ public sealed class PnpUtilDriverInstaller : IDriverInstaller
     {
         if (string.IsNullOrWhiteSpace(commandLine))
         {
-            return new InstallExecutionResult(false, false, "Comando de instalação vazio.");
+            return new InstallExecutionResult(false, false, "Comando de instalação vazio.", ErrorCode.InstallerCommandEmpty);
         }
 
         int spaceIndex = commandLine.IndexOf(' ');
@@ -61,7 +62,7 @@ public sealed class PnpUtilDriverInstaller : IDriverInstaller
         bool succeeded = result.Succeeded || rebootRequired;
         string combined = $"{result.StandardOutput}\n{result.StandardError}".Trim();
 
-        return new InstallExecutionResult(succeeded, rebootRequired, combined);
+        return new InstallExecutionResult(succeeded, rebootRequired, combined, succeeded ? ErrorCode.None : ErrorCode.InstallFailed);
     }
 
     public async Task<InstallExecutionResult> RollbackFromBackupAsync(
@@ -73,7 +74,8 @@ public sealed class PnpUtilDriverInstaller : IDriverInstaller
             return new InstallExecutionResult(
                 false,
                 false,
-                $"Diretório de backup não encontrado: '{backup.BackupDirectory}'.");
+                $"Diretório de backup não encontrado: '{backup.BackupDirectory}'.",
+                ErrorCode.InstallerBackupDirectoryNotFound);
         }
 
         string[] infFiles = Directory.GetFiles(backup.BackupDirectory, "*.inf", SearchOption.AllDirectories);
@@ -82,7 +84,8 @@ public sealed class PnpUtilDriverInstaller : IDriverInstaller
             return new InstallExecutionResult(
                 false,
                 false,
-                $"Nenhum arquivo .inf encontrado no backup '{backup.BackupDirectory}'.");
+                $"Nenhum arquivo .inf encontrado no backup '{backup.BackupDirectory}'.",
+                ErrorCode.InstallerBackupNoInf);
         }
 
         string targetInf = infFiles.FirstOrDefault(p =>

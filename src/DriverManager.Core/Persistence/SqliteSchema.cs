@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.Data.Sqlite;
+using DriverManager.Core.Results;
 
 namespace DriverManager.Core.Persistence;
 
@@ -78,7 +79,8 @@ public static class SqliteSchema
 
         if (currentVersion > CurrentVersion)
         {
-            throw new InvalidOperationException(
+            throw new OperationException(
+                ErrorCode.DatabaseNewerVersion,
                 $"Banco de dados criado por uma versão mais nova ({currentVersion}); esta versão suporta até {CurrentVersion}. Atualize o aplicativo.");
         }
 

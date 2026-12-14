@@ -1,5 +1,6 @@
 ﻿using System.IO.Compression;
 using DriverManager.Core.Installation;
+using DriverManager.Core.Results;
 using DriverManager.Core.System;
 
 namespace DriverManager.Tests.Installation;
@@ -35,10 +36,10 @@ public sealed class WindowsPackageExtractorTests : IDisposable
 
         var extractor = new WindowsPackageExtractor(new ThrowingProcessRunner());
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        OperationException error = await Assert.ThrowsAsync<OperationException>(() =>
             extractor.ExtractAndFindInfFilesAsync(zipPath, extractDir));
 
-        Assert.Contains("fora do diretório", error.Message, StringComparison.Ordinal);
+        Assert.Equal(ErrorCode.ExtractionPathTraversal, error.ErrorCode);
         Assert.False(File.Exists(Path.Combine(_tempDir, "evil.inf")));
         Assert.False(File.Exists(Path.Combine(extractDir, "..", "evil.inf")));
     }
@@ -57,10 +58,10 @@ public sealed class WindowsPackageExtractorTests : IDisposable
             new ThrowingProcessRunner(),
             ExtractionPolicy.Default with { MaxEntries = 2 });
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        OperationException error = await Assert.ThrowsAsync<OperationException>(() =>
             extractor.ExtractAndFindInfFilesAsync(zipPath, extractDir));
 
-        Assert.Contains("entradas", error.Message, StringComparison.Ordinal);
+        Assert.Equal(ErrorCode.ExtractionTooManyEntries, error.ErrorCode);
     }
 
     [Fact]
@@ -73,10 +74,10 @@ public sealed class WindowsPackageExtractorTests : IDisposable
             new ThrowingProcessRunner(),
             ExtractionPolicy.Default with { MaxTotalUncompressedBytes = 1024 });
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        OperationException error = await Assert.ThrowsAsync<OperationException>(() =>
             extractor.ExtractAndFindInfFilesAsync(zipPath, extractDir));
 
-        Assert.Contains("descompactado", error.Message, StringComparison.Ordinal);
+        Assert.Equal(ErrorCode.ExtractionSizeLimitExceeded, error.ErrorCode);
     }
 
     [Fact]
@@ -89,10 +90,10 @@ public sealed class WindowsPackageExtractorTests : IDisposable
             new ThrowingProcessRunner(),
             ExtractionPolicy.Default with { MaxCompressionRatio = 2 });
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        OperationException error = await Assert.ThrowsAsync<OperationException>(() =>
             extractor.ExtractAndFindInfFilesAsync(zipPath, extractDir));
 
-        Assert.Contains("compressão", error.Message, StringComparison.Ordinal);
+        Assert.Equal(ErrorCode.ExtractionCompressionRatioExceeded, error.ErrorCode);
     }
 
     [Fact]
@@ -105,10 +106,10 @@ public sealed class WindowsPackageExtractorTests : IDisposable
             new ThrowingProcessRunner(),
             ExtractionPolicy.Default with { MaxInfFiles = 1 });
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        OperationException error = await Assert.ThrowsAsync<OperationException>(() =>
             extractor.ExtractAndFindInfFilesAsync(zipPath, extractDir));
 
-        Assert.Contains(".inf", error.Message, StringComparison.Ordinal);
+        Assert.Equal(ErrorCode.ExtractionTooManyInfFiles, error.ErrorCode);
     }
 
     [Fact]

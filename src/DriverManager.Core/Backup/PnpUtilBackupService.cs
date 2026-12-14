@@ -1,6 +1,7 @@
 using DriverManager.Core.Models;
 using DriverManager.Core.Observability;
 using DriverManager.Core.Persistence;
+using DriverManager.Core.Results;
 using DriverManager.Core.System;
 
 namespace DriverManager.Core.Backup;
@@ -61,7 +62,8 @@ public sealed class PnpUtilBackupService : IBackupService
                 Succeeded: false,
                 CreatedBackups: Array.Empty<BackupRecord>(),
                 RestorePointResult: null,
-                Message: $"Dispositivo '{item.Device.Name}' não possui arquivo .inf instalado para exportação.");
+                Message: $"Dispositivo '{item.Device.Name}' não possui arquivo .inf instalado para exportação.",
+                ErrorCode: ErrorCode.BackupMissingInf);
         }
 
         RestorePointResult? rpResult = createRestorePoint
@@ -86,7 +88,8 @@ public sealed class PnpUtilBackupService : IBackupService
                 Succeeded: false,
                 CreatedBackups: Array.Empty<BackupRecord>(),
                 RestorePointResult: rpResult,
-                Message: $"pnputil falhou ao exportar {infName}: {exec.StandardError} {exec.StandardOutput}".Trim());
+                Message: $"pnputil falhou ao exportar {infName}: {exec.StandardError} {exec.StandardOutput}".Trim(),
+                ErrorCode: ErrorCode.BackupExportFailed);
         }
 
         var record = new BackupRecord(
@@ -151,7 +154,8 @@ public sealed class PnpUtilBackupService : IBackupService
                 Succeeded: false,
                 CreatedBackups: Array.Empty<BackupRecord>(),
                 RestorePointResult: rpResult,
-                Message: $"pnputil falhou ao exportar todos os drivers: {exec.StandardError} {exec.StandardOutput}".Trim());
+                Message: $"pnputil falhou ao exportar todos os drivers: {exec.StandardError} {exec.StandardOutput}".Trim(),
+                ErrorCode: ErrorCode.BackupExportFailed);
         }
 
         var record = new BackupRecord(

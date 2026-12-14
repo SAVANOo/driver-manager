@@ -1,3 +1,5 @@
+using DriverManager.Core.Results;
+
 namespace DriverManager.Core.Installation;
 
 /// <summary>
@@ -18,14 +20,14 @@ public sealed class ComWuaInstaller : IWuaInstaller
 
             if (string.IsNullOrWhiteSpace(updateId))
             {
-                return new InstallExecutionResult(false, false, "UpdateID do Windows Update inválido.");
+                return new InstallExecutionResult(false, false, "UpdateID do Windows Update inválido.", ErrorCode.WuaUpdateIdInvalid);
             }
 
             Type? sessionType = Type.GetTypeFromProgID("Microsoft.Update.Session");
             Type? collType = Type.GetTypeFromProgID("Microsoft.Update.UpdateColl");
             if (sessionType is null || collType is null)
             {
-                return new InstallExecutionResult(false, false, "Windows Update Agent COM indisponível neste sistema.");
+                return new InstallExecutionResult(false, false, "Windows Update Agent COM indisponível neste sistema.", ErrorCode.WuaComUnavailable);
             }
 
             try
@@ -56,7 +58,8 @@ public sealed class ComWuaInstaller : IWuaInstaller
                     return new InstallExecutionResult(
                         false,
                         false,
-                        $"Atualização WUA '{updateId}' não encontrada entre os drivers pendentes.");
+                        $"Atualização WUA '{updateId}' não encontrada entre os drivers pendentes.",
+                        ErrorCode.WuaUpdateNotFound);
                 }
 
                 dynamic coll = Activator.CreateInstance(collType)!;
@@ -73,7 +76,8 @@ public sealed class ComWuaInstaller : IWuaInstaller
                         return new InstallExecutionResult(
                             false,
                             false,
-                            $"Falha ao baixar driver via WUA (ResultCode={dlCode}).");
+                            $"Falha ao baixar driver via WUA (ResultCode={dlCode}).",
+                            ErrorCode.WuaDownloadFailed);
                     }
                 }
 
@@ -87,11 +91,12 @@ public sealed class ComWuaInstaller : IWuaInstaller
                 return new InstallExecutionResult(
                     Succeeded: succeeded,
                     RebootRequired: rebootRequired,
-                    Output: $"WUA Install ResultCode={instCode}, RebootRequired={rebootRequired}");
+                    Output: $"WUA Install ResultCode={instCode}, RebootRequired={rebootRequired}",
+                    ErrorCode: succeeded ? ErrorCode.None : ErrorCode.WuaInstallFailed);
             }
             catch (Exception ex)
             {
-                return new InstallExecutionResult(false, false, $"Erro WUA COM: {ex.Message}");
+                return new InstallExecutionResult(false, false, $"Erro WUA COM: {ex.Message}", ErrorCode.WuaComFailure);
             }
         }, cancellationToken);
     }

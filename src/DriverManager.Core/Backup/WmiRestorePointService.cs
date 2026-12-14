@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Management;
 using DriverManager.Core.Observability;
+using DriverManager.Core.Results;
 
 namespace DriverManager.Core.Backup;
 
@@ -44,13 +45,15 @@ public sealed class WmiRestorePointService : IRestorePointService
                 // Error 1058 / 1260 / cooldown throttling can occur when System Restore is disabled or recently created.
                 return new RestorePointResult(
                     RestorePointOutcome.SkippedCooldownOrDisabled,
-                    $"SystemRestore retornou cÃ³digo {returnValue} (proteÃ§Ã£o desabilitada ou cooldown de 24h ativo).");
+                    $"SystemRestore retornou cÃ³digo {returnValue} (proteÃ§Ã£o desabilitada ou cooldown de 24h ativo).",
+                    ErrorCode.RestorePointSkipped);
             }
             catch (Exception ex)
             {
                 return new RestorePointResult(
                     RestorePointOutcome.Failed,
-                    $"Falha ao criar ponto de restauraÃ§Ã£o: {ex.Message}");
+                    $"Falha ao criar ponto de restauraÃ§Ã£o: {ex.Message}",
+                    ErrorCode.RestorePointFailed);
             }
         }, cancellationToken);
 

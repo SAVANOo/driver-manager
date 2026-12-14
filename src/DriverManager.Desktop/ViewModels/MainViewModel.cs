@@ -448,7 +448,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             CandidateJson: JsonSerializer.Serialize(row.Candidate, ElevationJson.Options));
 
         ElevationResult result = await _elevation.RunAsync(request);
-        StatusText = result.Message;
+        StatusText = OperationErrorPresenter.ToMessage(result);
         await LoadHistoryAsync();
 
         if (result.Succeeded)
@@ -480,7 +480,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 ElevationJson.Options));
 
         ElevationResult result = await _elevation.RunAsync(request);
-        StatusText = result.Message;
+        StatusText = OperationErrorPresenter.ToMessage(result);
         await LoadHistoryAsync();
         await RunScanAsync(_settings.RankingPolicy);
     }
@@ -494,7 +494,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             DeviceId: row.Item.Device.DeviceId);
 
         ElevationResult result = await _elevation.RunAsync(request);
-        StatusText = result.Message;
+        StatusText = OperationErrorPresenter.ToMessage(result);
     }
 
     public async Task BackupAllAsync()
@@ -505,7 +505,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             CreateRestorePoint: _settings.CreateRestorePoint);
 
         ElevationResult result = await _elevation.RunAsync(request);
-        StatusText = result.Message;
+        StatusText = OperationErrorPresenter.ToMessage(result);
     }
 
     public async Task CreateRestorePointAsync()
@@ -517,7 +517,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             Description: Strings.Get("RestorePointDescription"));
 
         ElevationResult result = await _elevation.RunAsync(request);
-        StatusText = result.Message;
+        StatusText = OperationErrorPresenter.ToMessage(result);
     }
 
     public async Task RollbackAsync(long historyId)
@@ -529,7 +529,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             HistoryId: historyId);
 
         ElevationResult result = await _elevation.RunAsync(request);
-        StatusText = result.Message;
+        StatusText = OperationErrorPresenter.ToMessage(result);
         await LoadHistoryAsync();
     }
 
