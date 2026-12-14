@@ -108,7 +108,7 @@ static void PrintHelp()
           rollback    Restaura driver anterior a partir de um backup do histórico [Admin]
           history     Exibe histórico de instalações e rollbacks (export CSV/JSON)
           ignore      Gerencia dispositivos/pacotes ignorados
-          privacy     Exporta ou apaga dados pessoais locais (LGPD)
+          privacy     Exporta, importa ou apaga dados pessoais locais (LGPD)
           cleanup     Aplica retenção configurável (cache, downloads temporários e backups)
           doctor      Diagnóstico somente leitura (versão, PnP, banco, fontes, rede, autostart, binário)
 

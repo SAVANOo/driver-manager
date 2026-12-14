@@ -2,6 +2,7 @@ using System.Text.Json;
 using DriverManager.Core.Models;
 using DriverManager.Core.Persistence;
 using DriverManager.Core.Privacy;
+using DriverManager.Core.Results;
 
 namespace DriverManager.Tests.Privacy;
 
@@ -36,6 +37,50 @@ public sealed class PrivacyServiceTests : IDisposable
         Assert.Single(root.GetProperty("History").EnumerateArray());
         Assert.Single(root.GetProperty("IgnoredUpdates").EnumerateArray());
         Assert.Single(root.GetProperty("Backups").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task ExportThenImport_RoundTripPreservesHistoryIgnoredAndBackups()
+    {
+        await SeedDataAsync();
+        var source = new PrivacyService(_repository, _tempRoot);
+        string exportPath = Path.Combine(_tempRoot, "round-trip.json");
+        await source.ExportAsync(exportPath);
+
+        var sourceHistory = await _repository.GetHistoryAsync(int.MaxValue);
+        var sourceIgnored = await _repository.GetIgnoredAsync();
+        var sourceBackups = await _repository.GetBackupsAsync(null, int.MaxValue);
+
+        string targetRoot = Path.Combine(_tempRoot, "target");
+        Directory.CreateDirectory(targetRoot);
+        var targetRepository = new SqliteStateRepository(Path.Combine(targetRoot, "state.db"));
+        var target = new PrivacyService(targetRepository, targetRoot);
+
+        StateImportResult result = await target.ImportAsync(exportPath);
+
+        Assert.Equal(1, result.HistoryImported);
+        Assert.Equal(1, result.IgnoredImported);
+        Assert.Equal(1, result.BackupsImported);
+        Assert.Equal(sourceHistory, await targetRepository.GetHistoryAsync(int.MaxValue));
+        Assert.Equal(sourceIgnored, await targetRepository.GetIgnoredAsync());
+        Assert.Equal(sourceBackups, await targetRepository.GetBackupsAsync(null, int.MaxValue));
+    }
+
+    [Fact]
+    public async Task Import_WithUnknownSchemaVersion_RejectsWithClearError()
+    {
+        await _repository.InitializeAsync();
+        string path = Path.Combine(_tempRoot, "future.json");
+        await File.WriteAllTextAsync(
+            path,
+            """{"SchemaVersion":999,"ExportedAt":"2026-01-01T00:00:00Z","History":[],"IgnoredUpdates":[],"Backups":[]}""");
+        var service = new PrivacyService(_repository, _tempRoot);
+
+        OperationException error = await Assert.ThrowsAsync<OperationException>(() => service.ImportAsync(path));
+
+        Assert.Equal(ErrorCode.StateExportUnsupportedVersion, error.ErrorCode);
+        Assert.Contains("999", error.Message, StringComparison.Ordinal);
+        Assert.Contains("versão 1", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

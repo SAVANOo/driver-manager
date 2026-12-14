@@ -145,6 +145,13 @@ public sealed class IgnoreCommandTests
         public Task<bool> DeleteBackupAsync(long id, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
 
+        public Task ImportStateAsync(
+            IReadOnlyList<UpdateHistoryEntry> history,
+            IReadOnlyList<IgnoredUpdate> ignored,
+            IReadOnlyList<BackupRecord> backups,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
         public Task SetCacheAsync(CatalogCacheEntry entry, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
 

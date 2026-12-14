@@ -11,6 +11,11 @@ public interface IPrivacyService
     Task<string> ExportAsync(string? outputPath = null, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Importa um arquivo de estado versionado previamente exportado.
+    /// </summary>
+    Task<StateImportResult> ImportAsync(string inputPath, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Executes the erase operation asynchronously.
     /// </summary>
     Task<PrivacyEraseResult> EraseAsync(bool includeBackups, CancellationToken cancellationToken = default);

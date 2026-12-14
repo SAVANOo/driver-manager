@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using DriverManager.Core.Models;
 using DriverManager.Core.Persistence;
+using DriverManager.Core.Results;
 using Microsoft.Data.Sqlite;
 
 namespace DriverManager.Core.Privacy;
@@ -14,7 +15,10 @@ namespace DriverManager.Core.Privacy;
 /// </summary>
 public sealed class PrivacyService : IPrivacyService
 {
-    private const int ExportSchemaVersion = 1;
+    /// <summary>
+    /// Versão de schema do arquivo de estado exportado/importado.
+    /// </summary>
+    public const int ExportSchemaVersion = 1;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -92,6 +96,69 @@ public sealed class PrivacyService : IPrivacyService
         string json = JsonSerializer.Serialize(export, JsonOptions);
         await File.WriteAllTextAsync(targetPath, json, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), cancellationToken);
         return targetPath;
+    }
+
+    /// <summary>
+    /// Importa um arquivo de estado versionado, preservando histórico, ignorados e backups.
+    /// Rejeita versões de schema desconhecidas com erro claro.
+    /// </summary>
+    public async Task<StateImportResult> ImportAsync(string inputPath, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(inputPath))
+        {
+            throw new ArgumentException("Caminho do arquivo de import não pode ser vazio.", nameof(inputPath));
+        }
+
+        if (!File.Exists(inputPath))
+        {
+            throw new FileNotFoundException($"Arquivo de estado não encontrado: {inputPath}", inputPath);
+        }
+
+        string json = await File.ReadAllTextAsync(inputPath, cancellationToken);
+        PrivacyExport? export;
+        try
+        {
+            export = JsonSerializer.Deserialize<PrivacyExport>(json, JsonOptions);
+        }
+        catch (JsonException ex)
+        {
+            throw new OperationException(
+                ErrorCode.StateExportUnsupportedVersion,
+                $"Arquivo de estado inválido: JSON malformado ({ex.Message}).");
+        }
+
+        if (export is null)
+        {
+            throw new OperationException(
+                ErrorCode.StateExportUnsupportedVersion,
+                "Arquivo de estado inválido: conteúdo vazio.");
+        }
+
+        if (export.SchemaVersion != ExportSchemaVersion)
+        {
+            throw new OperationException(
+                ErrorCode.StateExportUnsupportedVersion,
+                $"Versão de schema desconhecida no arquivo de estado: {export.SchemaVersion}. " +
+                $"Esta versão suporta apenas a versão {ExportSchemaVersion}.");
+        }
+
+        if (export.History is null || export.IgnoredUpdates is null || export.Backups is null)
+        {
+            throw new OperationException(
+                ErrorCode.StateExportUnsupportedVersion,
+                "Arquivo de estado inválido: seções History, IgnoredUpdates e Backups são obrigatórias.");
+        }
+
+        await _repository.ImportStateAsync(
+            export.History,
+            export.IgnoredUpdates,
+            export.Backups,
+            cancellationToken);
+
+        return new StateImportResult(
+            HistoryImported: export.History.Count,
+            IgnoredImported: export.IgnoredUpdates.Count,
+            BackupsImported: export.Backups.Count);
     }
 
     /// <summary>

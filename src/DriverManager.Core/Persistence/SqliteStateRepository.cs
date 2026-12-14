@@ -494,6 +494,95 @@ public sealed class SqliteStateRepository : IStateRepository
     }
 
     /// <summary>
+    /// Importa registros de histórico, ignorados e backups preservando ids e datas em transação.
+    /// </summary>
+    public async Task ImportStateAsync(
+        IReadOnlyList<UpdateHistoryEntry> history,
+        IReadOnlyList<IgnoredUpdate> ignored,
+        IReadOnlyList<BackupRecord> backups,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(history);
+        ArgumentNullException.ThrowIfNull(ignored);
+        ArgumentNullException.ThrowIfNull(backups);
+
+        await InitializeAsync(cancellationToken);
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+
+        foreach (UpdateHistoryEntry entry in history)
+        {
+            await using var command = connection.CreateCommand();
+            command.Transaction = (SqliteTransaction)transaction;
+            command.CommandText = """
+                INSERT OR REPLACE INTO update_history
+                    (id, device_id, device_name, previous_version, new_version, backup_path, operation_date, status, rollback_available, notes)
+                VALUES
+                    ($id, $deviceId, $deviceName, $prevVer, $newVer, $backupPath, $opDate, $status, $rollbackAvailable, $notes);
+                """;
+            command.Parameters.AddWithValue("$id", entry.Id);
+            command.Parameters.AddWithValue("$deviceId", entry.DeviceId);
+            command.Parameters.AddWithValue("$deviceName", entry.DeviceName);
+            command.Parameters.AddWithValue("$prevVer", (object?)entry.PreviousVersion ?? DBNull.Value);
+            command.Parameters.AddWithValue("$newVer", (object?)entry.NewVersion ?? DBNull.Value);
+            command.Parameters.AddWithValue("$backupPath", (object?)entry.BackupPath ?? DBNull.Value);
+            command.Parameters.AddWithValue("$opDate", entry.OperationDate.ToString("O", CultureInfo.InvariantCulture));
+            command.Parameters.AddWithValue("$status", entry.Status.ToString());
+            command.Parameters.AddWithValue("$rollbackAvailable", entry.RollbackAvailable ? 1 : 0);
+            command.Parameters.AddWithValue("$notes", (object?)entry.Notes ?? DBNull.Value);
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        foreach (IgnoredUpdate entry in ignored)
+        {
+            await using var command = connection.CreateCommand();
+            command.Transaction = (SqliteTransaction)transaction;
+            command.CommandText = """
+                INSERT OR REPLACE INTO ignored_updates
+                    (id, target_key, reason, created_at)
+                VALUES
+                    ($id, $key, $reason, $createdAt);
+                """;
+            command.Parameters.AddWithValue("$id", entry.Id);
+            command.Parameters.AddWithValue("$key", entry.TargetKey);
+            command.Parameters.AddWithValue("$reason", (object?)entry.Reason ?? DBNull.Value);
+            command.Parameters.AddWithValue("$createdAt", entry.CreatedAt.ToString("O", CultureInfo.InvariantCulture));
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        foreach (BackupRecord record in backups)
+        {
+            await using var command = connection.CreateCommand();
+            command.Transaction = (SqliteTransaction)transaction;
+            command.CommandText = """
+                INSERT OR REPLACE INTO backup_records
+                    (id, device_id, device_name, inf_name, driver_version, backup_directory, created_at)
+                VALUES
+                    ($id, $deviceId, $deviceName, $infName, $driverVersion, $backupDirectory, $createdAt);
+                """;
+            command.Parameters.AddWithValue("$id", record.Id);
+            command.Parameters.AddWithValue("$deviceId", record.DeviceId);
+            command.Parameters.AddWithValue("$deviceName", record.DeviceName);
+            command.Parameters.AddWithValue("$infName", record.InfName);
+            command.Parameters.AddWithValue("$driverVersion", (object?)record.DriverVersion ?? DBNull.Value);
+            command.Parameters.AddWithValue("$backupDirectory", record.BackupDirectory);
+            command.Parameters.AddWithValue("$createdAt", record.CreatedAt.ToString("O", CultureInfo.InvariantCulture));
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        OperationAudit.Record(
+            "state.import",
+            "success",
+            new Dictionary<string, object?>
+            {
+                ["historyCount"] = history.Count,
+                ["ignoredCount"] = ignored.Count,
+                ["backupCount"] = backups.Count
+            });
+    }
+
+    /// <summary>
     /// Executes the set cache operation asynchronously.
     /// </summary>
     public async Task SetCacheAsync(CatalogCacheEntry entry, CancellationToken cancellationToken = default)
