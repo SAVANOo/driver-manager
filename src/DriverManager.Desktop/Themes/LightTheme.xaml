@@ -14,10 +14,10 @@
     <SolidColorBrush x:Key="AccentSoftBrush" Color="#FCEAEA" />
     <SolidColorBrush x:Key="AccentTextBrush" Color="#B52626" />
     <SolidColorBrush x:Key="BtnInkBrush" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="OkBrush" Color="#15803D" />
+    <SolidColorBrush x:Key="OkBrush" Color="#127436" />
     <SolidColorBrush x:Key="OkSoftBrush" Color="#E7F6EC" />
-    <SolidColorBrush x:Key="WarnBrush" Color="#B45309" />
+    <SolidColorBrush x:Key="WarnBrush" Color="#A64B08" />
     <SolidColorBrush x:Key="WarnSoftBrush" Color="#FEF3E2" />
-    <SolidColorBrush x:Key="DangerBrush" Color="#C83232" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#BE2E2E" />
     <SolidColorBrush x:Key="DangerSoftBrush" Color="#FCEAEA" />
 </ResourceDictionary>

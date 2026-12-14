@@ -23,7 +23,7 @@
 | `DOC` | Roadmap/README/style-guide/ADRs/referências | 5 | 1 | 2 | 2 |
 | **Total** | | **92** | **20** | **41** | **28** |
 
-> **Progresso:** 47 cartões concluídos (21 de 21 P0, 22 P1, 4 P2) · 45 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
+> **Progresso:** 48 cartões concluídos (21 de 21 P0, 23 P1, 4 P2) · 44 em `A Fazer`. Evidência de cada um na coluna de critério da seção **Concluído**.
 
 ---
 
@@ -46,7 +46,6 @@
 | `PERF-08` | P2 | `PERF` | Reduzir cold start: inicialização assíncrona do SQLite/serviços e janela interativa antes do scan | Medição documentada `< 1.5s` até janela interativa; auto-scan continua em background sem travar a UI |
 | `PERF-09` | P2 | `PERF` | Cachear resultados WUA no `catalog_cache` com TTL e invalidação manual | Segundo scan dentro do TTL não executa COM WUA (mock com contador); botão "Forçar atualização" limpa cache |
 | `PERF-10` | P2 | `PERF` | Instrumentar orçamento de performance em CI (teste de regressão do parser/ranking) | Teste de performance determinístico (sem I/O) falha acima do orçamento definido; documentado no PR |
-| `UI-10` | P1 | `UI` | Auditar contraste WCAG AA (texto normal ≥ 4.5:1) e corrigir `Muted`/`AccentText`/badges nos 2 temas | Tabela de contraste calculada no style-guide; todos os pares texto/fundo usados passam ≥ 4.5:1 (ou justificativa documentada para texto grande) |
 | `UI-11` | P2 | `UI` | Substituir `MessageBox` por diálogo in-app temático, com `Owner`, foco inicial e `Esc` | `grep MessageBox` no Desktop vazio; diálogo navegável por teclado e testado (abrir/cancelar/confirmar) |
 | `UI-12` | P2 | `UI` | Corrigir `WindowChrome`: maximização vs taskbar, snap layouts e duplo-clique no título | Maximizar em 1 e 2 monitores não cobre a taskbar; hover no botão maximizar mostra snap layouts; duplo-clique alterna estado |
 | `UI-13` | P2 | `UI` | Auditar raios concêntricos (12/10/8/6) e remover valores avulsos | `grep CornerRadius` usa apenas tokens; auditoria visual dark/light registrada no PR |
@@ -160,3 +159,4 @@
 | `UI-07` | P1 | Skeleton loaders no Scanner, Inventário e Histórico (`Rule 5.7`) | `SkeletonList` reutilizável (pulso 0.9s respeitando `SystemParameters.ClientAreaAnimation`) + `IsScanSkeletonVisible`/`IsInventorySkeletonVisible`/`IsHistorySkeletonVisible` no `MainViewModel`; alturas iguais às linhas reais (Scanner 64px, Inventário 46px, Histórico 60px) validado por `SkeletonLoaderTests` (8) + `MainViewModelTests`; `design-preview.html` e `style-guide.md` atualizados; screenshots em `.goal/evidence/ui07/skeleton-*.png`; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 202 verdes |
 | `UI-08` | P1 | Splash/entrada animada com logo Silicon Core (`Rule 5.7`) | `SplashSchedule` 300–750ms (<800ms) + tema aplicado antes do splash (sem flicker) + splash fechado antes de renderizar a janela principal + scan assíncrono via `MainWindow.Loaded` (`ScanPercent` OneWay); `SplashStartupTests` (6) + log `desktop.splash` `visibleMs` 333–717 `<800` com `withinBudget=true`; screenshots em `.goal/evidence/ui08/splash.png` e `main-after-splash.png`; `dotnet build -c Release` 0 warnings e `dotnet test -c Release` 215 verdes |
 | `UI-09` | P1 | `UI` | Tema "Seguir o sistema" e reação a mudança de tema do Windows em runtime | `ThemeManager` com preferência `system` (lê `AppsUseLightTheme` do registro) + `WM_SETTINGCHANGE` (`0x001A`) no `MainWindow` chama `RefreshSystemTheme()`; combo com 3 opções (`dark`/`light`/`system`) e persistência em `settings.json`; `ThemeManagerTests` (5) + `dotnet build -c Release` 0 warnings + `dotnet test -c Release` 225 verdes |
+| `UI-10` | P1 | Auditoria de contraste WCAG AA nos 2 temas (`Muted`/`AccentText`/badges) | Tabela de contraste calculada em `docs/style-guide.md` §5 (21 pares texto/fundo, todos ≥ 4.5:1; sem textos grandes); tokens corrigidos (`Dark`: `Accent #D43C3C`, `Danger #F27C7C`; `Light`: `Ok #127436`, `Warn #A64B08`, `Danger #BE2E2E`); `WcagContrastTests` (2) + `dotnet test` 227 verdes |
