@@ -7,37 +7,28 @@ public static class VersionComparer
 {
     public static int CompareVersions(string? left, string? right)
     {
-        if (string.IsNullOrWhiteSpace(left) && string.IsNullOrWhiteSpace(right))
+        bool leftEmpty = string.IsNullOrWhiteSpace(left);
+        bool rightEmpty = string.IsNullOrWhiteSpace(right);
+
+        if (leftEmpty || rightEmpty)
         {
-            return 0;
+            return leftEmpty == rightEmpty ? 0 : (leftEmpty ? -1 : 1);
         }
 
-        if (string.IsNullOrWhiteSpace(left))
-        {
-            return -1;
-        }
-
-        if (string.IsNullOrWhiteSpace(right))
-        {
-            return 1;
-        }
-
-        ulong[] leftParts = ParseSegments(left);
-        ulong[] rightParts = ParseSegments(right);
+        ulong[] leftParts = ParseSegments(left!);
+        ulong[] rightParts = ParseSegments(right!);
 
         int max = Math.Max(leftParts.Length, rightParts.Length);
         for (int i = 0; i < max; i++)
         {
-            ulong l = i < leftParts.Length ? leftParts[i] : 0;
-            ulong r = i < rightParts.Length ? rightParts[i] : 0;
-            int cmp = l.CompareTo(r);
+            int cmp = SegmentAt(leftParts, i).CompareTo(SegmentAt(rightParts, i));
             if (cmp != 0)
             {
                 return cmp;
             }
         }
 
-        return StringComparer.OrdinalIgnoreCase.Compare(left.Trim(), right.Trim());
+        return StringComparer.OrdinalIgnoreCase.Compare(left!.Trim(), right!.Trim());
     }
 
     public static bool IsNewer(
@@ -46,7 +37,10 @@ public static class VersionComparer
         string? installedVersion,
         DateOnly? installedDate)
     {
-        if (!string.IsNullOrWhiteSpace(candidateVersion) && !string.IsNullOrWhiteSpace(installedVersion))
+        bool hasCandidateVersion = !string.IsNullOrWhiteSpace(candidateVersion);
+        bool hasInstalledVersion = !string.IsNullOrWhiteSpace(installedVersion);
+
+        if (hasCandidateVersion && hasInstalledVersion)
         {
             int versionCmp = CompareVersions(candidateVersion, installedVersion);
             if (versionCmp != 0)
@@ -60,28 +54,30 @@ public static class VersionComparer
             return candidateDate.Value > installedDate.Value;
         }
 
-        return !string.IsNullOrWhiteSpace(candidateVersion) && string.IsNullOrWhiteSpace(installedVersion);
+        return hasCandidateVersion && !hasInstalledVersion;
+    }
+
+    private static ulong SegmentAt(ulong[] parts, int index)
+    {
+        return index < parts.Length ? parts[index] : 0;
     }
 
     private static ulong[] ParseSegments(string version)
     {
         string cleaned = version.Trim().TrimStart('v', 'V');
         string[] rawTokens = cleaned.Split(['.', '-', '_', ' '], StringSplitOptions.RemoveEmptyEntries);
-        var result = new List<ulong>(rawTokens.Length);
 
-        foreach (string token in rawTokens)
+        return [.. rawTokens.Select(ParseToken)];
+    }
+
+    private static ulong ParseToken(string token)
+    {
+        if (ulong.TryParse(token, out ulong numeric))
         {
-            if (ulong.TryParse(token, out ulong numeric))
-            {
-                result.Add(numeric);
-            }
-            else
-            {
-                string digitsOnly = new(token.TakeWhile(char.IsDigit).ToArray());
-                result.Add(ulong.TryParse(digitsOnly, out ulong partial) ? partial : 0);
-            }
+            return numeric;
         }
 
-        return [.. result];
+        string digitsOnly = new(token.TakeWhile(char.IsDigit).ToArray());
+        return ulong.TryParse(digitsOnly, out ulong partial) ? partial : 0;
     }
 }
