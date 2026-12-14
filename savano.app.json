@@ -27,6 +27,6 @@
     "cwd": "."
   },
   "ports": [],
-  "supportsTrayLaunch": false,
-  "description": "App desktop nativo WPF. runtime bridge e o contrato IDP mais proximo para executavel local; sem portas/healthUrl. Tray nao implementado."
+  "supportsTrayLaunch": true,
+  "description": "App desktop nativo WPF. runtime bridge e o contrato IDP mais proximo para executavel local; sem portas/healthUrl. Tray implementado via NotifyIcon (fechar minimiza para bandeja e --minimized inicia oculto)."
 }

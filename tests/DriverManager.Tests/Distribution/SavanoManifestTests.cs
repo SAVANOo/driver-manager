@@ -51,14 +51,19 @@ public sealed class SavanoManifestTests
     }
 
     [Fact]
-    public void Manifest_DoesNotDeclareTrayWithoutImplementation()
+    public void Manifest_DeclaresTraySupportImplementedByDesktop()
     {
         using JsonDocument document = ReadManifest();
         JsonElement root = document.RootElement;
 
         bool supportsTray = root.TryGetProperty("supportsTrayLaunch", out JsonElement tray) && tray.GetBoolean();
+        string repoRoot = FindRepositoryRoot();
+        string appCode = File.ReadAllText(
+            Path.Combine(repoRoot, "src", "DriverManager.Desktop", "App.xaml.cs"));
 
-        Assert.False(supportsTray, "Tray só deve ser declarado quando implementado.");
+        Assert.True(supportsTray, "Tray implementado (PROD-06) deve ser declarado no manifesto.");
+        Assert.Contains("new TrayController(mainWindow)", appCode, StringComparison.Ordinal);
+        Assert.Contains("--minimized", appCode, StringComparison.Ordinal);
     }
 
     private static JsonDocument ReadManifest()

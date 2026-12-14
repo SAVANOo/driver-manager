@@ -67,6 +67,9 @@
     <sys:String x:Key="ThemeChangedSystem">Tema sincronizado com o Windows.</sys:String>
     <sys:String x:Key="SettingsSaved">Configurações salvas.</sys:String>
     <sys:String x:Key="SplashLoading">Carregando...</sys:String>
+    <sys:String x:Key="TrayOpen">Abrir</sys:String>
+    <sys:String x:Key="TrayExit">Sair</sys:String>
+    <sys:String x:Key="TrayTooltip">Driver Manager</sys:String>
 
     <sys:String x:Key="LogElevationRestartFailed">Falha ao reiniciar como administrador.</sys:String>
     <sys:String x:Key="OpRestartAsAdmin">Reiniciar como Administrador</sys:String>
